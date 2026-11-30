@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V47.4</title>
+<title>RML ERP — V47.5</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -802,7 +802,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.4</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.5</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -924,7 +924,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div class="upload-box" style="margin-top:12px">
 <div class="upload-grid"><div class="field"><label>Catégorie</label><select id="jobDocCategory" onchange="updateJobDocumentSourceUI()"><option>Plan</option><option>Photo</option><option>PPSPS</option><option>Attestation</option><option>Bon</option><option>Rapport</option><option>Technique</option><option>Administratif</option><option>Autre</option></select></div>
 <div class="field"><label>Source</label><div id="jobDocStandardSource"><input id="jobDocFile" type="file" multiple onchange="jobDocsAddFiles(this.files)" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.heic,.heif"></div><div id="jobDocPhotoSource" style="display:none"><div class="actions"><button class="btn secondary" type="button" onclick="chooseJobPhotoFile()">Choisir un fichier photo</button><button class="btn secondary" type="button" onclick="chooseJobPhotoLibrary()">Photothèque</button></div><div id="jobDocPhotoSelected" class="muted" style="margin-top:6px">Aucune photo sélectionnée.</div><input id="jobDocPhotoFile" type="file" accept="image/*" multiple hidden onchange="jobDocsAddFiles(this.files)"><input id="jobDocPhotoLibrary" type="file" accept="image/*,.heic,.heif" multiple hidden onchange="jobDocsAddFiles(this.files)"></div></div></div>
-<div id="jobDocsDropZone" tabindex="0" role="button" aria-label="Glisser des fichiers ou sélectionner plusieurs documents" onclick="document.getElementById('jobDocFile').click()" ondragover="jobDocsDrag(event)" ondragleave="jobDocsDragLeave(event)" ondrop="jobDocsDrop(event)" style="border:2px dashed #8296af;border-radius:12px;padding:17px;text-align:center;background:#f5f8fc;cursor:pointer;margin:10px 0"><strong>Glissez-déposez ici plusieurs photos, plans ou documents (copie)</strong><div class="muted">Ou cliquez pour sélectionner plusieurs fichiers en une fois.</div></div><div id="jobDocsQueue" style="margin:8px 0" aria-live="polite"></div>
+<div id="jobDocsDropZone" tabindex="0" role="button" aria-label="Glisser des fichiers ou sélectionner plusieurs documents" onclick="document.getElementById('jobDocFile').click()" ondragover="jobDocsDrag(event)" ondragleave="jobDocsDragLeave(event)" ondrop="jobDocsDrop(event)" style="border:2px dashed #8296af;border-radius:12px;padding:17px;text-align:center;background:#f5f8fc;cursor:pointer;margin:10px 0"><strong>Glissez-déposez ici plusieurs photos, plans ou documents (copie)</strong><div class="muted">Ou cliquez pour sélectionner plusieurs fichiers en une fois.</div></div><div tabindex="0" onpaste="jobDocsPaste(event)" style="padding:10px;border:1px solid #8296af;border-radius:8px;margin:10px 0"><strong>Coller des fichiers ici</strong><div class="muted">Cliquez ici, puis utilisez Ctrl+V ou ⌘+V pour coller des photos ou des documents.</div></div><div id="jobDocsQueue" style="margin:8px 0" aria-live="polite"></div>
 <div class="field"><label>Note</label><input id="jobDocNote" placeholder="Description facultative"></div>
 <div style="display:none"><input id="jobDocEmployee" type="checkbox"><input id="jobDocSub" type="checkbox"><button type="button" id="jobDocsUploadButton">Envoi automatique</button></div><div class="muted" style="margin-top:8px">Sélectionnez vos documents : une confirmation et le choix des destinataires apparaîtront automatiquement.</div></div>
 <div id="jobDocumentsStatus" class="notice" style="margin-top:12px">Chargement…</div><div id="jobDocumentsList" class="doc-list" style="margin-top:10px"></div>
@@ -8399,6 +8399,25 @@ function jobDocsDrop(e){
  const status=document.getElementById('jobDocumentsStatus');
  if(status)status.textContent='Les originaux ne sont pas modifiés par l’ERP.';
 }
+function jobDocsPaste(event){
+ const clipboard=event.clipboardData;
+ if(!clipboard)return;
+ const files=Array.from(clipboard.files||[]);
+ if(!files.length){
+  for(const item of Array.from(clipboard.items||[])){
+   if(item.kind!=='file')continue;
+   const file=item.getAsFile();
+   if(file)files.push(file);
+  }
+ }
+ if(!files.length){
+  const status=document.getElementById('jobDocumentsStatus');
+  if(status)status.textContent='Aucun fichier reçu du presse-papiers. Utilisez le sélecteur de fichiers ou le glisser-déposer.';
+  return;
+ }
+ event.preventDefault();
+ jobDocsAddFiles(files);
+}
 async function uploadJobDocument(jobId){
  if(!hasPerm('chantiers'))return;
  if(jobId!==currentPrepJobId){alert('Le chantier a changé. Ouvrez le chantier concerné avant d’ajouter des documents.');return}
@@ -9496,7 +9515,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V47.4';
+const RML_ERP_VERSION='V47.5';
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
 let rmlFinData=null,rmlFinSettings=null;
