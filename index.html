@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V47.5</title>
+<title>RML ERP — V47.6</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -802,7 +802,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.5</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.6</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -8362,7 +8362,7 @@ async function jobDocsAddFiles(files){
  if(!['1','2','3','4'].includes(c)){alert('Choix non reconnu. Aucun document envoyé. Recommencez la sélection.');return;}
  document.getElementById('jobDocEmployee').checked=c==='2'||c==='4';
  document.getElementById('jobDocSub').checked=c==='3'||c==='4';
- for(const f of selected)if(!jobDocsPending.some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified))jobDocsPending.push(f);
+ jobDocsPending.push(...selected);
  jobDocsRenderQueue();
  rml355UploadBusy=true;
  try{await uploadJobDocument(currentPrepJobId);}finally{rml355UploadBusy=false;}
@@ -8418,6 +8418,31 @@ function jobDocsPaste(event){
  event.preventDefault();
  jobDocsAddFiles(files);
 }
+async function jobDocumentHash(blob){
+ const bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+ return Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+async function jobDocumentAlreadyExists(jobId,file,hash,documentsBySize){
+ if(!documentsBySize.has(file.size)){
+  const {data,error}=await sb.from('erp_documents').select('storage_path').eq('chantier_id',jobId).eq('file_size',file.size);
+  if(error)throw Error('Vérification des doublons impossible : '+error.message);
+  documentsBySize.set(file.size,data||[]);
+ }
+ const folder=jobId+'/content/';
+ const documents=documentsBySize.get(file.size);
+ const legacyDocuments=documents.filter(doc=>!doc.storage_path?.startsWith(folder));
+ const matchingPath=documents.some(doc=>doc.storage_path===folder+hash);
+ if(matchingPath)return true;
+ for(const doc of legacyDocuments){
+  if(!doc.hash){
+   const {data,error}=await sb.storage.from(DOC_BUCKET).download(doc.storage_path);
+   if(error||!data)throw Error('Impossible de vérifier une pièce jointe existante : '+(error?.message||doc.storage_path));
+   doc.hash=await jobDocumentHash(data);
+  }
+  if(doc.hash===hash)return true;
+ }
+ return false;
+}
 async function uploadJobDocument(jobId){
  if(!hasPerm('chantiers'))return;
  if(jobId!==currentPrepJobId){alert('Le chantier a changé. Ouvrez le chantier concerné avant d’ajouter des documents.');return}
@@ -8429,13 +8454,25 @@ async function uploadJobDocument(jobId){
  const status=document.getElementById('jobDocumentsStatus'),button=document.getElementById('jobDocsUploadButton');
  if(button)button.disabled=true;
  let done=0;let failure='';
+ const duplicates=[];
+ const uploadedHashes=new Set();
+ const documentsBySize=new Map();
  try{
   let recipients=[];
   if(sub){const {data,error}=await sb.from('erp_subcontract_assignments').select('subcontractor_id').eq('chantier_id',jobId);if(error)throw Error('Sous-traitants indisponibles : '+error.message);recipients=[...new Set((data||[]).map(a=>a.subcontractor_id).filter(Boolean))]}
   for(const f of files){
-   if(status)status.textContent='Envoi '+(done+1)+'/'+files.length+' : '+f.name;
-   const safe=f.name.replace(/[^a-zA-Z0-9._-]+/g,'_');
-   const path=`${jobId}/${Date.now()}_${Math.random().toString(36).slice(2,10)}_${safe}`;
+   if(jobId!==currentPrepJobId)break;
+   if(status)status.textContent='Vérification des doublons : '+f.name;
+   const hash=await jobDocumentHash(f);
+   const duplicate=uploadedHashes.has(hash)||await jobDocumentAlreadyExists(jobId,f,hash,documentsBySize);
+   if(jobId!==currentPrepJobId)break;
+   if(duplicate){
+    duplicates.push(f.name);
+    jobDocsPending=jobDocsPending.filter(x=>x!==f);jobDocsRenderQueue();
+    continue;
+   }
+   if(status)status.textContent='Envoi : '+f.name;
+   const path=`${jobId}/content/${hash}`;
    const up=await sb.storage.from(DOC_BUCKET).upload(path,f,{upsert:false,contentType:f.type||undefined});
    if(up.error)throw Error(f.name+' : '+up.error.message);
    const storedPath=up.data?.path||path;
@@ -8447,12 +8484,16 @@ async function uploadJobDocument(jobId){
    if(sub&&recipients.length){const lr=await sb.from('erp_document_subcontractors').insert(recipients.map(id=>({document_id:ins.data.id,subcontractor_id:id})));if(lr.error){await sb.from('erp_documents').delete().eq('id',ins.data.id);await sb.storage.from(DOC_BUCKET).remove([storedPath]);throw Error(f.name+' : attribution impossible : '+lr.error.message)}}
    const check=await sb.from('erp_documents').select('id,chantier_id,storage_path').eq('id',ins.data.id).eq('chantier_id',jobId).maybeSingle();
    if(check.error||!check.data||check.data.storage_path!==storedPath){throw Error(f.name+' : le document a été envoyé mais sa conservation dans le dossier chantier n’a pas pu être vérifiée. '+(check.error?.message||''));}
+   uploadedHashes.add(hash);
    done++;jobDocsPending=jobDocsPending.filter(x=>x!==f);jobDocsRenderQueue();
   }
  }catch(e){failure=e.message||String(e)}finally{if(button)button.disabled=false;await loadJobDocumentsPanel(jobId)}
- if(done===files.length){document.getElementById('jobDocNote').value='';document.getElementById('jobDocEmployee').checked=false;document.getElementById('jobDocSub').checked=false;}
- if(failure)alert(done+' fichier(s) enregistré(s) sur '+files.length+'. Échec : '+failure+'\nLes fichiers restants sont conservés pour une nouvelle tentative.');
- else alert('Enregistrement confirmé : '+done+' fichier(s) ajouté(s) au chantier.');
+ if(jobId!==currentPrepJobId)return;
+ if(done+duplicates.length===files.length){document.getElementById('jobDocNote').value='';document.getElementById('jobDocEmployee').checked=false;document.getElementById('jobDocSub').checked=false;}
+ let message=done+' fichier(s) ajouté(s) au chantier.';
+ if(duplicates.length)message+='\nDoublons ignorés : '+duplicates.join(', ')+'.';
+ if(failure)message+='\nÉchec : '+failure+'\nLes fichiers restants sont conservés pour une nouvelle tentative.';
+ alert(message);
 }
 
 async function toggleJobEmployeeVisibility(docId,jobId,visible){if(!hasPerm('chantiers'))return;const {error}=await sb.from('erp_documents').update({employee_visible:!!visible}).eq('id',docId).eq('chantier_id',jobId);if(error){alert('Modification impossible : '+error.message);return}await loadJobDocumentsPanel(jobId)}
@@ -9515,7 +9556,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V47.5';
+const RML_ERP_VERSION='V47.6';
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
 let rmlFinData=null,rmlFinSettings=null;
