@@ -575,11 +575,11 @@ header .wrap{position:relative;z-index:1}
 <section id="recap" class="view">
  <div class="card">
   <div class="grid grid2"><div class="field"><label>Mois</label><input id="recapMonth" type="month"></div><div class="field"><label>&nbsp;</label><button class="secondary" id="printRecap">Imprimer / PDF</button></div></div>
-  <div class="recap-toolbar no-print"><button type="button" class="secondary" id="toggleMoneyColumns">Masquer les montants</button></div><div class="table-wrap"><table><thead><tr><th>Salarié</th><th>Taux horaire</th><th>Jours saisis</th><th>Paniers</th><th>H sup chantier</th><th>H route</th><th class="money-col">Montant route</th><th>Déductions</th><th>H sup réelles</th><th id="recapRate1">HS 25%</th><th class="money-col" id="recapAmount1">Montant 25%</th><th id="recapRate2">HS 50%</th><th class="money-col" id="recapAmount2">Montant 50%</th><th class="money-col">Total HS</th><th>ABS</th><th>MAL</th><th>AT</th><th>CGE</th><th>FORM</th></tr></thead><tbody id="recapBody"></tbody></table></div>
+  <div class="recap-toolbar no-print"><button type="button" class="secondary" id="toggleMoneyColumns">Masquer les montants</button></div><div class="table-wrap"><table><thead><tr><th>Salarié</th><th>Taux horaire</th><th>Jours saisis</th><th>Paniers</th><th>H sup chantier</th><th>H route à payer</th><th class="money-col">Montant route</th><th>Déductions</th><th>H sup réelles</th><th id="recapRate1">HS 25%</th><th class="money-col" id="recapAmount1">Montant 25%</th><th id="recapRate2">HS 50%</th><th class="money-col" id="recapAmount2">Montant 50%</th><th class="money-col">Total HS</th><th>ABS</th><th>MAL</th><th>AT</th><th>CGE</th><th>FORM</th></tr></thead><tbody id="recapBody"></tbody></table></div>
 
   <div class="report-card">
    <h2 style="margin-bottom:5px">Report d'heures au mois suivant</h2>
-   <p class="report-help">La date globale peut être choisie librement sur toute l’année. Une date du mois précédent sert uniquement au report entrant payé ce mois-ci et annule toute ancienne coupure du mois affiché. Un report vers le mois suivant n’existe que si une date du mois affiché est choisie.</p>
+   <p class="report-help">Le report inclut les heures supplémentaires nettes et les heures de route. La date globale peut être choisie librement sur toute l’année. Une date du mois précédent sert uniquement au report entrant payé ce mois-ci et annule toute ancienne coupure du mois affiché. Un report vers le mois suivant n’existe que si une date du mois affiché est choisie.</p>
    <div class="global-report-date no-print">
     <div class="field">
       <label>Date de report pour tout le monde</label>
@@ -590,7 +590,7 @@ header .wrap{position:relative;z-index:1}
    </div>
    <div class="table-wrap">
     <table>
-     <thead><tr><th>Salarié</th><th id="reportPrevHead">Report précédent</th><th id="reportCurrentHead">H sup du mois</th><th>Date de début du report</th><th>H avant la date</th><th>H à partir de la date</th><th>Total à payer ce mois</th><th id="reportNextHead">Heures à reporter</th></tr></thead>
+     <thead><tr><th>Salarié</th><th id="reportPrevHead">Report précédent</th><th id="reportCurrentHead">H sup nettes et route du mois</th><th>Date de début du report</th><th>H avant la date</th><th>H à partir de la date</th><th>Total à payer ce mois</th><th id="reportNextHead">Heures à reporter</th></tr></thead>
      <tbody id="reportBody"></tbody>
     </table>
    </div>
@@ -1167,27 +1167,18 @@ async function delEntry(id){if(!confirm('Supprimer cette journée ?'))return;con
 function panierForEntry(e){return ['CONT','CLA','SAM','FORM'].includes(e?.type)?1:0}
 
 
-function incomingReportRows(employee,ym){
+function reportMinutes(entry){
+ return (Number(entry.real)||0)+(Number(entry.route)||0);
+}
+function incomingReportRows(employee,ym,ledger=recoveryLedger(employee)){
  const prevYm=previousMonth(ym);
- const rec=reportRecord(prevYm,employee);
- const cutoff=rec?.cutoffDate||'';
- if(!cutoff||!validCutoffForMonth(cutoff,prevYm))return [];
+ const cutoff=reportRecord(prevYm,employee)?.cutoffDate||'';
+ if(!validCutoffForMonth(cutoff,prevYm))return [];
  return state.entries
-  .filter(e=>e.employee===employee&&e.date&&e.date.startsWith(prevYm)&&e.date>=cutoff&&netRealForEntry(e)>0)
+  .filter(e=>e.employee===employee&&e.date&&e.date.startsWith(prevYm)&&e.date>=cutoff)
   .sort((a,b)=>a.date.localeCompare(b.date))
-  .map(e=>({...e,real:netRealForEntry(e),sup:netRealForEntry(e),_reportSource:true}));
-}
-function carryOut(employee,ym){
- const rec=reportRecord(ym,employee);
- const cutoff=rec?.cutoffDate||'';
- if(!cutoff||!validCutoffForMonth(cutoff,ym))return 0;
- return acquiredMinutesFrom(employee,ym,cutoff);
-}
-function entryReportedMinutes(e,ym,employee){
- const rec=reportRecord(ym,employee);
- const cutoff=rec?.cutoffDate||'';
- if(!cutoff||!validCutoffForMonth(cutoff,ym))return 0;
- return e.date>=cutoff?(Number(e.real)||0):0
+  .map(e=>({...e,real:ledger[e.id]?.netReal ?? e.real}))
+  .filter(e=>reportMinutes(e)>0);
 }
 function overtimeAmounts(rows,rate){
  const sp=splitOvertime(rows);
@@ -1202,8 +1193,9 @@ function renderMonth(){
  const emp=el('monthEmployee').value,ym=el('monthPick').value;
  const rows=state.entries.filter(e=>e.employee===emp&&e.date.startsWith(ym)).sort((a,b)=>a.date.localeCompare(b.date));
  const ledger=recoveryLedger(emp);
- const incomingRows=incomingReportRows(emp,ym);
- const opening=incomingRows.reduce((a,e)=>a+(Number(e.real)||0),0);
+ const incomingRows=incomingReportRows(emp,ym,ledger);
+ const opening=incomingRows.reduce((a,e)=>a+reportMinutes(e),0);
+ const incomingRoute=incomingRows.reduce((a,e)=>a+(Number(e.route)||0),0);
  let totals={sup:0,route:0,real:0,ded:0,paniers:0};
  rows.forEach(e=>{totals.sup+=e.sup||0;totals.route+=e.route||0;totals.real+=ledger[e.id]?.netReal ?? (e.real||0);totals.ded+=mins(e.deduction)||0;totals.paniers+=panierForEntry(e)});
  const employee=state.employees.find(x=>x.name===emp);
@@ -1212,8 +1204,8 @@ function renderMonth(){
  const cutoff=(rec?.cutoffDate&&validCutoffForMonth(rec.cutoffDate,ym))?rec.cutoffDate:'';
  const currentPayableRows=(cutoff?rows.filter(e=>e.date<cutoff):rows).map(e=>({...e,real:ledger[e.id]?.netReal ?? (e.real||0),sup:ledger[e.id]?.netReal ?? (e.sup||0)}));
  const currentReportedRows=(cutoff?rows.filter(e=>e.date>=cutoff):[]).map(e=>({...e,real:ledger[e.id]?.netReal ?? (e.real||0),sup:ledger[e.id]?.netReal ?? (e.sup||0)}));
- const currentPayable=currentPayableRows.reduce((a,e)=>a+(Number(e.real)||0),0);
- const outgoing=currentReportedRows.reduce((a,e)=>a+(Number(e.real)||0),0);
+ const currentPayable=currentPayableRows.reduce((a,e)=>a+reportMinutes(e),0);
+ const outgoing=currentReportedRows.reduce((a,e)=>a+reportMinutes(e),0);
  const payableRows=[...incomingRows,...currentPayableRows];
  const amounts=overtimeAmounts(payableRows,rate);
  const cfg=state.settings.overtime||{rate1:25,rate2:50,thresholdHours:8};
@@ -1235,13 +1227,14 @@ function renderMonth(){
   reportRow=`<tr class="report-row">
    <td>${prevCutoff?new Date(prevCutoff+'T12:00').toLocaleDateString('fr-FR'):'—'}</td>
    <td><strong>REPORT</strong></td>
-   <td colspan="6"><strong>Heures reportées de ${monthLabelFr(previousMonth(ym))}</strong>${prevCutoff?`<div class="report-month-note">à partir du ${new Date(prevCutoff+'T12:00').toLocaleDateString('fr-FR')} — payées en ${monthLabelFr(ym)}</div>`:''}</td>
-   <td><strong>${time(opening)}</strong></td>
+   <td colspan="4"><strong>Heures reportées de ${monthLabelFr(previousMonth(ym))}</strong>${prevCutoff?`<div class="report-month-note">à partir du ${new Date(prevCutoff+'T12:00').toLocaleDateString('fr-FR')} — payées en ${monthLabelFr(ym)}</div>`:''}</td>
+   <td><strong>${time(incomingRoute)}</strong></td><td>—</td>
+   <td><strong>${time(opening-incomingRoute)}</strong></td>
    <td>—</td><td>—</td><td>Payées ce mois</td><td></td>
   </tr>`;
  }
  const normalRows=rows.map(e=>{
-  const reportMin=(cutoff&&e.date>=cutoff)?(Number(e.real)||0):0;
+  const reportMin=(cutoff&&e.date>=cutoff)?reportMinutes({...e,real:ledger[e.id]?.netReal ?? e.real}):0;
   return `<tr>
    <td>${new Date(e.date+'T12:00').toLocaleDateString('fr-FR')}</td>
    <td><span class="badge ${e.type}">${e.type}</span></td>
@@ -1344,10 +1337,6 @@ function recoveryLedger(employee){
  }
  return byId
 }
-function netRealForEntry(e){
- const x=recoveryLedger(e.employee)[e.id];
- return x?x.netReal:Math.max(0,Number(e.real)||0)
-}
 function recoveryBalanceAtEnd(employee,ym){
  const rows=state.entries.filter(e=>e.employee===employee&&e.date&&e.date<=ym+'-31').slice().sort((a,b)=>a.date.localeCompare(b.date));
  let balance=0;
@@ -1358,34 +1347,23 @@ function recoveryBalanceAtEnd(employee,ym){
  }
  return balance
 }
-function acquiredMinutes(employee,ym){
+function reportTotals(employee,ym,cutoff){
  const ledger=recoveryLedger(employee);
- return state.entries
-  .filter(e=>e.employee===employee&&e.date&&e.date.startsWith(ym))
-  .reduce((a,e)=>a+(ledger[e.id]?.netReal ?? (Number(e.real)||0)),0)
-}
-function acquiredMinutesBefore(employee,ym,cutoff){
- if(!cutoff)return acquiredMinutes(employee,ym);
- return state.entries.filter(e=>e.employee===employee&&e.date&&e.date.startsWith(ym)&&e.date<cutoff).reduce((a,e)=>a+(Number(e.real)||0),0)
-}
-function acquiredMinutesFrom(employee,ym,cutoff){
- if(!cutoff)return 0;
- return state.entries.filter(e=>e.employee===employee&&e.date&&e.date.startsWith(ym)&&e.date>=cutoff).reduce((a,e)=>a+(Number(e.real)||0),0)
+ const incoming=incomingReportRows(employee,ym,ledger).reduce((total,e)=>total+reportMinutes(e),0);
+ let earned=0,outgoing=0;
+ for(const e of state.entries){
+  if(e.employee!==employee||!e.date?.startsWith(ym))continue;
+  const minutes=reportMinutes({...e,real:ledger[e.id]?.netReal ?? e.real});
+  earned+=minutes;
+  if(cutoff&&e.date>=cutoff)outgoing+=minutes;
+ }
+ return {incoming,earned,outgoing,payable:incoming+earned-outgoing};
 }
 function validCutoffForMonth(cutoff,ym){return !!(cutoff&&ym&&cutoff.startsWith(ym))}
 function reportRecord(ym,employee){
  state.settings.monthlyReports=state.settings.monthlyReports||{};
  const month=state.settings.monthlyReports[ym]||{};
  return month[employee]||null
-}
-function carryInto(employee,ym){
- if(!ym)return 0;
- const prev=previousMonth(ym);
- if(!prev)return 0;
- const rec=reportRecord(prev,employee);
- const cutoff=rec?.cutoffDate||'';
- if(!cutoff||!validCutoffForMonth(cutoff,prev))return 0;
- return acquiredMinutesFrom(employee,prev,cutoff);
 }
 function parseHoursInput(v){
  if(v==null||v==='')return 0;
@@ -1411,37 +1389,25 @@ function renderReports(){
 
  const prevYm=previousMonth(ym),nextYm=nextMonth(ym);
  if(el('reportPrevHead'))el('reportPrevHead').textContent='Heures reportées de '+monthLabelFr(prevYm);
- if(el('reportCurrentHead'))el('reportCurrentHead').textContent='H sup de '+monthLabelFr(ym);
+ if(el('reportCurrentHead'))el('reportCurrentHead').textContent='H sup nettes et route de '+monthLabelFr(ym);
  if(el('reportNextHead'))el('reportNextHead').textContent='Heures à reporter';
 
  el('reportBody').innerHTML=state.employees.map(emp=>{
-   const incoming=carryInto(emp.name,ym);
-   const earned=acquiredMinutes(emp.name,ym);
    const rec=reportRecord(ym,emp.name);
 
    let cutoff=rec?.cutoffDate||'';
    if(!validCutoffForMonth(cutoff,ym))cutoff='';
    const displayDate=rec?.displayDate||cutoff||'';
 
-   // Logique métier :
-   // le report du mois précédent est payé sur le mois affiché.
-   // Il apparaît dans "H à partir de la date".
-   const hoursBefore=0;
-   const hoursFromDate=incoming;
-
-   // Les heures du mois affiché situées à partir de sa propre date de coupure
-   // constituent, elles, le nouveau report vers le mois suivant.
-   const outgoing=cutoff?acquiredMinutesFrom(emp.name,ym,cutoff):0;
-   const currentPaid=Math.max(0,earned-outgoing);
-   const payable=incoming+currentPaid;
+   const {incoming,earned,outgoing,payable}=reportTotals(emp.name,ym,cutoff);
 
    return `<tr>
     <td><b>${esc(emp.name)}</b></td>
     <td>${time(incoming)}${incoming>0?`<div class="muted" style="font-size:11px">payé en ${monthLabelFr(ym)}</div>`:''}</td>
     <td>${time(earned)}</td>
     <td><input type="date" class="report-date-input" data-report-cutoff="${esc(emp.name)}" value="${displayDate}"></td>
-    <td>${time(hoursBefore)}</td>
-    <td><b>${time(hoursFromDate)}</b></td>
+    <td>${time(0)}</td>
+    <td><b>${time(incoming)}</b></td>
     <td><b>${time(payable)}</b></td>
     <td class="${outgoing>0?'report-positive':'report-zero'}" data-report-carry="${esc(emp.name)}">
       ${time(outgoing)}
@@ -1468,10 +1434,7 @@ function renderReports(){
      };
      persist();
 
-     const incoming=carryInto(emp,ym);
-     const earned=acquiredMinutes(emp,ym);
-     const outgoing=cutoff?acquiredMinutesFrom(emp,ym,cutoff):0;
-     const payable=incoming+Math.max(0,earned-outgoing);
+     const {incoming,outgoing,payable}=reportTotals(emp,ym,cutoff);
      const row=inp.closest('tr');
      if(row){
        row.children[4].textContent=time(0);
@@ -1692,7 +1655,7 @@ function renderRecap(){
  el('recapBody').innerHTML=state.employees.map(emp=>{
   const r=state.entries.filter(e=>e.employee===emp.name&&e.date.startsWith(ym));
   const ledger=recoveryLedger(emp.name);
-  const incoming=incomingReportRows(emp.name,ym);
+  const incoming=incomingReportRows(emp.name,ym,ledger);
   const opening=incoming.reduce((a,e)=>a+(Number(e.real)||0),0);
   const rec=reportRecord(ym,emp.name);
   const cutoff=(rec?.cutoffDate&&validCutoffForMonth(rec.cutoffDate,ym))?rec.cutoffDate:'';
@@ -1704,7 +1667,8 @@ function renderRecap(){
   const amounts=overtimeAmounts(payable,rate),sp=amounts.sp;
   const paidCurrent=currentPayable.reduce((a,e)=>a+(Number(e.real)||0),0);
   const reportNext=currentReported.reduce((a,e)=>a+(Number(e.real)||0),0);
-  const routeMinutes=sum('route'),routeAmount=(routeMinutes/60)*rate;
+  const routeMinutes=payable.reduce((total,e)=>total+(Number(e.route)||0),0);
+  const routeAmount=(routeMinutes/60)*rate;
   return `<tr>
    <td><b>${esc(emp.name)}</b>${opening>0?`<div class="muted" style="font-size:11px">${time(opening)} de ${monthLabelFr(previousMonth(ym))} payé ce mois</div>`:''}</td>
    <td>${money(rate).replace(' €',' €/h')}</td><td>${r.length}</td><td><b>${paniers}</b></td>
