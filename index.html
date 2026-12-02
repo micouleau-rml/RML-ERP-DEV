@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V47.9</title>
+<title>RML ERP — V47.10</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -802,7 +802,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.9</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.10</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -4636,11 +4636,30 @@ function rmlEmployeePastDay(date){
 function rmlEmployeePlanningRows(rows,start,end,team){
  return (rows||[]).filter(r=>r.chantier_id&&Number(r.team_number)===team&&typeof r.assignment_date==='string'&&r.assignment_date>=start&&r.assignment_date<=end);
 }
+function rmlEmployeeEasterSunday(year){
+ // Algorithme de Meeus/Jones/Butcher
+ const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4;
+ const f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),hh=(19*a+b-d-g+15)%30;
+ const i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-hh-k)%7,m=Math.floor((a+11*hh+22*l)/451);
+ const month=Math.floor((hh+l-7*m+114)/31);
+ const day=((hh+l-7*m+114)%31)+1;
+ return new Date(Date.UTC(year,month-1,day));
+}
 function rmlEmployeeWeekHtml(rows,start,today){
+ const thursday=new Date(start+'T00:00:00Z');
+ thursday.setUTCDate(thursday.getUTCDate()+3);
+ const week=1+Math.floor((thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/604800000);
+ const holidays=new Set();
+ for(const year of new Set([Number(start.slice(0,4)),thursday.getUTCFullYear(),new Date(thursday.getTime()+172800000).getUTCFullYear()])){
+  for(const date of ['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25'])holidays.add(year+'-'+date);
+  const easter=rmlEmployeeEasterSunday(year);
+  for(const offset of [1,39,50])holidays.add(new Date(easter.getTime()+offset*86400000).toISOString().slice(0,10));
+ }
  const dates=Array.from({length:6},(_,i)=>{const d=new Date(start+'T12:00:00');d.setDate(d.getDate()+i);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
- return '<h3 style="margin:0 0 12px">Planning de votre équipe — du lundi au samedi</h3><div class="rml-employee-week">'+dates.map(date=>{
+ return '<h3 style="margin:0 0 12px">Planning de votre équipe — semaine '+week+' · du lundi au samedi</h3><div class="rml-employee-week">'+dates.map(date=>{
   const dayRows=[...new Map(rows.filter(r=>r.assignment_date===date).map(r=>[r.chantier_id,r])).values()];
-  return '<div class="analysis-card" style="padding:12px;background:'+(date===today?'#e8f3ff':'#f8fafc')+'"><strong>'+esc(new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'short'}))+'</strong>'+ (dayRows.length?dayRows.map(r=>'<div style="margin-top:10px;border-top:1px solid #d9e1ea;padding-top:8px"><b>'+esc(r.chantier_nom||'Chantier')+'</b><div>'+esc(r.client_nom||'')+'</div><button class="btn secondary" type="button" style="margin-top:8px" data-job-id="'+esc(r.chantier_id)+'" data-job-date="'+date+'">'+(date<today?'Consulter le dossier':'Ouvrir le dossier')+'</button></div>').join(''):'<div class="muted" style="margin-top:10px">Aucun chantier attribué</div>')+'</div>';
+  const holiday=holidays.has(date);
+  return '<div class="analysis-card" style="padding:12px;background:'+(holiday?'#fff4d8':date===today?'#e8f3ff':'#f8fafc')+'"><strong>'+esc(new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'short'}))+'</strong>'+(holiday?'<div style="font-weight:700;color:#754d00">Jour férié</div>':'')+(dayRows.length?dayRows.map(r=>'<div style="margin-top:10px;border-top:1px solid #d9e1ea;padding-top:8px"><b>'+esc(r.chantier_nom||'Chantier')+'</b><div>'+esc(r.client_nom||'')+'</div><button class="btn secondary" type="button" style="margin-top:8px" data-job-id="'+esc(r.chantier_id)+'" data-job-date="'+date+'">'+(date<today?'Consulter le dossier':'Ouvrir le dossier')+'</button></div>').join(''):'<div class="muted" style="margin-top:10px">Aucun chantier attribué</div>')+'</div>';
  }).join('')+'</div>';
 }
 function rmlEmployeeCanTourMap(){
@@ -9586,7 +9605,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V47.9';
+const RML_ERP_VERSION='V47.10';
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
 let rmlFinData=null,rmlFinSettings=null;
