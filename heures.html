@@ -758,8 +758,13 @@ header .wrap{position:relative;z-index:1}
    <div class="section-title" style="margin-top:18px">Tolérance autour de l’heure de débauche</div>
    <label style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid #d7deea;border-radius:12px;margin-bottom:8px;background:#f8fafc">
     <input id="otGraceEnabled" type="checkbox" style="width:auto;margin-top:3px">
-    <span><b>Activer la tolérance de 15 minutes</b><br><span class="muted">Si le départ a lieu au maximum 15 min après l’heure de débauche effective : 0 heure supplémentaire. Dès que le dépassement est supérieur à 15 min, tout le temps depuis la débauche effective est compté. Fonctionne aussi avec une embauche décalée plus tôt ou plus tard.</span></span>
+    <b>Activer la tolérance</b>
    </label>
+   <div class="field">
+    <label for="otGraceMinutes">Durée de la tolérance (minutes)</label>
+    <input id="otGraceMinutes" type="number" min="0" step="1" required aria-describedby="otGraceHelp">
+   </div>
+   <p id="otGraceHelp" class="muted">Si le départ a lieu dans le délai indiqué après l’heure de débauche effective, aucune heure supplémentaire n’est comptée. Au-delà, tout le temps depuis la débauche effective est compté. Le calcul tient compte d’une embauche décalée.</p>
    <div class="actions"><button class="primary" id="saveSettings">Enregistrer les réglages</button><button class="secondary" id="syncNow">Synchroniser maintenant</button></div>
   </div>
   <div class="card"><h2>Salariés et taux horaires</h2><div class="note" style="margin-bottom:12px">Le taux horaire est réglé individuellement pour chaque salarié. La <b>date d’entrée</b> sert au calcul automatique des droits à congés CIBTP. Le calcul automatique donne le droit légal théorique de l’entreprise ; les droits transférés d’un précédent employeur BTP ou certaines absences particulières doivent rester contrôlés avec le certificat CIBTP.</div><div id="employeeSettings"></div><div class="actions"><button class="secondary" id="addEmployee">Ajouter un salarié</button><button class="primary" id="saveEmployees">Enregistrer les salariés</button></div>
@@ -821,7 +826,7 @@ function normalizeSettings(raw){
    CONT:{start:'07:15',end:'14:15'},
    CLA:{start:'07:15',end:'15:00',pauseStart:'12:15',pauseEnd:'13:00'},
    SAM:{start:'07:00',end:'14:00'},
-   overtime:{rate1:25,rate2:50,thresholdHours:8,grace15Enabled:true},
+   overtime:{rate1:25,rate2:50,thresholdHours:8,grace15Enabled:true,graceMinutes:15},
    teams:[],
    monthlyReports:{},
    paidLeaveRights:{},
@@ -919,7 +924,7 @@ function calc(){
 
  let sup=0,route=0,presence=0;
  const graceEnabled=state.settings.overtime?.grace15Enabled!==false;
- const graceMinutes=15;
+ const graceMinutes=state.settings.overtime.graceMinutes;
 
  if(type==='SAM'){
    if(depart!=null) sup=Math.max(0,depart-start);
@@ -927,8 +932,7 @@ function calc(){
  }else{
    if(depart!=null){
      const overtimeDelta=Math.max(0,depart-normalEnd);
-     // Tolérance : jusqu'à 15 min inclus = 0.
-     // Au-delà de 15 min, on reprend l'intégralité depuis l'heure de débauche effective.
+     // Au-delà de la tolérance, tout le dépassement est compté.
      sup=(graceEnabled && overtimeDelta<=graceMinutes)?0:overtimeDelta;
    }
    if(arrivee!=null){
@@ -2288,7 +2292,7 @@ async function saveLeaveRights(){
  }
 }
 
-function renderSettings(){el('contStart').value=state.settings.CONT.start;el('contEnd').value=state.settings.CONT.end;el('claStart').value=state.settings.CLA.start;el('claEnd').value=state.settings.CLA.end;el('pauseStart').value=state.settings.CLA.pauseStart;el('pauseEnd').value=state.settings.CLA.pauseEnd;el('samStart').value=state.settings.SAM.start;el('otRate1').value=state.settings.overtime.rate1;el('otRate2').value=state.settings.overtime.rate2;el('otThreshold').value=state.settings.overtime.thresholdHours;if(el('otGraceEnabled'))el('otGraceEnabled').checked=state.settings.overtime?.grace15Enabled!==false;renderEmployeeSettings();renderTeamSettings()}
+function renderSettings(){el('contStart').value=state.settings.CONT.start;el('contEnd').value=state.settings.CONT.end;el('claStart').value=state.settings.CLA.start;el('claEnd').value=state.settings.CLA.end;el('pauseStart').value=state.settings.CLA.pauseStart;el('pauseEnd').value=state.settings.CLA.pauseEnd;el('samStart').value=state.settings.SAM.start;el('otRate1').value=state.settings.overtime.rate1;el('otRate2').value=state.settings.overtime.rate2;el('otThreshold').value=state.settings.overtime.thresholdHours;el('otGraceEnabled').checked=state.settings.overtime.grace15Enabled!==false;el('otGraceMinutes').value=state.settings.overtime.graceMinutes;renderEmployeeSettings();renderTeamSettings()}
 function renderEmployeeSettings(){
  const row=(e,i)=>`<div class="employee-row"><div><label>Nom</label><input data-n="${i}" value="${esc(e.name)}" ${e.active===false?'readonly':''}></div><div><label>Taux horaire</label><input data-r="${i}" type="number" step="0.01" value="${e.rate||0}"></div><div><label>Date d’entrée</label><input data-hire="${i}" type="date" value="${esc(employeeHireDate(e.name))}"><label>Date de départ</label><input data-departure="${i}" type="date" value="${esc(state.settings.employeeDepartureDates?.[e.name]||'')}"></div><button class="employee-delete-btn" type="button" onclick="setEmployeeArchived(${i},${e.active!==false})">${e.active===false?'Réactiver':'Archiver'}</button></div>`;
  el('employeeSettings').innerHTML='<p class="muted">Archiver masque le salarié des nouvelles saisies et des équipes. Son historique reste accessible dans Mois, Récapitulatif et Congés payés. Les changements sont validés avec « Enregistrer les salariés ».</p>'+state.employees.map((e,i)=>e.active!==false?row(e,i):'').join('')+'<details><summary>Salariés archivés ('+state.employees.filter(e=>e.active===false).length+')</summary>'+state.employees.map((e,i)=>e.active===false?row(e,i):'').join('')+'</details>';
@@ -2376,7 +2380,10 @@ async function saveEmployees(){
    alert('La synchronisation des salariés a échoué. Réessayez avec « Enregistrer les salariés ».\n'+detail);
  }finally{employeeSettingsSaving=false}
 }
-async function saveSettings(){state.settings.CONT={start:el('contStart').value,end:el('contEnd').value};state.settings.CLA={start:el('claStart').value,end:el('claEnd').value,pauseStart:el('pauseStart').value,pauseEnd:el('pauseEnd').value};state.settings.SAM={start:el('samStart').value,end:state.settings.SAM.end||'14:00'};state.settings.overtime={rate1:Number(el('otRate1').value)||0,rate2:Number(el('otRate2').value)||0,thresholdHours:Number(el('otThreshold').value)||0,grace15Enabled:!!el('otGraceEnabled')?.checked};persist();updateCalc();renderRecap();try{await pushSettings();setSyncStatus('Supabase synchronisé ✓');alert('Réglages enregistrés et synchronisés.')}catch(err){console.error(err);setSyncStatus('Réglages sauvegardés localement',false);alert('Réglages enregistrés localement.')}}
+async function saveSettings(){
+ const graceInput=el('otGraceMinutes');
+ if(!graceInput.reportValidity())return;
+ state.settings.CONT={start:el('contStart').value,end:el('contEnd').value};state.settings.CLA={start:el('claStart').value,end:el('claEnd').value,pauseStart:el('pauseStart').value,pauseEnd:el('pauseEnd').value};state.settings.SAM={start:el('samStart').value,end:state.settings.SAM.end||'14:00'};state.settings.overtime={rate1:Number(el('otRate1').value)||0,rate2:Number(el('otRate2').value)||0,thresholdHours:Number(el('otThreshold').value)||0,grace15Enabled:el('otGraceEnabled').checked,graceMinutes:graceInput.valueAsNumber};persist();updateCalc();renderRecap();try{await pushSettings();setSyncStatus('Supabase synchronisé ✓');alert('Réglages enregistrés et synchronisés.')}catch(err){console.error(err);setSyncStatus('Réglages sauvegardés localement',false);alert('Réglages enregistrés localement.')}}
 
 function teamMode(on){
  el('singleModeBtn')?.classList.toggle('active',!on);
