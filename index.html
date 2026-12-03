@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V47.6</title>
+<title>RML ERP — V47.10</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -802,7 +802,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.6</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.10</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -4628,19 +4628,46 @@ function rmlEmployeeSpaceLabel(account=employeeAccount){
  const team=Number(account?.team_number);
  return Number.isInteger(team)&&team>=1&&team<=7?'Équipe technicien '+team:team===8?'Équipe atelier':'Espace technicien';
 }
-function rmlEmployeePlanningDays(){
- const team=Number(employeeAccount?.team_number);
- return Number.isInteger(team)&&team>=1&&team<=7?6:30;
+function rmlEmployeePlanningRange(today,team){
+ const weekly=Number.isInteger(team)&&team>=1&&team<=7;
+ if(!weekly)return {start:today,end:employeePlusDaysISO(30),weekly};
+ const monday=new Date(today+'T12:00:00Z');
+ monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+ const start=monday.toISOString().slice(0,10);
+ monday.setUTCDate(monday.getUTCDate()+5);
+ return {start,end:monday.toISOString().slice(0,10),weekly};
+}
+function rmlEmployeePastDay(date){
+ return date<employeeTodayISO();
 }
 function rmlEmployeePlanningRows(rows,start,end,team){
  return (rows||[]).filter(r=>r.chantier_id&&Number(r.team_number)===team&&typeof r.assignment_date==='string'&&r.assignment_date>=start&&r.assignment_date<=end);
 }
-function rmlEmployeeWeekHtml(rows,start){
- const dates=Array.from({length:7},(_,i)=>{const d=new Date(start+'T12:00:00');d.setDate(d.getDate()+i);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
- return '<h3 style="margin:0 0 12px">Planning de votre équipe — 7 jours</h3><div class="rml-employee-week">'+dates.map(date=>{
+function rmlEmployeeEasterSunday(year){
+ // Algorithme de Meeus/Jones/Butcher
+ const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4;
+ const f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),hh=(19*a+b-d-g+15)%30;
+ const i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-hh-k)%7,m=Math.floor((a+11*hh+22*l)/451);
+ const month=Math.floor((hh+l-7*m+114)/31);
+ const day=((hh+l-7*m+114)%31)+1;
+ return new Date(Date.UTC(year,month-1,day));
+}
+function rmlEmployeeWeekHtml(rows,start,today){
+ const thursday=new Date(start+'T00:00:00Z');
+ thursday.setUTCDate(thursday.getUTCDate()+3);
+ const week=1+Math.floor((thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/604800000);
+ const holidays=new Set();
+ for(const year of new Set([Number(start.slice(0,4)),thursday.getUTCFullYear(),new Date(thursday.getTime()+172800000).getUTCFullYear()])){
+  for(const date of ['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25'])holidays.add(year+'-'+date);
+  const easter=rmlEmployeeEasterSunday(year);
+  for(const offset of [1,39,50])holidays.add(new Date(easter.getTime()+offset*86400000).toISOString().slice(0,10));
+ }
+ const dates=Array.from({length:6},(_,i)=>{const d=new Date(start+'T12:00:00');d.setDate(d.getDate()+i);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
+ return '<h3 style="margin:0 0 12px">Planning de votre équipe — semaine '+week+' · du lundi au samedi</h3><div class="rml-employee-week">'+dates.map(date=>{
   const dayRows=[...new Map(rows.filter(r=>r.assignment_date===date).map(r=>[r.chantier_id,r])).values()];
-  return '<div class="analysis-card" style="padding:12px;background:'+(date===start?'#e8f3ff':'#f8fafc')+'"><strong>'+esc(new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'short'}))+'</strong>'+ (dayRows.length?dayRows.map(r=>'<div style="margin-top:10px;border-top:1px solid #d9e1ea;padding-top:8px"><b>'+esc(r.chantier_nom||'Chantier')+'</b><div>'+esc(r.client_nom||'')+'</div></div>').join(''):'<div class="muted" style="margin-top:10px">Aucun chantier attribué</div>')+'</div>';
- }).join('')+'</div><p class="muted">Les fiches détaillées de vos chantiers sont disponibles ci-dessous.</p>';
+  const holiday=holidays.has(date);
+  return '<div class="analysis-card" style="padding:12px;background:'+(holiday?'#fff4d8':date===today?'#e8f3ff':'#f8fafc')+'"><strong>'+esc(new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'short'}))+'</strong>'+(holiday?'<div style="font-weight:700;color:#754d00">Jour férié</div>':'')+(dayRows.length?dayRows.map(r=>'<div style="margin-top:10px;border-top:1px solid #d9e1ea;padding-top:8px"><b>'+esc(r.chantier_nom||'Chantier')+'</b><div>'+esc(r.client_nom||'')+'</div><button class="btn secondary" type="button" style="margin-top:8px" data-job-id="'+esc(r.chantier_id)+'" data-job-date="'+date+'">'+(date<today?'Consulter le dossier':'Ouvrir le dossier')+'</button></div>').join(''):'<div class="muted" style="margin-top:10px">Aucun chantier attribué</div>')+'</div>';
+ }).join('')+'</div>';
 }
 function rmlEmployeeCanTourMap(){
  const team=Number(employeeAccount?.team_number);
@@ -4670,7 +4697,7 @@ async function rmlTourVisibleJobs(){
  employeeAccount=account||null;
  rmlUpdateEmployeeTourAccess();
  if(!rmlEmployeeCanTourMap())return [];
- const start=employeeTodayISO(),end=employeePlusDaysISO(rmlEmployeePlanningDays()),team=Number(account.team_number);
+ const team=Number(account.team_number),{start,end}=rmlEmployeePlanningRange(employeeTodayISO(),team);
  const {data:rows,error}=await sb.rpc('erp_get_my_team_planning',{p_start:start,p_end:end});
  if(error)throw error;
  if(currentUser?.id!==userId||!rmlEmployeeCanTourMap())return [];
@@ -4897,7 +4924,8 @@ async function loadEmployeePortal(){
   if(currentUser?.id!==userId||!isEmployeeUser())return;
   employeeAccount=link||null;rmlUpdateEmployeeTourAccess();const mileagePanel=document.getElementById('employeeMileagePanel');if(mileagePanel)mileagePanel.style.display=Number(employeeAccount?.team_number)===8?'none':'';if(Number(employeeAccount?.team_number)!==8)loadEmployeeMileageVehicles();if(Number(employeeAccount?.team_number)===8){const a8=document.getElementById('rmlAtelier8Nav');if(a8)a8.style.display='inline-flex';}
   if(!employeeAccount){employeePortalStatus.className='notice warn';employeePortalStatus.textContent='Votre compte salarié n’est pas encore rattaché à une équipe permanente. Demandez à un administrateur de choisir votre équipe dans Utilisateurs & accès.';return}
-  const start=employeeTodayISO(),end=employeePlusDaysISO(rmlEmployeePlanningDays()),teamNumber=Number(employeeAccount.team_number);
+  const todayISO=employeeTodayISO(),teamNumber=Number(employeeAccount.team_number);
+  const {start,end,weekly}=rmlEmployeePlanningRange(todayISO,teamNumber);
   const {data:rows,error:pe}=await sb.rpc('erp_get_my_team_planning',{p_start:start,p_end:end});if(pe)throw pe;
   if(currentUser?.id!==userId||!isEmployeeUser()||Number(employeeAccount?.team_number)!==teamNumber)return;
   const visibleRows=rmlEmployeePlanningRows(rows,start,end,teamNumber);
@@ -4906,11 +4934,20 @@ async function loadEmployeePortal(){
   const jobs=[];const clients=[];const seenJobs=new Set(),seenClients=new Set();
   visibleRows.forEach(r=>{if(r.chantier_id&&!seenJobs.has(r.chantier_id)){seenJobs.add(r.chantier_id);jobs.push({id:r.chantier_id,client_id:r.client_id,nom:r.chantier_nom,adresse:r.chantier_adresse,contact_nom:r.contact_nom,contact_telephone:r.contact_telephone,notes:r.chantier_notes,statut:r.chantier_statut})}if(r.client_id&&!seenClients.has(r.client_id)){seenClients.add(r.client_id);clients.push({id:r.client_id,nom:r.client_nom})}});
   db.chantiers=jobs;db.clients=clients;
-  employeePortalStatus.className='notice';employeePortalStatus.textContent=`${rmlEmployeeSpaceLabel()} · ${employeeAssignments.length} affectation(s) ${rmlEmployeePlanningDays()===6?'sur les 7 prochains jours, aujourd’hui inclus':'aujourd’hui et dans les 30 prochains jours'}.`;
-  if(week&&rmlEmployeePlanningDays()===6){week.hidden=false;week.innerHTML=rmlEmployeeWeekHtml(visibleRows,start);}
+  employeePortalStatus.className='notice';employeePortalStatus.textContent=`${rmlEmployeeSpaceLabel()} · ${employeeAssignments.length} affectation(s) ${weekly?'cette semaine, du lundi au samedi':'aujourd’hui et dans les 30 prochains jours'}.`;
+  if(week&&weekly){
+   week.innerHTML=rmlEmployeeWeekHtml(visibleRows,start,todayISO);
+   week.onclick=event=>{
+    const button=event.target.closest('button[data-job-id][data-job-date]');
+    if(!button)return;
+    const {jobId,jobDate}=button.dataset;
+    openEmployeeJobFolder(jobId,jobDate);
+   };
+   week.hidden=false;
+  }
   if(!employeeAssignments.length){employeePortalList.innerHTML='<div class="empty">Aucun chantier attribué à votre équipe sur la période affichée.</div>';return}
   const grouped=new Map();employeeAssignments.forEach(a=>{const k=a.date+'|'+a.chantier_id;if(!grouped.has(k))grouped.set(k,a)});
-  employeePortalList.innerHTML=[...grouped.values()].map(a=>{const j=jobs.find(x=>x.id===a.chantier_id),c=clients.find(x=>x.id===j?.client_id),today=a.date===start,future=a.date>start;return `<div class="employee-job ${today?'today':future?'future':''}"><div class="employee-date">${today?'AUJOURD’HUI · ':future?'À VENIR · ':''}${new Date(a.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long'})}</div><h3 style="margin:0 0 5px">${esc(j?.nom||'Chantier')}</h3><div><strong>${esc(c?.nom||'')}</strong></div>${j?.adresse?`<div class="muted">${esc(j.adresse)}</div>`:''}${j?.contact_nom?`<div style="margin-top:7px"><strong>Contact :</strong> ${esc(j.contact_nom)} ${esc(j.contact_telephone||'')}</div>`:''}${j?.notes?`<div class="notice" style="margin-top:9px">${esc(j.notes)}</div>`:''}<div class="actions" style="margin-top:12px">${rmlEmployeeCanTourMap()?`<button class="btn ok" type="button" onclick="rmlDownloadEmployeeJob('${j?.id||''}')">Télécharger hors connexion</button>`:''}<button class="btn rml-job-docs" onclick="openEmployeeJobFolder('${j?.id||''}','${a.date}')">Feuille chantier / Documents</button>${String(j?.statut||'').toLowerCase()==='sav'?`<button class="btn ok" type="button" onclick="rmlSavOpen('${j?.id||''}')">Fiche SAV / signature client</button>`:''}<button class="btn secondary rml-job-history" onclick="openJobHistory('${j?.id||''}')">Historique interventions</button>${currentAccess?.role==='chef_equipe'?`<button class="btn secondary" onclick="openSuivi('${j?.id||''}')">Suivi chantier</button>`:''}</div></div>`}).join('');
+  employeePortalList.innerHTML=[...grouped.values()].map(a=>{const j=jobs.find(x=>x.id===a.chantier_id),c=clients.find(x=>x.id===j?.client_id),today=a.date===todayISO,future=a.date>todayISO,past=a.date<todayISO;return `<div class="employee-job ${today?'today':future?'future':''}"><div class="employee-date">${today?'AUJOURD’HUI · ':future?'À VENIR · ':past?'PASSÉ · ':''}${new Date(a.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long'})}</div><h3 style="margin:0 0 5px">${esc(j?.nom||'Chantier')}</h3><div><strong>${esc(c?.nom||'')}</strong></div>${j?.adresse?`<div class="muted">${esc(j.adresse)}</div>`:''}${j?.contact_nom?`<div style="margin-top:7px"><strong>Contact :</strong> ${esc(j.contact_nom)} ${esc(j.contact_telephone||'')}</div>`:''}${j?.notes?`<div class="notice" style="margin-top:9px">${esc(j.notes)}</div>`:''}<div class="actions" style="margin-top:12px">${rmlEmployeeCanTourMap()?`<button class="btn ok" type="button" onclick="rmlDownloadEmployeeJob('${j?.id||''}')">Télécharger hors connexion</button>`:''}<button class="btn rml-job-docs" onclick="openEmployeeJobFolder('${j?.id||''}','${a.date}')">${past?'Consulter le dossier':'Feuille chantier / Documents'}</button>${!past&&String(j?.statut||'').toLowerCase()==='sav'?`<button class="btn ok" type="button" onclick="rmlSavOpen('${j?.id||''}')">Fiche SAV / signature client</button>`:''}<button class="btn secondary rml-job-history" onclick="openJobHistory('${j?.id||''}')">Historique interventions</button>${!past&&currentAccess?.role==='chef_equipe'?`<button class="btn secondary" onclick="openSuivi('${j?.id||''}')">Suivi chantier</button>`:''}</div></div>`}).join('');
  }catch(err){console.error(err);employeePortalStatus.className='notice danger';employeePortalStatus.textContent='Espace salarié indisponible : '+err.message}
 }
 function employeePreparationReadOnlyHtml(payload){const sections=payload?.sections||{};let html='';Object.entries(PREP_SCHEMAS).forEach(([key,schema])=>{const rows=prepFilledRows(sections[key]||[]);if(!rows.length)return;html+=`<div class="readonly-prep-table" style="margin-top:12px"><strong>${esc(schema.label)}</strong><div class="prep-tablewrap" style="margin-top:6px"><table class="prep-table"><thead><tr>${schema.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${schema.fields.map((f,i)=>`<td data-label="${esc(schema.headers[i]||'')}">${esc(r[f[0]]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`});return html||'<div class="empty">Aucun quantitatif renseigné dans la préparation chantier.</div>'}
@@ -4929,6 +4966,11 @@ async function openEmployeeJobFolder(jobId,date){
  const ph=employeePhotos.length?`<div class="employee-docs" style="margin-top:10px">${employeePhotos.map(d=>`<div class="employee-doc"><div><strong>${esc(d.file_name||'Photo')}</strong><div class="muted">${d.note?esc(d.note):'Photo du chantier'}</div></div><button class="btn secondary" onclick="openEmployeeDocument('${d.id}','${jobId}')">Voir la photo</button></div>`).join('')}</div>`:'<div class="empty" style="margin-top:10px">Aucune photo visible pour les salariés sur ce chantier.</div>';
  const qh=employeePreparationReadOnlyHtml(fd.preparation);
  employeeJobBody.innerHTML=`${rmlEmployeeCanTourMap()?`<div class="actions" style="margin-bottom:12px"><button class="btn ok" type="button" onclick="rmlDownloadEmployeeJob('${jobId}')">Télécharger le dossier hors connexion</button></div>`:''}<div class="panel" style="padding:14px"><h3 style="margin-top:0">Informations chantier</h3><div><strong>Date :</strong> ${new Date(date+'T12:00:00').toLocaleDateString('fr-FR').replaceAll('/','-')}</div><div><strong>Client :</strong> ${esc(c?.nom||'')}</div><div><strong>Chantier :</strong> ${esc(j.nom)}</div>${j.adresse?`<div><strong>Adresse :</strong> ${esc(j.adresse)}</div>`:''}${j.contact_nom?`<div><strong>Contact :</strong> ${esc(j.contact_nom)} ${esc(j.contact_telephone||'')}</div>`:''}${j.notes?`<div style="margin-top:8px"><strong>Consignes :</strong><br>${esc(j.notes).replace(/\n/g,'<br>')}</div>`:''}</div><div class="panel" style="padding:14px;margin-top:12px"><h3 style="margin-top:0">Temps passé par l’équipe</h3><div class="muted">Saisissez la durée réellement passée par l’équipe sur ce chantier pour cette journée.</div><div class="grid2" style="margin-top:10px"><div class="field"><label>Durée (heures)</label><input id="employeeTeamHours" type="number" min="0" max="24" step="0.25" placeholder="Ex. 4,5"></div><div class="field"><label>Observation</label><input id="employeeTeamHoursNote" placeholder="Facultatif"></div></div><div class="actions" style="margin-top:10px"><button class="btn ok" type="button" onclick="saveEmployeeTeamTime('${jobId}','${date}')">Enregistrer le temps passé</button></div><div id="employeeTeamHoursStatus" class="muted" style="margin-top:8px"></div></div><div class="panel" style="padding:14px;margin-top:12px"><h3 style="margin-top:0">Quantitatifs / travaux à réaliser</h3><div class="muted">Consultation uniquement — les quantités ne peuvent pas être modifiées depuis l’espace salarié.</div>${qh}</div><div class="panel" style="padding:14px;margin-top:12px"><h3 style="margin-top:0">Plans, photos et documents</h3>${dh}</div><div class="employee-photo-box"><h3 style="margin-top:0">Photos du chantier</h3>${ph}<div class="muted" style="margin-top:12px">Ajouter une photo directement dans ce chantier.</div><div class="actions" style="margin-top:10px"><button class="btn" type="button" onclick="document.getElementById('employeeCameraInput').click()">Prendre une photo</button><button class="btn secondary" type="button" onclick="document.getElementById('employeePhotoInput').click()">Choisir dans la photothèque</button></div><input id="employeeCameraInput" type="file" accept="image/*" capture="environment" hidden onchange="uploadEmployeePhotos('${jobId}','${date}','employeeCameraInput')"><input id="employeePhotoInput" type="file" accept="image/*" multiple hidden onchange="uploadEmployeePhotos('${jobId}','${date}','employeePhotoInput')"></div>`;
+ if(rmlEmployeePastDay(date)){
+  employeeJobBody.insertAdjacentHTML('afterbegin','<div class="notice">Journée passée · consultation uniquement.</div>');
+  employeeJobBody.querySelectorAll('#employeeTeamHours,#employeeTeamHoursNote').forEach(input=>input.readOnly=true);
+  employeeJobBody.querySelectorAll('[onclick^="saveEmployeeTeamTime("],.employee-photo-box > .actions,.employee-photo-box > input[type="file"],.employee-photo-box > .muted').forEach(control=>control.remove());
+ }
  await v16LoadReport(jobId,date);
  await loadEmployeeTeamTime(jobId,date);
 }
@@ -4971,6 +5013,7 @@ async function loadEmployeeTeamTime(jobId,date){
  st.textContent=r&&r.hours!=null?'Temps déjà enregistré : '+Number(r.hours).toLocaleString('fr-FR')+' h':'Aucun temps enregistré pour cette journée.';
 }
 async function saveEmployeeTeamTime(jobId,date){
+ if(rmlEmployeePastDay(date))return;
  const h=document.getElementById('employeeTeamHours'),n=document.getElementById('employeeTeamHoursNote'),st=document.getElementById('employeeTeamHoursStatus');
  const hours=Number(String(h?.value||'').replace(',','.'));
  if(!Number.isFinite(hours)||hours<0||hours>24){alert('Saisissez une durée comprise entre 0 et 24 heures.');return}
@@ -4979,7 +5022,7 @@ async function saveEmployeeTeamTime(jobId,date){
  if(error){st.textContent='Erreur : '+error.message;alert('Le temps n’a pas pu être enregistré.');return}
  st.textContent='✓ Temps enregistré : '+hours.toLocaleString('fr-FR')+' h';
 }
-async function uploadEmployeePhotos(jobId,date,inputId='employeePhotoInput'){const input=document.getElementById(inputId);if(!input?.files?.length){alert('Choisissez au moins une photo.');return}const j=db.chantiers.find(x=>x.id===jobId);let ok=0;for(const f of [...input.files]){const safe=f.name.replace(/[^a-zA-Z0-9._-]+/g,'_'),path=`${jobId}/employee/${currentUser.id}/${Date.now()}_${Math.random().toString(36).slice(2,7)}_${safe}`;const up=await sb.storage.from(DOC_BUCKET).upload(path,f,{upsert:false,contentType:f.type||undefined});if(up.error){alert('Envoi impossible : '+up.error.message);return}const row={client_id:j?.client_id||null,chantier_id:jobId,category:(String(f.type||'').startsWith('image/')?'Photo':'Document'),file_name:f.name,storage_path:path,mime_type:f.type||null,file_size:f.size,note:'Photo terrain ajoutée par '+(employeeAccount?.employee_name||'un salarié'),employee_visible:true,subcontractor_visible:false};const ins=await sb.from('erp_documents').insert(row).select('id,chantier_id,file_name,storage_path,employee_visible').single();if(ins.error){await sb.storage.from(DOC_BUCKET).remove([path]);alert('Enregistrement impossible : '+ins.error.message);return}if(!ins.data?.id){await sb.storage.from(DOC_BUCKET).remove([path]);alert('La photo a été envoyée mais son enregistrement chantier n’a pas pu être confirmé.');return}ok++}input.value='';alert(ok+' fichier(s) ajouté(s) au chantier.');await openEmployeeJobFolder(jobId,date)}
+async function uploadEmployeePhotos(jobId,date,inputId='employeePhotoInput'){if(rmlEmployeePastDay(date))return;const input=document.getElementById(inputId);if(!input?.files?.length){alert('Choisissez au moins une photo.');return}const j=db.chantiers.find(x=>x.id===jobId);let ok=0;for(const f of [...input.files]){const safe=f.name.replace(/[^a-zA-Z0-9._-]+/g,'_'),path=`${jobId}/employee/${currentUser.id}/${Date.now()}_${Math.random().toString(36).slice(2,7)}_${safe}`;const up=await sb.storage.from(DOC_BUCKET).upload(path,f,{upsert:false,contentType:f.type||undefined});if(up.error){alert('Envoi impossible : '+up.error.message);return}const row={client_id:j?.client_id||null,chantier_id:jobId,category:(String(f.type||'').startsWith('image/')?'Photo':'Document'),file_name:f.name,storage_path:path,mime_type:f.type||null,file_size:f.size,note:'Photo terrain ajoutée par '+(employeeAccount?.employee_name||'un salarié'),employee_visible:true,subcontractor_visible:false};const ins=await sb.from('erp_documents').insert(row).select('id,chantier_id,file_name,storage_path,employee_visible').single();if(ins.error){await sb.storage.from(DOC_BUCKET).remove([path]);alert('Enregistrement impossible : '+ins.error.message);return}if(!ins.data?.id){await sb.storage.from(DOC_BUCKET).remove([path]);alert('La photo a été envoyée mais son enregistrement chantier n’a pas pu être confirmé.');return}ok++}input.value='';alert(ok+' fichier(s) ajouté(s) au chantier.');await openEmployeeJobFolder(jobId,date)}
 
 async function loadCurrentAccess(){
   // Sur Safari iOS, la session peut être restaurée avec un léger décalage.
@@ -8986,32 +9029,38 @@ async function v16LoadReport(jobId,date){
  if(hours)hours.insertAdjacentElement('afterend',section);else host.prepend(section);
  const {data,error}=await sb.rpc('erp_v16_get_daily_report',{p_chantier_id:String(jobId),p_date:date});
  if(error){section.innerHTML='<h3>Rapport journalier</h3><div class="notice danger">'+esc(error.message)+' — Vérifier que le SQL V16 a été exécuté dans Supabase.</div>';return}
+ if(!section.isConnected)return;
+ const past=rmlEmployeePastDay(date);
  const ilots=data?.suivi?.ilots||[],old=data?.report?.quantities||{};
  v16CurrentReport={jobId:String(jobId),date,old};
- let html='<h3>Rapport journalier — '+esc(new Date(date+'T12:00:00').toLocaleDateString('fr-FR').replaceAll('/','-'))+'</h3><p class="muted">Saisissez uniquement les quantités réellement posées ce jour. Vérifiez puis validez : le reste à poser sera mis à jour automatiquement.</p>';
+ let html='<h3>Rapport journalier — '+esc(new Date(date+'T12:00:00').toLocaleDateString('fr-FR').replaceAll('/','-'))+'</h3>'+(past?'':'<p class="muted">Saisissez uniquement les quantités réellement posées ce jour. Vérifiez puis validez : le reste à poser sera mis à jour automatiquement.</p>');
  let count=0;
  for(const il of ilots){if(!(il.produits||[]).length)continue;
  html+='<div class="v16-family">'+esc(il.nom||'Produits')+'</div>';
- for(const pr of il.produits||[]){const prev=Number(old[pr.id]||0),pose=Number(pr.pose||0),total=Number(pr.total||0),available=Math.max(0,total-pose+prev);
+ for(const pr of il.produits||[]){const prev=Number(old[pr.id]||0),pose=Number(pr.pose||0),total=Number(pr.total||0);
  const already=Math.max(0,pose-prev),remaining=Math.max(0,total-already),unit=esc(pr.unite||'');
- html+='<div class="v403-follow-card"><div class="v403-follow-title">'+esc(pr.nom||'Produit')+'</div><div class="v403-follow-stats"><span>Prévu<strong>'+suiviFmt(total)+' '+unit+'</strong></span><span>Déjà posé<strong>'+suiviFmt(already)+' '+unit+'</strong></span><span>Reste<strong>'+suiviFmt(remaining)+' '+unit+'</strong></span></div><label class="v403-follow-input">Quantité posée ce jour<input class="v16-qty" data-product="'+esc(pr.id)+'" type="number" min="0" max="'+available+'" step="any" inputmode="decimal" value="'+prev+'" placeholder="0" aria-label="Quantité posée '+esc(pr.nom||'')+'"></label></div>';count++;
+ html+='<div class="v403-follow-card"><div class="v403-follow-title">'+esc(pr.nom||'Produit')+'</div><div class="v403-follow-stats"><span>Prévu<strong>'+suiviFmt(total)+' '+unit+'</strong></span><span>Déjà posé<strong>'+suiviFmt(already)+' '+unit+'</strong></span><span>Reste<strong>'+suiviFmt(remaining)+' '+unit+'</strong></span></div><label class="v403-follow-input">Quantité posée ce jour<input class="v16-qty" data-product="'+esc(pr.id)+'" type="number" min="0" step="any" inputmode="decimal" value="'+prev+'" placeholder="0" aria-label="Quantité posée '+esc(pr.nom||'')+'"></label></div>';count++;
  }}
  if(!count)html+='<div class="notice warn">Aucun produit dans le suivi chantier. Un responsable doit ouvrir et enregistrer le suivi de ce chantier.</div>';
  html+='<label style="display:block;margin-top:18px;font-weight:700">Compte rendu de la journée</label><textarea id="v16ReportText" placeholder="Travaux réalisés, difficultés, reste à faire…">'+esc(data?.report?.report_text||'')+'</textarea>';
  html+='<div class="actions" style="margin-top:12px"><button id="v16ReportSubmit" class="btn v403-follow-save" type="button" '+(!count?'disabled':'')+' onclick="v16SubmitReport()">Valider les quantités et le compte rendu</button></div><div id="v16ReportStatus" class="muted" style="margin-top:10px"></div>';
  section.innerHTML=html;
+ if(past){
+  section.querySelectorAll('input,textarea').forEach(input=>input.readOnly=true);
+  section.querySelector('#v16ReportSubmit')?.remove();
+ }
 }
 async function v16SubmitReport(){
- const ctx=v16CurrentReport,section=document.getElementById('v16ReportSection');if(!ctx||!section)return;
+ const ctx=v16CurrentReport,section=document.getElementById('v16ReportSection');if(!ctx||!section||rmlEmployeePastDay(ctx.date))return;
  const quantities={};let invalid=false;
- section.querySelectorAll('.v16-qty').forEach(el=>{const raw=el.value.trim().replace(',','.');const n=raw===''?0:Number(raw);if(!Number.isFinite(n)||n<0||n>Number(el.max)){invalid=true;el.style.borderColor='#dc2626'}else{el.style.borderColor='';if(n!==0)quantities[el.dataset.product]=n}});
- if(invalid){alert('Vérifiez les quantités : elles doivent être positives et ne pas dépasser le reste disponible.');return}
+ section.querySelectorAll('.v16-qty').forEach(el=>{const raw=el.value.trim().replace(',','.');const n=raw===''?0:Number(raw);if(el.validity.badInput||!Number.isFinite(n)||n<0){invalid=true;el.style.borderColor='#dc2626'}else{el.style.borderColor='';if(n!==0)quantities[el.dataset.product]=n}});
+ if(invalid){alert('Vérifiez les quantités : saisissez un nombre supérieur ou égal à zéro.');return}
  if(!confirm('Confirmez-vous les quantités posées et le compte rendu ?\n\nLe suivi chantier sera mis à jour immédiatement, sans validation supplémentaire.'))return;
  const btn=document.getElementById('v16ReportSubmit'),status=document.getElementById('v16ReportStatus');btn.disabled=true;status.textContent='Enregistrement dans Supabase…';
  const {data,error}=await sb.rpc('erp_v16_save_daily_report',{p_chantier_id:ctx.jobId,p_date:ctx.date,p_quantities:quantities,p_text:document.getElementById('v16ReportText').value});
  btn.disabled=false;
  if(error){status.textContent='Erreur : '+error.message;status.style.color='#b91c1c';alert('Échec de l’enregistrement de la fiche chantier : '+error.message);return}
- status.textContent='✓ Rapport validé et quantités déduites du suivi chantier.';status.style.color='#15803d';
+ status.textContent='✓ Rapport validé et quantités posées enregistrées dans le suivi chantier.';status.style.color='#15803d';
  await v16LoadReport(ctx.jobId,ctx.date);
  const fresh=document.getElementById('v16ReportStatus');if(fresh){fresh.textContent='✓ Rapport enregistré. Vous pouvez corriger cette saisie : seul l’écart sera recalculé.';fresh.style.color='#15803d'}
  alert('Fiche chantier et quantités enregistrées avec succès dans Supabase.');
@@ -9563,7 +9612,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V47.6';
+const RML_ERP_VERSION='V47.10';
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
 let rmlFinData=null,rmlFinSettings=null;
