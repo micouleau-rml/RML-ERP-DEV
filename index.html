@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V47.14</title>
+<title>RML ERP — V47.21</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -802,7 +802,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.14</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.21</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -3788,7 +3788,7 @@ document.addEventListener(&#x27;DOMContentLoaded&#x27;,()=&gt;{
       <button class="btn secondary" type="button" onclick="go('dashboard')">← Retour accueil</button>
     </div>
     
-    <iframe id="commandesFrame" title="RML Commandes fournisseurs" src="commandes.html?v=42.86.6-history-choice"></iframe>
+    <iframe id="commandesFrame" title="RML Commandes fournisseurs" src="commandes.html?v=42.86.7-history-choice"></iframe>
   </div>
 </section>
 <section id="documents" class="view"><div class="panel"><div class="docs-head"><div><h2>Documents</h2><div class="muted">Documents classés par client et chantier. Fichiers stockés dans Supabase Storage ERP DEV.</div></div><button class="btn secondary" onclick="loadDocuments()">Actualiser</button></div><div class="upload-box"><strong>Ajouter un document</strong><div class="field" style="margin-top:10px"><label>Rechercher un client ou un chantier</label><input id="docAddContextSearch" type="search" placeholder="Nom du client, chantier ou adresse…" oninput="searchAddDocumentContext()"></div><div class="upload-grid" style="margin-top:10px"><div class="field"><label>Client</label><select id="docClient"></select></div><div class="field"><label>Chantier</label><select id="docJob"></select></div><div class="field"><label>Catégorie</label><select id="docCategory"><option>Plan</option><option>Photo</option><option>PPSPS</option><option>Attestation</option><option>Bon</option><option>Rapport</option><option>Technique</option><option>Administratif</option><option>Autre</option></select></div></div><div class="field"><label>Fichier</label><input id="docFile" type="file"></div><div class="field"><label>Note</label><input id="docNote" placeholder="Description facultative"></div><div class="field"><label><input id="docEmployeeVisible" type="checkbox"> Mettre également ce document à disposition des salariés affectés au chantier</label></div><div class="field"><label>Mettre ce document à disposition de</label><div id="docSubRecipients" class="sub-contract" style="padding:10px;margin-top:4px"><span class="muted">Sélectionnez d’abord un chantier.</span></div></div><button class="btn" onclick="uploadDocument()">Ajouter le document</button></div><div class="docs-filters" style="margin-top:16px"><select id="docFilterClient" onchange="docFilterClientChanged()"></select><select id="docFilterJob" onchange="renderDocuments()"></select><select id="docFilterCategory" onchange="renderDocuments()"><option value="">Toutes les catégories</option><option>Plan</option><option>Photo</option><option>PPSPS</option><option>Attestation</option><option>Bon</option><option>Rapport</option><option>Technique</option><option>Administratif</option><option>Autre</option></select></div><div id="documentsStatus" class="notice">Chargement…</div><div id="documentsList" class="doc-list" style="margin-top:12px"></div></div></section>
@@ -9664,7 +9664,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V47.14';
+const RML_ERP_VERSION='V47.21';
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
 let rmlFinData=null,rmlFinSettings=null;
@@ -10581,11 +10581,10 @@ function rmlBLDelivery(value){
  const field=v42$('v42Delivery');
  if(!field.value.trim()||field.value===rmlBLDeliveryAuto){field.value=value||'';rmlBLDeliveryAuto=field.value}
 }
-function rmlBLDetails(d){
+function rmlBLDetails(d,selected=v42$('v421ClientSelect')?.value){
  if(d.kind==='BC')return d;
  const job=(db.chantiers||[]).find(j=>String(j.id)===String(d.job_id));
  const candidates=(db.clients||[]).filter(c=>String(c.nom||'').trim().toLocaleLowerCase('fr')===String(d.party||'').trim().toLocaleLowerCase('fr'));
- const selected=v42$('v421ClientSelect')?.value;
  const client=(db.clients||[]).find(c=>selected&&String(c.id)===selected&&String(c.nom||'').trim()===String(d.party||'').trim())||(job?(db.clients||[]).find(c=>String(c.id)===String(job.client_id)):null)||(candidates.length===1?candidates[0]:null);
  return {...d,client_phone:client?.telephone||'',client_email:client?.email||'',address:d.address.trim()||(client?rmlV421Address(client):''),delivery_address:d.delivery_address.trim()||rmlBLJobAddress(job)||(client?rmlBLClientDelivery(client):'')};
 }
@@ -10880,7 +10879,7 @@ async function rmlV42Save(){if(rmlTradeSaving||!rmlTradeAllowedKind(v42$('v42Typ
 function rmlV42Number(d){return d.document_number||d.kind+'-'+String(d.date||'').slice(0,4)+'-'+String(d.serial||0).padStart(4,'0')}
 function rmlTradeHistoryHtml(documents){
  const rows=[...documents].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.serial||0)-Number(a.serial||0));
- if(!rows.length)return '<h3>Historique des documents</h3><p>Aucun bon enregistré.</p>';
+ if(!rows.length)return '<p>Aucun bon enregistré.</p>';
  const years=new Map();
  for(const d of rows){
   const match=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(String(d.date||''));
@@ -10890,7 +10889,7 @@ function rmlTradeHistoryHtml(documents){
  }
  const monthNames=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
  const statuses={brouillon:'Brouillon',emis:'Émis',livre:'Livré'};
- return '<h3>Historique des documents</h3>'+[...years].map(([year,months])=>`<section class="rml-history-year"><h3 style="background:#163e5c;color:white;padding:12px 16px;border-radius:9px">${v42E(year)}</h3>${[...months].map(([month,docs])=>`<details open class="rml-history-month" style="margin:14px 0;border:1px solid #cad9e5;border-radius:10px;background:white;padding:12px"><summary style="cursor:pointer;font-size:17px;font-weight:750;color:#155e7c">${v42E(month?monthNames[Number(month)-1]+' '+year:'Date non renseignée')} · ${docs.length} bon${docs.length>1?'s':''}</summary><div class="v42scroll"><table><thead><tr><th>Client / Fournisseur</th><th>Numéro</th><th>Date</th><th>Statut</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td><strong>${v42E(d.party||'Destinataire non renseigné')}</strong><div class="v42hint">${d.kind==='DEVIS'?'Client · Devis':d.kind==='BL'?'Client · Bon de livraison':'Fournisseur · Bon de commande'}</div></td><td>${v42E(rmlV42Number(d))}</td><td>${v42E(/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')?d.date.split('-').reverse().join('/'):d.date||'—')}</td><td>${v42E(statuses[d.doc_status]||d.doc_status||'—')}</td><td><button onclick="rmlV42Edit('${v42E(d.id)}')">Ouvrir</button></td></tr>`).join('')}</tbody></table></div></details>`).join('')}</section>`).join('');
+ return [...years].map(([year,months])=>`<section class="rml-history-year"><h3 style="background:#163e5c;color:white;padding:12px 16px;border-radius:9px">${v42E(year)}</h3>${[...months].map(([month,docs])=>`<details open class="rml-history-month" style="margin:14px 0;border:1px solid #cad9e5;border-radius:10px;background:white;padding:12px"><summary style="cursor:pointer;font-size:17px;font-weight:750;color:#155e7c">${v42E(month?monthNames[Number(month)-1]+' '+year:'Date non renseignée')} · ${docs.length} bon${docs.length>1?'s':''}</summary><div class="v42scroll"><table><thead><tr><th>Client / Fournisseur</th><th>Numéro</th><th>Date</th><th>Statut</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td><strong>${v42E(d.party||'Destinataire non renseigné')}</strong><div class="v42hint">${d.kind==='DEVIS'?'Client · Devis':d.kind==='BL'?'Client · Bon de livraison':'Fournisseur · Bon de commande'}</div></td><td>${v42E(rmlV42Number(d))}</td><td>${v42E(/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')?d.date.split('-').reverse().join('/'):d.date||'—')}</td><td>${v42E(statuses[d.doc_status]||d.doc_status||'—')}</td><td>${d.kind==='DEVIS'?`<button onclick="rmlV42Edit('${v42E(d.id)}')">Ouvrir</button>`:`<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" onclick="rmlV42OpenSavedPreview('${v42E(d.id)}')">Ouvrir</button><button type="button" class="v42gray" onclick="rmlV42Edit('${v42E(d.id)}')">Modifier</button></div>`}</td></tr>`).join('')}</tbody></table></div></details>`).join('')}</section>`).join('');
 }
 let rmlTradeHistoryKind='';
 let rmlTradeHistoryRows=[];
@@ -10899,7 +10898,7 @@ function rmlTradeRenderHistory(kind=rmlTradeHistoryKind){
  rmlTradeHistoryKind=kinds.some(([key])=>key===kind)?kind:kinds[0]?.[0]||'';
  const controls=kinds.map(([key,label])=>`<button type="button" class="${key===rmlTradeHistoryKind?'v42active':'v42gray'}" aria-pressed="${key===rmlTradeHistoryKind}" onclick="rmlTradeRenderHistory('${key}')">${label}</button>`).join('');
  const area=v42$('rmlV42History');
- area.innerHTML='<div role="group" aria-label="Type de document" style="display:flex;gap:8px;flex-wrap:wrap">'+controls+'</div>'+rmlTradeHistoryHtml(rmlTradeHistoryRows.filter(row=>row.kind===rmlTradeHistoryKind));
+ area.innerHTML='<h3>Historique des documents</h3><div role="group" aria-label="Type de document" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">'+controls+'</div>'+rmlTradeHistoryHtml(rmlTradeHistoryRows.filter(row=>row.kind===rmlTradeHistoryKind));
 }
 async function rmlV42List(){
  try{
@@ -10916,6 +10915,19 @@ async function rmlV42List(){
 }
 
 async function rmlV42Edit(id){try{const {data,error}=await sb.from('erp_trade_documents').select('*').eq('id',id).single();if(error)throw error;if(rmlV42New(data.kind)===false)return;v42Current=data;v42$('rmlTradeVat').value=data.vat_mode||'20';v42$('v42Date').value=data.date;v42$('v42Party').value=data.party||'';v42$('v42Address').value=data.address||'';v42$('v42Delivery').value=data.delivery_address||'';v42$('v42Job').value=data.job_id||'';v42$('v42Receiver').value=data.receiver||'';v42$('v42State').value=data.doc_status||'brouillon';const pricing=data.kind==='BL'?rmlBLPricingFields(data.notes):{notes:data.notes,priced:false,transport:0};v42$('rmlBLPriced').checked=pricing.priced;v42$('rmlBLTransport').value=pricing.transport||'';const payment=data.kind==='DEVIS'?rmlPaymentFields(pricing.notes,'quote'):{notes:pricing.notes,payment:''};v42$('rmlTradePayment').value=payment.payment;const discount=data.kind==='DEVIS'?rmlTradeDiscountFields(payment.notes):{notes:pricing.notes,cents:0};v42$('rmlTradeDiscount').value=discount.cents?discount.cents/100:'';const refFields=rmlTradeReferenceFields(discount.notes);v42$('v42Notes').value=refFields.notes;v42$('v42References').value=refFields.reference;v42Lines=Array.isArray(data.lines)?data.lines:[];v42SignatureData=data.signature||'';v42ChangedSignature=false;rmlV42Rows();rmlV42RestoreSignature();rmlTradeSavedForm=rmlTradeFormSnapshot()}catch(e){rmlV42Msg('Ouverture impossible : '+e.message,true)}}
+async function rmlV42OpenSavedPreview(id){
+ try{
+  const {data,error}=await sb.from('erp_trade_documents').select('*').eq('id',id).single();
+  if(error)throw error;
+  if(!data||!['BC','BL'].includes(data.kind)||!rmlTradeAllowedKind(data.kind))throw Error('Document indisponible.');
+  const pricing=data.kind==='BL'?rmlBLPricingFields(data.notes):{notes:data.notes,priced:false,transport:0};
+  const fields=rmlTradeReferenceFields(pricing.notes);
+  const d=rmlBLDetails({...data,...fields,priced:pricing.priced,transport:pricing.transport,address:data.address||'',delivery_address:data.delivery_address||'',lines:Array.isArray(data.lines)?data.lines:[]},'');
+  rmlTradeShowPreview(d,rmlV42Number(data),{saved:true});
+ }catch(error){
+  rmlV42Msg('Ouverture du bon impossible : '+error.message,true);
+ }
+}
 async function rmlV42Delete(){if(!v42Current){rmlV42New(v42$('v42Type').value);return}if(!confirm('Supprimer définitivement ce bon ?'))return;try{const {error}=await sb.from('erp_trade_documents').delete().eq('id',v42Current.id);if(error)throw error;v42Current=null;v42$('rmlV42Editor').style.display='none';rmlV42Msg('Bon supprimé.');await rmlV42List()}catch(e){rmlV42Msg('Suppression impossible : '+e.message,true)}}
 function rmlV42ClearSignature(){const c=v42$('v42Signature');c.getContext('2d').clearRect(0,0,c.width,c.height);v42ChangedSignature=true;v42SignatureData=''}
 function rmlV42RestoreSignature(){if(!v42SignatureData)return;const im=new Image();im.onload=()=>{const c=v42$('v42Signature');c.getContext('2d').drawImage(im,0,0,c.width,c.height)};im.src=v42SignatureData}
@@ -11033,12 +11045,23 @@ function rmlDeliveryPdf(doc){
   }else if(el.textContent.trim())paragraph(el.textContent.trim(),el.classList.contains('tot'));
  }
  y+=24;
- ensure(110);
  const footer=doc.querySelector('.rml-doc-footer');
+ const intro=footer.querySelector('.rml-footer-intro').textContent;
+ const details=[...footer.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim());
+ const footerLines=[
+  ...wrap(intro,usable,true).map(line=>({line,color:'#b42330'})),
+  ...details.flatMap(node=>wrap(node.textContent.trim(),usable,true).map(line=>({line,color:'#12658d'})))
+ ];
+ ensure(10+footerLines.length*31);
  ctx.fillStyle='#12658d';ctx.fillRect(margin,y,usable,2);
  y+=10;
- paragraph(footer.querySelector('span').textContent,true);
- for(const node of footer.childNodes)if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim())paragraph(node.textContent.trim(),true);
+ ctx.save();
+ ctx.textAlign='center';
+ for(const {line,color} of footerLines){
+  text(line,width/2,y+23,true,color);
+  y+=31;
+ }
+ ctx.restore();
  return rmlCanvasPagesPdf(pages);
 }
 async function rmlDeliveryEmail(overlay,button,number,date,email){
@@ -11227,22 +11250,13 @@ function rmlQuotePrintHtml({subtitle,title,number,date,reference,client,site,col
   ${standalone?`<div class="tools"><button onclick="window.print()">Imprimer / Enregistrer en PDF</button><button onclick="window.close()">Retour à l’application</button></div>`:''}
   </body></html>`;
 }
-function rmlV42Print(noSignature=false){
- if(!rmlTradeAllowedKind(v42$('v42Type').value))return;
- const d=rmlV42Read();
- const number=v42Current?rmlV42Number(v42Current):'BROUILLON NON ENREGISTRÉ';
+function rmlTradePrintHtml(d,number,noSignature=false){
  const bl=d.kind==='BL',quote=d.kind==='DEVIS';
- if(quote&&d.payment==='Virement'&&!rmlQuoteTerms().iban?.trim()){rmlEditQuoteTerms();return;}
- if(quote&&!rmlTradeDiscountValid(d.discountCents,d.lines)){rmlV42Msg('Vérifie le montant de la remise HT.',true);return;}
  const totals=quote?rmlQuoteTotals(d.lines,d.vat_mode,d.discountCents):d.priced?rmlBLTotals(d.lines,d.transport):null;
  const showPrices=!bl||d.priced;
- if(d.priced&&(!v42$('rmlBLTransport').validity.valid||!Number.isSafeInteger(Math.round(d.transport*100))||d.lines.some(line=>line.price<0))){
-  rmlV42Msg('Vérifie les prix et le montant du transport.',true);
-  return;
- }
  const money=n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
  const sig=bl&&!noSignature&&d.signature?`<img style="max-height:95px;max-width:280px" src="${d.signature}">`:'<div style="height:65px;border-bottom:1px solid #999"></div>';
- const html=quote?rmlQuotePrintHtml({
+ return quote?rmlQuotePrintHtml({
    subtitle:'GOUTTIÈRES ALUMINIUM SUR MESURE',title:'DEVIS GOUTTIÈRE',number,reference:d.reference,
    date:/^\d{4}-\d{2}-\d{2}$/.test(d.date)?d.date.split('-').reverse().join('/'):d.date,
    client:`<strong>Client</strong><br>${v42E(d.party)}<div class="address">${v42E(rmlPrintAddress(d.address)||'Adresse non renseignée')}</div>`,
@@ -11257,7 +11271,7 @@ function rmlV42Print(noSignature=false){
    shortQuote:d.lines.length<=5
  }):`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${v42E(number)}</title>
  <style>${rmlDocumentHeaderCss}
-body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{display:block;max-width:182mm;margin:auto}h1{color:#12658d;font-size:23px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:20px 0}th,td{padding:9px;border:0;text-align:left;vertical-align:top}th{background:#eef3f8;font-weight:700}.tot{text-align:right;font-weight:bold;font-size:18px}.row{display:flex;justify-content:space-between;gap:30px;font-size:12px}.row>div{width:48%}.row p{margin:0 0 2px;line-height:1.18}.row>div>strong{display:block;margin-bottom:4px}.rml-products-frame{min-height:115mm;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid #8298a8;margin-top:16px}.rml-products-table{border-collapse:separate;border-spacing:0;border:0;outline:0;margin:0}.rml-products-frame>table{flex-shrink:0}.rml-products-bottom{margin-top:auto;padding:9px;font-size:12px;break-inside:avoid}.rml-products-bottom>p{margin:8px 0}.rml-products-bottom .tot{margin-bottom:12px}tr{break-inside:avoid}thead{display:table-header-group}small{color:#666}.rml-doc-footer{flex-shrink:0;break-inside:avoid;margin-top:10px;padding-top:10px;border-top:1px solid #12658d;text-align:left;font-size:12px;font-weight:700;line-height:1.4;color:#12658d}.rml-doc-footer .rml-footer-intro{display:block;color:#b42330;font-size:14px;font-weight:800;margin-bottom:4px}@page{size:A4;margin:14mm}@media print{
+body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{display:block;max-width:182mm;margin:auto}h1{color:#12658d;font-size:23px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:20px 0}th,td{padding:9px;border:0;text-align:left;vertical-align:top}th{background:#eef3f8;font-weight:700}.tot{text-align:right;font-weight:bold;font-size:18px}.row{display:flex;justify-content:space-between;gap:30px;font-size:12px}.row>div{width:48%}.row p{margin:0 0 2px;line-height:1.18}.row>div>strong{display:block;margin-bottom:4px}.rml-products-frame{min-height:115mm;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid #8298a8;margin-top:16px}.rml-products-table{border-collapse:separate;border-spacing:0;border:0;outline:0;margin:0}.rml-products-frame>table{flex-shrink:0}.rml-products-bottom{margin-top:auto;padding:9px;font-size:12px;break-inside:avoid}.rml-products-bottom>p{margin:8px 0}.rml-products-bottom .tot{margin-bottom:12px}tr{break-inside:avoid}thead{display:table-header-group}small{color:#666}.rml-doc-footer{flex-shrink:0;break-inside:avoid;margin-top:10px;padding-top:10px;border-top:1px solid #12658d;text-align:center;font-size:12px;font-weight:700;line-height:1.4;color:#12658d;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rml-doc-footer .rml-footer-intro{display:block;color:#b42330;font-size:14px;font-weight:800;margin-bottom:4px}@page{size:A4;margin:14mm}@media print{
  html,body{margin:0;padding:0;height:auto;overflow:visible}
  .rml-print-page{display:block;min-height:0;height:auto;overflow:visible}
  /* Le cadre en flex avec hauteur minimale est repoussé en bloc par iPadOS. */
@@ -11283,8 +11297,25 @@ body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{displa
  <p style="white-space:pre-wrap"><strong>Observations :</strong> ${v42E(d.notes)}</p>
  ${bl?`<div class="rml-delivery-signature" style="margin-top:30px"><div class="rml-delivery-receiver"><strong>Réceptionnaire :</strong> ${v42E(d.receiver)}</div><p>Signature du client :</p>${sig}</div>`:''}
  </div></section>
- <footer class="rml-doc-footer"><span class="rml-footer-intro">SPÉCIALISTE DE L’ALUMINIUM LAQUÉ POUR L’ENVELOPPE DU BÂTIMENT</span>GOUTTIÈRE, SOUS-FACE, HABILLAGE BANDEAU, COUVERTINE, PROFILÉS<br>ATELIER DE PLIAGE À FAÇON</footer>
+ <footer class="rml-doc-footer"><span class="rml-footer-intro">SPÉCIALISTE DE L’ALUMINIUM LAQUÉ POUR L’ENVELOPPE DU BÂTIMENT</span>GOUTTIÈRE, SOUS-FACE, HABILLAGE BANDEAU, COUVERTINE PROFILÉE<br>ATELIER DE PLIAGE À FAÇON</footer>
  </main></body></html>`;
+}
+function rmlV42Print(noSignature=false){
+ if(!rmlTradeAllowedKind(v42$('v42Type').value))return;
+ const d=rmlV42Read();
+ const number=v42Current?rmlV42Number(v42Current):'BROUILLON NON ENREGISTRÉ';
+ const quote=d.kind==='DEVIS';
+ if(quote&&d.payment==='Virement'&&!rmlQuoteTerms().iban?.trim()){rmlEditQuoteTerms();return;}
+ if(quote&&!rmlTradeDiscountValid(d.discountCents,d.lines)){rmlV42Msg('Vérifie le montant de la remise HT.',true);return;}
+ if(d.priced&&(!v42$('rmlBLTransport').validity.valid||!Number.isSafeInteger(Math.round(d.transport*100))||d.lines.some(line=>line.price<0))){
+  rmlV42Msg('Vérifie les prix et le montant du transport.',true);
+  return;
+ }
+ rmlTradeShowPreview(d,number,{noSignature,saved:!!v42Current});
+}
+function rmlTradeShowPreview(d,number,{noSignature=false,saved=false}={}){
+ const bl=d.kind==='BL',quote=d.kind==='DEVIS';
+ const html=rmlTradePrintHtml(d,number,noSignature);
  let overlay=v42$('rmlV425Preview');
  if(!overlay){
   overlay=document.createElement('div');overlay.id='rmlV425Preview';
@@ -11299,8 +11330,8 @@ body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{displa
  const emailButton=v42$('rmlV425EmailBtn');
  const recipient=String(d.client_email||'').split(/[;,\n]/).map(value=>value.trim()).find(value=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))||'';
  const status=overlay.querySelector('[data-email-status]');
- status.textContent=bl&&v42Current&&recipient?'Destinataire du bon : '+recipient:'';
- emailButton.hidden=!bl||!v42Current;
+ status.textContent=bl&&saved&&recipient?'Destinataire du bon : '+recipient:'';
+ emailButton.hidden=!bl||!saved;
  emailButton.disabled=true;
  emailButton.onclick=()=>rmlDeliveryEmail(overlay,emailButton,number,d.date,recipient);
  frame.onload=()=>{emailButton.disabled=!frame.contentDocument?.querySelector('.rml-products-table');};
