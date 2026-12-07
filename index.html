@@ -149,13 +149,6 @@ dialog[open]{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);max-
 </style>
 
 <style>
-/* V0.10.1 · Modules complets — Commandes intégrées : défilement interne */
-#commandes{height:calc(100vh - 205px);min-height:560px;overflow:hidden}
-#commandes .card{height:100%;display:flex;flex-direction:column;overflow:hidden}
-#commandesFrame{display:block;width:100%;height:100%;min-height:0;flex:1 1 auto;border:0;overflow:auto}
-@media(max-width:800px){
-  #commandes{height:calc(100vh - 170px);min-height:500px}
-}
 .monthly-forecast{margin-top:16px}
 .forecast-month{border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden;background:#fff}
 .forecast-month summary{cursor:pointer;padding:14px 16px;font-weight:800;background:#f5f8fb}
@@ -165,10 +158,6 @@ dialog[open]{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);max-
 .forecast-jobs{font-size:12px;color:var(--muted);margin-top:4px}
 </style>
 <style id="v080fix">
-body.commandes-mode{overflow:hidden}
-body.commandes-mode #commandes{height:calc(100dvh - 205px)!important;min-height:0!important;overflow:hidden!important}
-body.commandes-mode #commandes>.card{height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
-body.commandes-mode #commandesFrame{flex:1 1 auto!important;height:100%!important;min-height:0!important;border:0!important}
 #jobCardModal .module-card,#jobCardModal .module-tile{display:flex!important;flex-direction:column!important}
 #jobCardModal .module-card button,#jobCardModal .module-tile button{margin-top:auto!important}
 </style><style id="v085-card-align">
@@ -350,7 +339,6 @@ nav button[onclick*="'security'"]{border-color:#d68ea3;background:#fff1f5}
 #commandesFrame{
   display:block!important;
   width:100%!important;
-  min-height:520px!important;
   border:1px solid #d9e0e8!important;
   border-radius:12px!important;
   background:#fff!important;
@@ -717,11 +705,16 @@ nav#mainNav > button:not(.active){background:var(--tile-bg)!important;border-col
 #mainNav > button[data-view="rmlTour"]{--tile-bg:#e4f6ee;--tile-border:#9bd4b7;--tile-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M11%208c0%203-4%207-4%207S3%2011%203%208a4%204%200%200%201%208%200zm10%206c0%203-4%207-4%207s-4-4-4-7a4%204%200%200%201%208%200z%20M7%208h.01m10%206h.01M7%2017h3%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
 </style>
 <style id="rml-commandes-workspace">
-body.rml-commandes-workspace #mainNav{display:none!important}
-body.rml-commandes-workspace #commandes{height:auto!important;min-height:0!important;overflow:visible!important}
-body.rml-commandes-workspace #commandes>.panel{height:auto!important;min-height:0!important}
-body.rml-commandes-workspace #commandes>.panel>.toolbar{flex-wrap:wrap}
-body.rml-commandes-workspace #commandesFrame{height:auto;min-height:520px!important}
+body.rml-commandes-workspace{overflow:hidden}
+body.rml-commandes-workspace > main{
+ position:fixed;inset:0;display:flex;flex-direction:column;
+ box-sizing:border-box;margin:0;overflow:hidden;
+}
+body.rml-commandes-workspace #rmlModuleHomeBar{position:static;flex:none}
+#commandes.active{display:flex;flex:1;min-height:0}
+#commandes>.panel{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;margin:0}
+#commandes>.panel>.toolbar{flex:none;flex-wrap:wrap}
+#commandesFrame{flex:1;height:0;min-height:0;box-sizing:border-box}
 </style>
 <style id="rml-module-workspace">
 #rmlModuleHomeBar{display:none}
@@ -6216,8 +6209,6 @@ async function openCommandes(jobId=null){
   if(ctx)ctx.textContent=job?`${client?.nom||''} — ${job.nom||''} · prévision matériaux issue de Préparation`:'Application Commandes V42.86.6 intégrée dans RML ERP DEV.';
   try{closeModal('jobCardModal')}catch(e){}
   go('commandes');
-  setTimeout(()=>window.sizeCommandesFrame?.(),0);
-  setTimeout(()=>window.sizeCommandesFrame?.(),200);
   const frame=document.getElementById('commandesFrame');
   let prep=null,needs=[];
   if(job){
@@ -9029,15 +9020,6 @@ async function bridgePreparationContext(){
 }
 </script>
 
-<style id="v153-commandes-mobile-height-fix">
-/* L'ancien conteneur limitait la hauteur et coupait l'iframe sur iPhone. */
-@media (max-width:800px){
-  body.commandes-mode{overflow-y:auto!important}
-  #commandes.view.active{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
-  #commandes>.panel{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
-  #commandesFrame{display:block!important;flex:none!important;min-height:520px!important;max-height:none!important;box-sizing:border-box!important}
-}
-</style>
 <script>
 /* V27.9 : surveillance Free non destructive ; relevés manuels. */
 (function(){
@@ -9050,24 +9032,6 @@ async function bridgePreparationContext(){
  window.rmlMonitorSave=function(){if(currentAccess?.role!=='administrateur')return;const values={};for(const [id] of fields){const input=document.getElementById(id);if(!input)continue;const v=input.value.trim();if(v&&(Number(v.replace(',','.'))<0||!Number.isFinite(Number(v.replace(',','.'))))){alert('Saisissez un volume valide.');return}if(v)values[id]=v.replace(',','.');}values.savedAt=new Date().toISOString();try{localStorage.setItem(key,JSON.stringify(values))}catch(e){alert('Impossible de conserver les relevés dans ce navigateur.')}paint();};
  window.rmlMonitorRefresh=async function(){if(currentAccess?.role!=='administrateur')return;paint();const box=document.getElementById('rmlMonitorCounts');if(!box||typeof countTable!=='function')return;box.textContent='Lecture des compteurs…';const tables=[['erp_clients','Clients'],['erp_chantiers','Chantiers'],['erp_modules_data','Données modules'],['erp_user_access','Accès utilisateurs']];const results=await Promise.all(tables.map(async ([t,label])=>{try{return label+' : '+(await countTable(t)).toLocaleString('fr-FR')}catch(e){return label+' : indisponible ('+e.message+')'}}));box.textContent='Enregistrements visibles selon vos droits — '+results.join(' · ')+'. Ces nombres ne permettent pas de déduire les Go utilisés.';};
  document.addEventListener('DOMContentLoaded',paint);
-})();
-</script>
-<script id="v152-commandes-resize">
-(function(){
-  function sizeCommandesFrame(){
-    const frame=document.getElementById('commandesFrame');
-    const view=document.getElementById('commandes');
-    if(!frame || !view || !view.classList.contains('active')) return;
-    const top=frame.getBoundingClientRect().top;
-    frame.style.height=Math.max(520,Math.round((window.visualViewport?.height || window.innerHeight)-top-12))+'px';
-  }
-  window.sizeCommandesFrame=sizeCommandesFrame;
-  window.addEventListener('resize',sizeCommandesFrame);
-  document.addEventListener('click',()=>setTimeout(sizeCommandesFrame,80));
-  window.addEventListener('load',()=>{
-    const frame=document.getElementById('commandesFrame');
-    if(frame) frame.addEventListener('load',sizeCommandesFrame);
-  });
 })();
 </script>
 <script>
