@@ -3408,10 +3408,12 @@ async function saveValidatedOrderToHistory(supplierName){
   const order = getValidatedOrderBySupplierName(supplierName);
   if(!order){ alert("Aucune commande à enregistrer."); return false; }
   try{
+    const tombstones = rmlGetHistoryTombstones();
     const savedOrder = order.orderNumber && order.validatedAt && getHistory().find(entry =>
       entry.orderNumber === order.orderNumber &&
-      (entry.createdAt || entry.validatedAt) === order.validatedAt &&
-      normalizeSupplierName(entry.supplier) === normalizeSupplierName(supplierName)
+      (entry.validatedAt || entry.createdAt) === order.validatedAt &&
+      normalizeSupplierName(entry.supplier) === normalizeSupplierName(supplierName) &&
+      !historyEntryWasDeleted(entry, tombstones)
     );
     const edit = getHistoryEdit(supplierName) || order.historyEdit || (savedOrder && {
       orderNumber:savedOrder.orderNumber,
@@ -3456,7 +3458,15 @@ async function saveValidatedOrderToHistory(supplierName){
       return true;
     }
 
-    const history = getHistory();
+    if(historyEntryWasDeleted(entry, tombstones)){
+      // Le nouvel enregistrement doit être visible même si l'ancienne copie revient du cloud.
+      const lastDeletion = Math.max(0, ...tombstones.map(item => Date.parse(item?.deletedAt) || 0));
+      entry.validatedAt = when;
+      entry.createdAt = new Date(Math.max(Date.now(), lastDeletion + 1)).toISOString();
+      entry.historyId = "HIST-" + entry.createdAt + "-" + Math.random().toString(36).slice(2,8);
+    }
+
+    const history = getHistory().filter(item => !historyEntryWasDeleted(item, tombstones));
     const fp = (typeof v665OrderFingerprint === "function") ? v665OrderFingerprint(entry) : "";
     const exists = history.some(h => {
       if(typeof v665OrderFingerprint === "function" && fp) return v665OrderFingerprint(h)===fp;
@@ -3471,8 +3481,8 @@ async function saveValidatedOrderToHistory(supplierName){
 
     // Vérification immédiate avant d'annoncer le succès.
     const check=getHistory();
-    const ok=check.some(h => String(h.supplier||"").trim().toUpperCase()===String(entry.supplier||"").trim().toUpperCase()
-      && String(h.createdAt||"")===String(entry.createdAt||""));
+    const ok = check.some(h => rmlHistoryDeleteFingerprint(h) === rmlHistoryDeleteFingerprint(entry)
+      && !historyEntryWasDeleted(h, tombstones));
     if(!ok) throw new Error("l'enregistrement local n'a pas pu être vérifié");
 
     // Synchronisation séparée : l'enregistrement local reste acquis même si Internet/Supabase est lent.
@@ -4040,6 +4050,13 @@ function rmlHistoryLogicalFingerprint(o){
     content=groups.length?JSON.stringify(groups):String(o.text||"").trim().replace(/\s+/g," ");
   }catch(e){ content=String(o.text||"").trim().replace(/\s+/g," "); }
   return [supplier,num,date,user,message,content].join("|");
+}
+function historyEntryWasDeleted(entry, tombstones){
+  const fingerprint = rmlHistoryDeleteFingerprint(entry);
+  const logical = "L|" + rmlHistoryLogicalFingerprint(entry);
+  const createdAt = Date.parse(entry.createdAt || entry.validatedAt || "") || 0;
+  return tombstones.some(item => item && (item.fp === fingerprint ||
+    (item.fp === logical && (!createdAt || createdAt <= (Date.parse(item.deletedAt) || 0)))));
 }
 function rmlGetHistoryTombstones(){
   try{const a=JSON.parse(localStorage.getItem(RML_HISTORY_TOMBSTONES_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}
