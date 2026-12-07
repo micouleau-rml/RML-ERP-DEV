@@ -1071,6 +1071,7 @@ save();
     orderNumber:number,
     supplier: supplierName,
     validatedAt: sameOrder ? previousOrder.validatedAt : new Date().toISOString(),
+    ...(edit ? {historyEdit:edit} : {}),
     groups: groups
   };
   // V66.14 : protège cette nouvelle commande jusqu'à confirmation de son envoi.
@@ -3407,7 +3408,16 @@ async function saveValidatedOrderToHistory(supplierName){
   const order = getValidatedOrderBySupplierName(supplierName);
   if(!order){ alert("Aucune commande à enregistrer."); return false; }
   try{
-    const edit = getHistoryEdit(supplierName);
+    const savedOrder = order.orderNumber && order.validatedAt && getHistory().find(entry =>
+      entry.orderNumber === order.orderNumber &&
+      (entry.createdAt || entry.validatedAt) === order.validatedAt &&
+      normalizeSupplierName(entry.supplier) === normalizeSupplierName(supplierName)
+    );
+    const edit = getHistoryEdit(supplierName) || order.historyEdit || (savedOrder && {
+      orderNumber:savedOrder.orderNumber,
+      date:savedOrder.date,
+      fingerprint:rmlHistoryDeleteFingerprint(savedOrder)
+    });
     const choice = edit ? await askHistorySaveChoice(edit.orderNumber) : "";
     if(edit && choice !== "update" && choice !== "new") return false;
 
@@ -3421,7 +3431,7 @@ async function saveValidatedOrderToHistory(supplierName){
       entry = {
         orderNumber:newOrderNumber || order.orderNumber || getOrderNumber(), date:now.toLocaleDateString("fr-FR"), createdAt:when, monthKey,
         supplier:String(supplierName||"").trim(), orderUser:String(orderUser||""), orderMessage:String(orderMessage||""),
-        text:recapText(newOrderNumber || undefined, newOrderNumber ? now.toLocaleDateString("fr-FR") : undefined),
+        text:recapText(newOrderNumber || edit?.orderNumber, newOrderNumber ? now.toLocaleDateString("fr-FR") : edit?.date),
         groups:JSON.parse(JSON.stringify(order.groups||[])), state:JSON.parse(JSON.stringify(state||{}))
       };
     }, supplierName);
@@ -3436,7 +3446,9 @@ async function saveValidatedOrderToHistory(supplierName){
     if(newOrderNumber){
       saveHistory([entry, ...getHistory()]);
       const orders = getValidatedSupplierOrders();
-      orders[supplierName] = {...order, orderNumber:newOrderNumber, validatedAt:when};
+      const newOrder = {...order, orderNumber:newOrderNumber, validatedAt:when};
+      delete newOrder.historyEdit;
+      orders[supplierName] = newOrder;
       saveValidatedSupplierOrders(orders);
       sessionStorage.removeItem(HISTORY_EDIT_KEY);
       goRecap();
