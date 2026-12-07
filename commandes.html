@@ -1064,7 +1064,8 @@ save();
   const previousOrder=orders[supplierName];
   const sameOrder=previousOrder && previousOrder.orderNumber &&
     JSON.stringify(previousOrder.groups||[])===JSON.stringify(groups);
-  const number=sameOrder ? previousOrder.orderNumber : reserveOrderNumber();
+  const edit = getHistoryEdit(supplierName);
+  const number = edit?.orderNumber || (sameOrder ? previousOrder.orderNumber : reserveOrderNumber());
   if(!number)return;
   const validatedOrder = {
     orderNumber:number,
@@ -1255,6 +1256,19 @@ async function reloadDropbox(){
   goHome();
 }
 
+const HISTORY_EDIT_KEY = "rml_history_edit";
+function getHistoryEdit(supplierName){
+  try{
+    const edit = JSON.parse(sessionStorage.getItem(HISTORY_EDIT_KEY) || "null");
+    return edit && normalizeSupplierName(edit.supplier) === normalizeSupplierName(supplierName) ? edit : null;
+  }catch(e){ return null; }
+}
+
+function getOrderDate(){
+  const supplier = window.__rmlSupplierName || currentSupplierName;
+  return getHistoryEdit(supplier)?.date || getTodayFR();
+}
+
 function getTodayFR(){
   return new Date().toLocaleDateString("fr-FR");
 }
@@ -1283,6 +1297,8 @@ function reserveOrderNumber(){
 }
 function getOrderNumber(){
   const supplier=String(window.__rmlSupplierName||currentSupplierName||'').trim();
+  const edit = getHistoryEdit(supplier);
+  if(edit?.orderNumber)return edit.orderNumber;
   const order=getValidatedOrderBySupplierName(supplier);
   if(order?.orderNumber)return order.orderNumber;
   if(order?.validatedAt){
@@ -3258,15 +3274,15 @@ function setQtyDirect(key, value){
   return groups;
 }
 
-function companyHeaderLines(){
+function companyHeaderLines(orderNumber = getOrderNumber(), orderDate = getOrderDate()){
   const lines = [getCompanyName()];
   if(getCompanyAddress()) lines.push(getCompanyAddress());
   let contact = "";
   if(getCompanyPhone()) contact += getCompanyPhone();
   if(getCompanyEmail()) contact += (contact ? " • " : "") + getCompanyEmail();
   if(contact) lines.push(contact);
-  lines.push((window.__rmlSupplierName ? window.__rmlSupplierName + " " : "") + "commande n° " + getOrderNumber());
-  lines.push("Commande du " + getTodayFR());
+  lines.push((window.__rmlSupplierName ? window.__rmlSupplierName + " " : "") + "commande n° " + orderNumber);
+  lines.push("Commande du " + orderDate);
   return lines;
 }
 
@@ -3358,24 +3374,75 @@ async function sharePdfForValidatedSupplier(supplierName){
   }, supplierName);
 }
 
-function saveValidatedOrderToHistory(supplierName){
+function askHistorySaveChoice(orderNumber){
+  if(document.getElementById("historySaveChoice")) return Promise.resolve("");
+  const dialog = document.createElement("dialog");
+  dialog.id = "historySaveChoice";
+  dialog.setAttribute("aria-labelledby", "historySaveChoiceTitle");
+  dialog.style.cssText = "width:min(440px,calc(100% - 32px));border:1px solid #d5dee8;border-radius:20px;padding:22px;color:#17212d";
+  dialog.innerHTML = `
+    <form method="dialog">
+      <h2 id="historySaveChoiceTitle" style="margin-top:0">Enregistrer la commande</h2>
+      <p>Voulez-vous modifier la commande <strong>${esc(orderNumber || "restaurée")}</strong> ou enregistrer une nouvelle commande avec un nouveau numéro ?</p>
+      <div style="display:grid;gap:8px">
+        <button class="btn" type="submit" value="update">Mettre à jour la commande</button>
+        <button class="btn neutral" type="submit" value="new">Créer une nouvelle commande</button>
+        <button class="btn neutral" type="submit" value="cancel" autofocus>Annuler</button>
+      </div>
+    </form>`;
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => {
+      const choice = dialog.returnValue;
+      dialog.remove();
+      resolve(choice);
+    }, {once:true});
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  });
+}
+
+async function saveValidatedOrderToHistory(supplierName){
   // V66.6 : action manuelle indépendante de la fusion cloud.
   // 1) écrit immédiatement en local ; 2) vérifie ; 3) met HISTORY_KEY en file Supabase.
   const order = getValidatedOrderBySupplierName(supplierName);
   if(!order){ alert("Aucune commande à enregistrer."); return false; }
   try{
-    const when = String(order.validatedAt || new Date().toISOString());
+    const edit = getHistoryEdit(supplierName);
+    const choice = edit ? await askHistorySaveChoice(edit.orderNumber) : "";
+    if(edit && choice !== "update" && choice !== "new") return false;
+
+    const newOrderNumber = choice === "new" ? reserveOrderNumber() : null;
+    if(choice === "new" && !newOrderNumber) return false;
+    const when = String((!newOrderNumber && order.validatedAt) || new Date().toISOString());
     const now = new Date(when);
     const monthKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
     let entry = null;
     withPreviewGroups(order.groups, function(){
       entry = {
-        orderNumber:order.orderNumber||getOrderNumber(), date:now.toLocaleDateString("fr-FR"), createdAt:when, monthKey,
+        orderNumber:newOrderNumber || order.orderNumber || getOrderNumber(), date:now.toLocaleDateString("fr-FR"), createdAt:when, monthKey,
         supplier:String(supplierName||"").trim(), orderUser:String(orderUser||""), orderMessage:String(orderMessage||""),
-        text:recapText(), groups:JSON.parse(JSON.stringify(order.groups||[])), state:JSON.parse(JSON.stringify(state||{}))
+        text:recapText(newOrderNumber || undefined, newOrderNumber ? now.toLocaleDateString("fr-FR") : undefined),
+        groups:JSON.parse(JSON.stringify(order.groups||[])), state:JSON.parse(JSON.stringify(state||{}))
       };
     }, supplierName);
     if(!entry) throw new Error("commande illisible");
+
+    if(choice === "update"){
+      updateHistoryEntry(entry, edit);
+      alert("Commande mise à jour dans l'historique.");
+      return true;
+    }
+
+    if(newOrderNumber){
+      saveHistory([entry, ...getHistory()]);
+      const orders = getValidatedSupplierOrders();
+      orders[supplierName] = {...order, orderNumber:newOrderNumber, validatedAt:when};
+      saveValidatedSupplierOrders(orders);
+      sessionStorage.removeItem(HISTORY_EDIT_KEY);
+      goRecap();
+      alert("Nouvelle commande " + newOrderNumber + " enregistrée dans l'historique.");
+      return true;
+    }
 
     const history = getHistory();
     const fp = (typeof v665OrderFingerprint === "function") ? v665OrderFingerprint(entry) : "";
@@ -3412,9 +3479,9 @@ function saveValidatedOrderToHistory(supplierName){
   }
 }
 
-function recapText(){
+function recapText(orderNumber, orderDate){
   const groups = getPreviewGroupsOverride() || buildGroups();
-  let out = companyHeaderLines().join("\n") + "\n\n";
+  let out = companyHeaderLines(orderNumber, orderDate).join("\n") + "\n\n";
   for(const g of groups){
     out += g.family + "\n";
     for(const line of g.lines){
@@ -3540,7 +3607,7 @@ if(supplierNamePdf || supplierEmailPdf || supplierAddressPdf){
     y += 6;
     doc.setFont("helvetica","bold");
     doc.text((window.__rmlSupplierName ? window.__rmlSupplierName + " " : "") + "commande n° " + getOrderNumber(), 14, y); y += 5;
-    doc.text("Commande du " + getTodayFR() + "\nPersonne : " + (orderUser || "-"), 14, y); y += 7;
+    doc.text("Commande du " + getOrderDate() + "\nPersonne : " + (orderUser || "-"), 14, y); y += 7;
     doc.setFont("helvetica","normal");
   y += 3;
   if(orderMessage && orderMessage.trim()){
@@ -3694,7 +3761,7 @@ function buildProfessionalEmailBody(){
   const lines = [];
   lines.push("Bonjour,");
   lines.push("");
-  lines.push("Veuillez trouver notre commande n° " + getOrderNumber() + " du " + getTodayFR() + ".");
+  lines.push("Veuillez trouver notre commande n° " + getOrderNumber() + " du " + getOrderDate() + ".");
   if(orderUser && String(orderUser).trim()){
     lines.push("Commande passée par : " + String(orderUser).trim());
   }
@@ -3891,7 +3958,7 @@ function sendEmail(){
 
   const firstTo = recipients[0] || '';
   const ccList = recipients.slice(1).join(',');
-  const subjectText = "Commande n° " + getOrderNumber() + " - " + getCompanyName() + " - " + getTodayFR();
+  const subjectText = "Commande n° " + getOrderNumber() + " - " + getCompanyName() + " - " + getOrderDate();
   const bodyText = buildProfessionalEmailBody();
   let mailtoUrl = 'mailto:' + firstTo + '?subject=' + encodeURIComponent(subjectText) + '&body=' + encodeURIComponent(bodyText);
   if(ccList){
@@ -4330,6 +4397,12 @@ function historyRestore(index){
   save();
 
   const supplier = String(entry.supplier || ((entry.groups || [])[0] || {}).supplier || "").trim();
+  sessionStorage.setItem(HISTORY_EDIT_KEY, JSON.stringify({
+    supplier,
+    fingerprint: rmlHistoryDeleteFingerprint(entry),
+    orderNumber: entry.orderNumber,
+    date: entry.date
+  }));
   if(supplier){
     currentSupplierName = supplier;
     try{ goSupplier(supplier); }catch(e){ goHome(); }
@@ -4453,6 +4526,7 @@ function clearPdfHistory(){
 
 
 function newOrder(){
+  sessionStorage.removeItem(HISTORY_EDIT_KEY);
   // IMPORTANT V61 PRO 1.4.2 : une commande vide doit être synchronisée
   // comme un état explicite "{}". On ne supprime plus la clé principale,
   // sinon l'ancien STATE_BACKUP_KEY peut ressusciter la commande sur un autre appareil.
@@ -4707,6 +4781,7 @@ async function importCurrentOrderJson(event){
       return;
     }
 
+    sessionStorage.removeItem(HISTORY_EDIT_KEY);
     state = JSON.parse(JSON.stringify(payload.state));
     orderUser = String(payload.orderUser || "");
     orderMessage = String(payload.orderMessage || "");
@@ -4738,6 +4813,7 @@ async function importCurrentOrderJson(event){
   goHome();
 }
  function resetAll(){
+  sessionStorage.removeItem(HISTORY_EDIT_KEY);
   state = {};
   orderMessage = "";
   try{ localStorage.removeItem("order_message"); }catch(e){};
@@ -4809,6 +4885,24 @@ function saveHistory(entries){
   }catch(e){}
 }
 
+function updateHistoryEntry(entry, edit){
+  const history = getHistory();
+  const index = history.findIndex(item => rmlHistoryDeleteFingerprint(item) === edit.fingerprint);
+  if(index < 0) throw new Error("La commande restaurée est introuvable dans l'historique.");
+  const original = history[index];
+  const updated = {
+    ...original,
+    orderUser: entry.orderUser,
+    orderMessage: entry.orderMessage,
+    text: entry.text,
+    groups: entry.groups,
+    state: entry.state,
+    updatedAt: new Date(Math.max(Date.now(), (Date.parse(original.updatedAt) || 0) + 1)).toISOString()
+  };
+  history[index] = updated;
+  saveHistory(history);
+}
+
 function saveCurrentOrderToHistory(historyId){
   const groups = getPreviewGroupsOverride() || buildGroups();
   if(!groups.length){
@@ -4830,6 +4924,17 @@ function saveCurrentOrderToHistory(historyId){
     groups: groups,
     state: JSON.parse(JSON.stringify(state || {}))
   };
+  const edit = getHistoryEdit(entry.supplier);
+  if(edit){
+    try{
+      entry.text = withPreviewGroups(groups, recapText, entry.supplier);
+      updateHistoryEntry(entry, edit);
+      return true;
+    }catch(e){
+      alert("Impossible de mettre à jour la commande : " + e.message);
+      return false;
+    }
+  }
   const history = getHistory();
   history.unshift(entry);
   history.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -6396,7 +6501,7 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeCo
   function v665OrderFingerprint(o){ return rmlHistoryDeleteFingerprint(o); }
   function v665MergeHistoryRaw(aRaw,bRaw){
     const all=[...v665HistoryArray(aRaw),...v665HistoryArray(bRaw)];
-    const seen=new Set(), out=[];
+    const entries=new Map();
     const tombstones=rmlGetHistoryTombstones();
     const deleted=new Set(tombstones.map(x=>x&&x.fp).filter(Boolean));
     const logicalDeletedAt=new Map();
@@ -6406,14 +6511,18 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeCo
     for(const o of all){
       const fp=v665OrderFingerprint(o);
       const logical="L|"+rmlHistoryLogicalFingerprint(o);
-      if(!fp || deleted.has(fp) || seen.has(fp)) continue;
+      if(!fp || deleted.has(fp)) continue;
       if(logicalDeletedAt.has(logical)){
         const entryAt=Date.parse(o.createdAt||o.validatedAt||"")||0;
         const deletedAt=logicalDeletedAt.get(logical)||0;
         if(!entryAt || entryAt<=deletedAt) continue;
       }
-      seen.add(fp); out.push(o);
+      const previous = entries.get(fp);
+      if(!previous || (Date.parse(o.updatedAt) || 0) > (Date.parse(previous.updatedAt) || 0)){
+        entries.set(fp,o);
+      }
     }
+    const out = [...entries.values()];
     out.sort((a,b)=>new Date(b.createdAt||b.validatedAt||0)-new Date(a.createdAt||a.validatedAt||0));
     return JSON.stringify(out);
   }
