@@ -11339,6 +11339,7 @@ function rmlTradePrintHtml(d,number,noSignature=false){
  const bl=d.kind==='BL',quote=d.kind==='DEVIS';
  const totals=quote?rmlQuoteTotals(d.lines,d.vat_mode,d.discountCents):d.priced?rmlBLTotals(d.lines,d.transport):null;
  const showPrices=bl?d.priced:!d.hidePrices;
+ const shortOrder=d.kind==='BC'&&d.lines.length<=12;
  const money=n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
  const sig=bl&&!noSignature&&d.signature?`<img style="max-height:95px;max-width:280px" src="${d.signature}">`:'<div style="height:65px;border-bottom:1px solid #999"></div>';
  return quote?rmlQuotePrintHtml({
@@ -11356,7 +11357,11 @@ function rmlTradePrintHtml(d,number,noSignature=false){
    shortQuote:d.lines.length<=5
  }):`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${v42E(number)}</title>
  <style>${rmlDocumentHeaderCss}
-body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{display:block;max-width:182mm;margin:auto}h1{color:#12658d;font-size:23px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:20px 0}th,td{padding:9px;border:0;text-align:left;vertical-align:top}th{background:#eef3f8;font-weight:700}.tot{text-align:right;font-weight:bold;font-size:18px}.row{display:flex;justify-content:space-between;gap:30px;font-size:12px}.row>div{width:48%}.row p{margin:0 0 2px;line-height:1.18}.row>div>strong{display:block;margin-bottom:4px}.rml-products-frame{min-height:115mm;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid #8298a8;margin-top:16px}.rml-products-table{border-collapse:separate;border-spacing:0;border:0;outline:0;margin:0}.rml-products-frame>table{flex-shrink:0}.rml-products-bottom{margin-top:auto;padding:9px;font-size:12px;break-inside:avoid}.rml-products-bottom>p{margin:8px 0}.rml-products-bottom .tot{margin-bottom:12px}tr{break-inside:avoid}thead{display:table-header-group}small{color:#666}.rml-doc-footer{flex-shrink:0;break-inside:avoid;margin-top:10px;padding-top:10px;border-top:1px solid #12658d;text-align:center;font-size:12px;font-weight:700;line-height:1.4;color:#12658d;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rml-doc-footer .rml-footer-intro{display:block;color:#b42330;font-size:14px;font-weight:800;margin-bottom:4px}@page{size:A4;margin:14mm}@media print{
+body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{display:block;max-width:182mm;margin:auto}h1{color:#12658d;font-size:23px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:20px 0}th,td{padding:9px;border:0;text-align:left;vertical-align:top}th{background:#eef3f8;font-weight:700}.tot{text-align:right;font-weight:bold;font-size:18px}.row{display:flex;justify-content:space-between;gap:30px;font-size:12px}.row>div{width:48%}.row p{margin:0 0 2px;line-height:1.18}.row>div>strong{display:block;margin-bottom:4px}.rml-products-frame{min-height:115mm;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid #8298a8;margin-top:16px}.rml-products-table{border-collapse:separate;border-spacing:0;border:0;outline:0;margin:0}.rml-products-frame>table{flex-shrink:0}.rml-products-bottom{margin-top:auto;padding:9px;font-size:12px;break-inside:avoid}.rml-products-bottom>p{margin:8px 0}.rml-products-bottom .tot{margin-bottom:12px}tr{break-inside:avoid}thead{display:table-header-group}small{color:#666}.rml-doc-footer{flex-shrink:0;break-inside:avoid;margin-top:10px;padding-top:10px;border-top:1px solid #12658d;text-align:center;font-size:12px;font-weight:700;line-height:1.4;color:#12658d;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rml-doc-footer .rml-footer-intro{display:block;color:#b42330;font-size:14px;font-weight:800;margin-bottom:4px}@page{size:A4;margin:14mm}
+ .rml-purchase-order{display:flex;flex-direction:column;min-height:268mm}
+ .rml-purchase-order > *{flex-shrink:0}
+ .rml-purchase-order .rml-products-frame{flex-grow:1}
+ @media print{
  html,body{margin:0;padding:0;height:auto;overflow:visible}
  .rml-print-page{display:block;min-height:0;height:auto;overflow:visible}
  /* Le cadre en flex avec hauteur minimale est repoussé en bloc par iPadOS. */
@@ -11365,11 +11370,14 @@ body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{displa
  .rml-products-table thead{display:table-header-group}
  .rml-products-table tbody{display:table-row-group;break-inside:auto;page-break-inside:auto}
  .rml-products-bottom{display:block;margin-top:12px;padding:7px;break-inside:avoid;page-break-inside:avoid}
+ .rml-purchase-order.rml-short-order{display:flex;min-height:268mm}
+ .rml-short-order .rml-products-frame{display:flex}
+ .rml-short-order .rml-products-bottom{margin-top:auto}
  
  
  .rml-doc-footer{position:static;margin-top:8px;padding-top:8px;break-before:auto;page-break-before:auto;break-inside:avoid;page-break-inside:avoid}
 }</style>
- </head><body><main class="rml-print-page">
+ </head><body><main class="rml-print-page${d.kind==='BC'?' rml-purchase-order':''}${shortOrder?' rml-short-order':''}">
  ${rmlDocumentHeader('GOUTTIÈRES ALUMINIUM SUR MESURE')}
  <h1>${bl?'BON DE LIVRAISON':'BON DE COMMANDE'} — ${v42E(number)}</h1>
  <div class="row"><div><p>Date : ${v42E(/^\d{4}-\d{2}-\d{2}$/.test(d.date)?d.date.split('-').reverse().join('/'):d.date)}</p>${d.reference?`<p style="margin:4px 0 10px;overflow-wrap:anywhere"><strong>Vos références :</strong> ${v42E(d.reference)}</p>`:''}<strong>${'Lieu de livraison'}</strong><p>${v42E((db.chantiers||[]).find(j=>String(j.id)===String(d.job_id))?.nom||'')}</p><p style="white-space:pre-line">${v42E(rmlPrintAddress(d.delivery_address)||'Lieu de livraison à renseigner')}</p></div><div class="rml-client-details"><strong>${bl?'Client':'Fournisseur'}</strong><p>${v42E(d.party)}</p><p style="white-space:pre-line">${v42E(rmlPrintAddress(d.address)||'Adresse non renseignée')}</p>${bl&&d.client_phone?`<p style="white-space:pre-line"><strong>Tél. :</strong> ${v42E(d.client_phone)}</p>`:''}${bl&&d.client_email?`<p style="white-space:pre-line;overflow-wrap:anywhere"><strong>Email :</strong> ${v42E(d.client_email)}</p>`:''}</div></div>
