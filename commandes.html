@@ -4556,34 +4556,18 @@ function clearPdfHistory(){
 
 function newOrder(){
   sessionStorage.removeItem(HISTORY_EDIT_KEY);
-  // IMPORTANT V61 PRO 1.4.2 : une commande vide doit être synchronisée
-  // comme un état explicite "{}". On ne supprime plus la clé principale,
-  // sinon l'ancien STATE_BACKUP_KEY peut ressusciter la commande sur un autre appareil.
+  // Les champs de la commande précédente peuvent encore être présents dans les vues masquées.
+  document.getElementById("items")?.replaceChildren();
+  quickMessage("");
   state = {};
-  orderMessage = "";
-  try{
-    localStorage.setItem("order_message", "");
-    localStorage.setItem(STORAGE_KEY, "{}");
-    localStorage.setItem(STATE_BACKUP_KEY, "{}");
-    localStorage.setItem(VALIDATED_SUPPLIER_ORDERS_KEY, "{}");
-    saveMetaBackup();
-  }catch(e){}
 
-  // Force l'envoi immédiat de l'état vide afin que les autres appareils
-  // ne puissent pas renvoyer une ancienne commande avant la prochaine synchro.
-  try{
-    if(typeof v61SyncNow === "function"){
-      setTimeout(()=>{ try{ v61SyncNow(); }catch(e){} }, 30);
-    }
-  }catch(e){}
+  const orders = getValidatedSupplierOrders();
+  Object.entries(orders).forEach(([supplier, order]) => markValidatedOrderDeleted(supplier, order));
+  saveValidatedSupplierOrders({});
 
-  setTimeout(() => {
-    state = {};
-    goHome();
-    updateUserDisplay();
-    updateFloatingSaveBar();
-    alert("Nouvelle commande prête et synchronisée.");
-  }, 80);
+  // goHome() enregistre l'état vide dans le stockage principal et sa sauvegarde.
+  goHome();
+  alert("Nouvelle commande prête.");
 }
 
 function updateFloatingSaveBar(){
@@ -4648,7 +4632,7 @@ function goRecap(){
           <button class="btn neutral" style="width:auto;padding:10px 14px" onclick="sharePdfForValidatedSupplier('${supplierName.replace(/'/g, "\'")}')">Enregistrer / Partager PDF</button>
           <button class="btn neutral" style="width:auto;padding:10px 14px" onclick="saveValidatedOrderToHistory('${supplierName.replace(/'/g, "\'")}')">Enregistrer dans l'historique</button>
           <button class="btn neutral" style="width:auto;padding:10px 14px" onclick="exportCurrentOrderToDropbox('${supplierName.replace(/'/g, "\'")}')">💾 Sauvegarder cette commande</button>
-          <button class="btn neutral" style="width:auto;padding:10px 14px" onclick="deleteValidatedSupplierOrder('${supplierName.replace(/'/g, "\'")}'); goRecap();">Supprimer la commande</button>
+          <button class="btn neutral" style="width:auto;padding:10px 14px" onclick="deleteValidatedSupplierOrder('${supplierName.replace(/'/g, "\'")}');">Supprimer la commande</button>
         </div>
         ${tables}
       </div>
@@ -6747,21 +6731,6 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeCo
     return true;
   };
 
-  window.rmlSyncRecapDeletionNow = async function(){
-    if(!supabaseCloud || !navigator.onLine){
-      v61SetIndicator("offline","suppression récap enregistrée • envoi en attente");
-      return false;
-    }
-    await v66WriteDelta(DELETED_VALIDATED_ORDERS_KEY);
-    await v66WriteDelta(VALIDATED_SUPPLIER_ORDERS_KEY);
-    await v66WriteDelta(STORAGE_KEY);
-    V66_CHANGED_KEYS.delete(DELETED_VALIDATED_ORDERS_KEY);
-    V66_CHANGED_KEYS.delete(VALIDATED_SUPPLIER_ORDERS_KEY);
-    V66_CHANGED_KEYS.delete(STORAGE_KEY);
-    v61SetIndicator("ok","suppression du récapitulatif synchronisée");
-    return true;
-  };
-
   function v61MarkLocalChange(key){
     if(v61ApplyingRemote) return;
     v66QueueKey(key);
@@ -8531,8 +8500,7 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeCo
       });
       save();
     }catch(e){}
-    goRecap();
-    try{if(typeof window.rmlSyncRecapDeletionNow==='function')await window.rmlSyncRecapDeletionNow()}catch(e){console.warn('V66.18 suppression récap',e)}
+    refreshCurrentInputsFromState();
     goRecap();
   };
 })();
