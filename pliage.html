@@ -1837,6 +1837,7 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
 }
 .rml-piece-setup > .row + .row{margin-top:12px}
 .rml-piece-setup > .row > .field{grid-column:auto;min-width:0;width:100%}
+.rml-piece-setup > .row > .field[hidden]{display:none}
 .rml-piece-setup > .row > .col-12{grid-column:1/-1}
 .rml-piece-setup input,.rml-piece-setup select{
   box-sizing:border-box;
@@ -1892,6 +1893,20 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
        </div>
     </div>       
         
+      <div class="row">
+        <div class="field col-6">
+          <label for="laborTimeMode">Saisie du temps passé</label>
+          <select id="laborTimeMode">
+            <option value="piece">Ligne par ligne</option>
+            <option value="order">Commande complète</option>
+          </select>
+        </div>
+        <div class="field col-6" id="orderTimeField" hidden>
+          <label for="orderTimeMinutes">Temps total de la commande (min)</label>
+          <input id="orderTimeMinutes" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+        </div>
+      </div>
+
       <div class="row"> 
         <div class="field col-6">
   <label for="projectColor">Couleur</label>
@@ -2320,6 +2335,9 @@ const projectName=document.getElementById("projectName");
 const projectColor=document.getElementById("projectColor");
 const projectTransport=document.getElementById("projectTransport");
 const projectDiscount=document.getElementById("projectDiscount");
+const laborTimeMode=document.getElementById("laborTimeMode");
+const orderTimeMinutes=document.getElementById("orderTimeMinutes");
+const orderTimeField=document.getElementById("orderTimeField");
 const projectPayment=document.getElementById("projectPayment");
 const projectPaymentReference=document.getElementById("projectPaymentReference");
 const piecesEl=document.getElementById("pieces");
@@ -2490,6 +2508,27 @@ function applyStoredMaterialFormat(data={}){
   if(length && storedLength>0)length.value=storedLength;
   updateMaterialFormatUI();
 }
+function normalizeLaborTime(data){
+  const minutes=Number(data?.minutes);
+  return {
+    mode:data?.mode==="order" ? "order" : "piece",
+    minutes:Number.isSafeInteger(minutes)&&minutes>0 ? minutes : 0
+  };
+}
+function getLaborTime(){
+  return normalizeLaborTime({mode:laborTimeMode.value,minutes:orderTimeMinutes.valueAsNumber});
+}
+function restoreLaborTime(data){
+  const time=normalizeLaborTime(data);
+  laborTimeMode.value=time.mode;
+  orderTimeMinutes.value=time.minutes || "";
+  orderTimeField.hidden=time.mode!=="order";
+}
+function getOrderLabor(laborTime,client){
+  const minutes=laborTime.mode==="order" ? laborTime.minutes : 0;
+  const cents=Math.round(minutes*(Number(client?.costs?.hourly||0)/60)*100);
+  return {minutes,cents};
+}
 function saveCurrentProjectState(){
   const materialFormat=getMaterialFormat();
   const state={
@@ -2497,6 +2536,7 @@ function saveCurrentProjectState(){
     clientId:selectedClient.value || "",
     transportHt:projectTransport.value,
     discountHt:projectDiscount.value,
+    laborTime:getLaborTime(),
     paymentMethod:projectPayment.value,
     paymentReference:projectPaymentReference.value,
     projectColor:document.getElementById("projectColor")?.value || "",
@@ -2540,6 +2580,7 @@ function restoreCurrentProjectState(){
     }
 
     applyStoredMaterialFormat(state);
+    restoreLaborTime(state.laborTime);
 
     renderClientForm();
     updatePriceDisplay();
@@ -2642,7 +2683,7 @@ function createPieceRow(piece,index){
     <div class="field col-2"><label>Quantité</label><input type="number" min="1" step="1" value="${piece.qty??1}" data-field="qty" placeholder="1"/></div>
     <div class="field col-2"><label>Nombre de plis</label><input type="number" min="0" step="1" value="${piece.folds??0}" data-field="folds" placeholder="0"/></div>
     <div class="field col-2"><label>Nombre de coupes</label><input type="number" min="0" step="1" value="${piece.cuts??0}" data-field="cuts" placeholder="0"/></div>
-    <div class="field col-2"><label>Temps (min)</label><input type="number" min="0" step="1" value="${piece.time??0}" data-field="time" placeholder="0"/></div>
+    ${laborTimeMode.value==="piece" ? `<div class="field col-2"><label>Temps (min)</label><input type="number" min="0" step="1" value="${piece.time??0}" data-field="time" placeholder="0"/></div>` : ""}
     <div class="field col-2"><label>Chute (%)</label><input type="number" min="0" step="0.1" value="${piece.waste ?? ""}" data-field="waste" placeholder="défaut client"/></div>
   </div>`;
   wrap.querySelectorAll("input").forEach(input=>input.addEventListener("input",e=>{
@@ -2694,7 +2735,9 @@ function recalcAll(){
   const cutUnit=Number(client?.costs?.cut||0);
   const hourly=Number(client?.costs?.hourly||0);
   const minuteUnit=hourly/60;
-  let totalArea=0,totalAmount=0;
+  const laborTime=getLaborTime();
+  const orderLabor=getOrderLabor(laborTime,client);
+  let totalArea=0,totalAmount=orderLabor.cents/100;
   resultTableBody.innerHTML="";
   [...pieces].reverse().forEach((piece,index)=>{
     const developedMm=Number(piece.developed||0);
@@ -2702,7 +2745,7 @@ function recalcAll(){
     const qty=Number(piece.qty||0);
     const folds=Number(piece.folds||0);
     const cuts=Number(piece.cuts||0);
-    const time=Number(piece.time||0);
+    const time=laborTime.mode==="piece" ? Number(piece.time||0) : 0;
     const waste=(piece.waste===undefined||piece.waste==="") ? Number(client?.costs?.defaultWaste||0) : Number(piece.waste||0);
     const surfaceBrute=(developedMm/1000)*lengthM*qty;
     const surfaceFacturee=surfaceBrute*(1+waste/100);
@@ -2717,6 +2760,11 @@ function recalcAll(){
     tr.innerHTML=`<td>${pieceNumber}</td><td>${fmtNumber(developedMm,0)}</td><td>${fmtNumber(lengthM,2)}</td><td>${fmtNumber(qty,0)}</td><td>${fmtNumber(folds*qty,0)}</td><td>${fmtNumber(cuts*qty,0)}</td><td>${fmtNumber(time,0)}</td><td>${fmtNumber(waste,2)}</td><td>${fmtNumber(surfaceBrute,3)}</td><td>${fmtNumber(surfaceFacturee,3)}</td><td>${fmtEuro(matiere)}</td><td>${fmtEuro(foldsCost)}</td><td>${fmtEuro(cutsCost)}</td><td>${fmtEuro(timeCost)}</td><td>${fmtEuro(totalLigne)}</td>`;
     resultTableBody.appendChild(tr);
   });
+  if(laborTime.mode==="order"){
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<th scope="row" colspan="6">Temps total de la commande</th><td>${fmtNumber(orderLabor.minutes,0)}</td><td colspan="6"></td><td>${fmtEuro(orderLabor.cents/100)}</td><td>${fmtEuro(orderLabor.cents/100)}</td>`;
+    resultTableBody.appendChild(tr);
+  }
   document.getElementById("summaryArea").textContent=fmtArea(totalArea);
   
 const hasValidPiece=pieces.some(p =>
@@ -2805,6 +2853,7 @@ function exportFullBackup(){
 
     transportHt:projectTransport.value,
     discountHt:projectDiscount.value,
+    laborTime:getLaborTime(),
     paymentMethod:projectPayment.value,
     paymentReference:projectPaymentReference.value,
     projectColor:document.getElementById("projectColor")?.value || ""
@@ -2831,6 +2880,7 @@ function exportProjectBackup(){
     projectName:project,
     transportHt:projectTransport.value,
     discountHt:projectDiscount.value,
+    laborTime:getLaborTime(),
     paymentMethod:projectPayment.value,
     paymentReference:projectPaymentReference.value,
     projectColor: projectColor ? projectColor.value : "",
@@ -2891,6 +2941,7 @@ if(
 }
 
 applyStoredMaterialFormat(parsed);
+restoreLaborTime(parsed.laborTime);
 
 if(projectName){
   projectName.value=parsed.projectName || "";
@@ -2914,11 +2965,11 @@ if(typeof projectColor!=="undefined" && projectColor){
 setStatus("Sauvegarde restaurée.");
 alert("Restauration terminée.");
 }
-async function openPliageQuote(client,project,lines){
+async function openPliageQuote(client,project,lines,orderLabor){
   if(!client){alert("Sélectionne un client pour établir le devis.");return;}
   if(!lines.length){alert("Ajoute au moins une pièce avec ses dimensions et sa quantité.");return;}
   const escape=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-  const subtotal=lines.reduce((sum,line)=>sum+line.cents,0);
+  const subtotal=lines.reduce((sum,line)=>sum+line.cents,orderLabor.cents);
   const minimumAdjustment=Math.max(0,PLIAGE_MINIMUM_HT*100-subtotal);
   const transportCents=Math.round(Number(projectTransport.value)*100);
   if(!projectTransport.validity.valid||!Number.isSafeInteger(transportCents)||transportCents<0){
@@ -2929,7 +2980,7 @@ async function openPliageQuote(client,project,lines){
   const baseHt=subtotal+minimumAdjustment;
   const discountCents=Math.round(Number(projectDiscount.value)*100);
   if(!projectDiscount.validity.valid||!Number.isSafeInteger(discountCents)||discountCents<0||discountCents>baseHt){
-    alert("La remise doit être comprise entre zéro et le montant HT des pièces.");
+    alert("La remise doit être comprise entre zéro et le montant HT du devis.");
     projectDiscount.focus();
     return;
   }
@@ -2954,6 +3005,7 @@ async function openPliageQuote(client,project,lines){
     issued=await parent.rmlIssuePliageQuote({
       client:client.name,clientId:client.id||null,project,
       projectId:currentLoadedProjectId||null,thickness,lines,ht,vat,
+      ...(orderLabor.minutes?{orderLabor}:{}),
       ...(transportCents?{transportCents}:{}),
       ...(discountCents?{discountCents}:{})
     });
@@ -2972,9 +3024,10 @@ async function openPliageQuote(client,project,lines){
     site:'<strong>Projet / chantier</strong><br>'+escape(project)+'<br>Épaisseur : '+escape(thickness),
     columns:['Désignation','Couleur','Dév. (mm)','Long. (m)','Qté','Total HT'],
     rows:`${lines.map(line=>`<tr><td>Pièce pliée n° ${line.number}</td><td>${escape(color||"—")}</td><td>${fmtNumber(line.dev)}</td><td>${fmtNumber(line.long)}</td><td>${escape(line.qty)}</td><td>${fmtEuro(line.cents/100)}</td></tr>`).join("")}
+  ${orderLabor.minutes?`<tr><td colspan="5">Temps de fabrication de la commande</td><td>${fmtEuro(orderLabor.cents/100)}</td></tr>`:""}
   ${minimumAdjustment?`<tr><td colspan="5">Complément au minimum de commande</td><td>${fmtEuro(minimumAdjustment/100)}</td></tr>`:""}`,
     totals:`Montant HT : ${fmtEuro(baseHt/100)}<br>${discountCents?`Remise HT : − ${fmtEuro(discountCents/100)}<br>`:""}${transportCents?`Transport HT : ${fmtEuro(transportCents/100)}<br>`:""}TVA 20 % : ${fmtEuro(vat/100)}<br><strong>Total TTC : ${fmtEuro((ht+vat)/100)}</strong>`,
-    payment,paymentReference,standalone:true,shortQuote:lines.length<=5
+    payment,paymentReference,standalone:true,shortQuote:lines.length+Number(!!orderLabor.minutes)<=5
   });
   win.document.open();
   win.document.write(html);
@@ -2983,6 +3036,14 @@ async function openPliageQuote(client,project,lines){
 
 function generatePdfDocument(type){
   const client=getCurrentClient();
+  const laborTime=getLaborTime();
+  if(laborTime.mode==="order" && (!orderTimeMinutes.validity.valid ||
+    (orderTimeMinutes.value && !Number.isSafeInteger(orderTimeMinutes.valueAsNumber)))){
+    alert("Renseigne un temps total en minutes entières, supérieur ou égal à zéro.");
+    orderTimeMinutes.focus();
+    return;
+  }
+  const orderLabor=getOrderLabor(laborTime,client);
   const project=(projectName?.value || "Projet sans nom").trim();
   const today=new Date().toLocaleDateString("fr-FR");
 
@@ -2993,7 +3054,7 @@ function generatePdfDocument(type){
     "BON DE FABRICATION ATELIER";
 
   let rows="";
-  let total=0;
+  let total=orderLabor.cents/100;
   const quoteLines=[];
 
   [...pieces].reverse().forEach((piece,i)=>{
@@ -3002,7 +3063,7 @@ function generatePdfDocument(type){
     const qty=Number(piece.qty||0);
     const plis=Number(piece.folds||0);
     const coupes=Number(piece.cuts||0);
-    const temps=Number(piece.time||0);
+    const temps=laborTime.mode==="piece" ? Number(piece.time||0) : 0;
     const chute=(piece.waste===""||piece.waste===undefined)
       ? Number(client?.costs?.defaultWaste||0)
       : Number(piece.waste||0);
@@ -3034,7 +3095,7 @@ function generatePdfDocument(type){
         <td>${qty}</td>
         <td>${plis*qty}</td>
         <td>${coupes*qty}</td>
-        <td>${temps} min</td>
+        <td>${laborTime.mode==="piece" ? temps+" min" : "—"}</td>
         <td>${surface.toFixed(3)} m²</td>
         ${type==="atelier" ? `<td class="operations">${specialOperations}</td>` : ""}
         ${showPrices ? `<td>${fmtEuro(ligne)}</td>` : ""}
@@ -3043,8 +3104,15 @@ function generatePdfDocument(type){
   });
 
   if(type==="devis"){
-    openPliageQuote(client,project,quoteLines);
+    openPliageQuote(client,project,quoteLines,orderLabor);
     return;
+  }
+  if(laborTime.mode==="order"){
+    rows+=`<tr><th scope="row" colspan="6">Temps total de la commande</th>
+      <td>${orderLabor.minutes} min</td><td></td>
+      ${type==="atelier" ? "<td></td>" : ""}
+      ${showPrices ? `<td>${fmtEuro(orderLabor.cents/100)}</td>` : ""}
+    </tr>`;
   }
   const html=`
 <!DOCTYPE html>
@@ -4286,6 +4354,7 @@ document.getElementById("importJsonFile").addEventListener("change",async e=>{
       }
 
       applyStoredMaterialFormat(data);
+      restoreLaborTime(data.laborTime);
 
       if(projectNameInput){
         projectNameInput.value=data.projectName || "";
@@ -4344,6 +4413,7 @@ document.getElementById("importJsonFile").addEventListener("change",async e=>{
         color:data.projectColor || data.color || "",
         transportHt:data.transportHt??"",
         discountHt:data.discountHt??"",
+        laborTime:normalizeLaborTime(data.laborTime),
         paymentMethod:data.paymentMethod??"",
         paymentReference:data.paymentReference??"",
         clientId:data.clientId || data.selectedClientId || data.client?.id || "",
@@ -4373,6 +4443,7 @@ document.getElementById("importJsonFile").addEventListener("change",async e=>{
       selectedClient.value=clients.some(c=>c.id===importedProject.clientId) ? importedProject.clientId : "";
       selectedThickness.value=importedProject.thickness;
       applyStoredMaterialFormat(importedProject);
+      restoreLaborTime(importedProject.laborTime);
       projectNameInput.value=importedProject.name;
       if(projectColor) projectColor.value=importedProject.color;
     projectTransport.value=importedProject.transportHt??"";
@@ -4567,6 +4638,7 @@ function persistCurrentProjectRecord({createIfMissing=true}={}){
     name,
     transportHt:projectTransport.value,
     discountHt:projectDiscount.value,
+    laborTime:getLaborTime(),
     paymentMethod:projectPayment.value,
     paymentReference:projectPaymentReference.value,
     color:projectColor ? projectColor.value : "",
@@ -4604,6 +4676,7 @@ function saveCurrentProject(){
 }
 
 function newProject(){
+  restoreLaborTime();
 
   currentLoadedProjectId="";
 
@@ -4726,6 +4799,7 @@ function loadProjects(){
     selectedClient.value=selected.clientId||selected.selectedClientId||selected.client?.id||"";
     selectedThickness.value=selected.thickness||selected.selectedThickness||"7/10";
     applyStoredMaterialFormat(selected);
+    restoreLaborTime(selected.laborTime);
     const runtimePiecesBeforeOpen=cloneSafe(pieces);
     pieces=Array.isArray(selected.pieces)&&selected.pieces.length?restoreBendProfiles(selected.pieces,runtimePiecesBeforeOpen):[{id:crypto.randomUUID(),developed:"",length:"",qty:1,folds:0,cuts:0,time:0,waste:""}];
     selected.pieces=cloneSafe(pieces);saveProjectsList();
@@ -4941,6 +5015,16 @@ if(projectColorField){
   projectPayment.addEventListener("input",saveCurrentProjectState);
   projectPaymentReference.addEventListener("input",saveCurrentProjectState);
 }
+
+laborTimeMode.addEventListener("change",()=>{
+  orderTimeField.hidden=laborTimeMode.value!=="order";
+  renderPieces();
+  saveCurrentProjectState();
+});
+orderTimeMinutes.addEventListener("input",()=>{
+  recalcAll();
+  saveCurrentProjectState();
+});
 
 if(selectedClient){
   selectedClient.addEventListener("change",saveCurrentProjectState);
@@ -9498,6 +9582,10 @@ if(quotePdfBtn){
     // commande ouverte sur un autre Mac ou iPhone.
     pieces=restoreBendProfiles(project.pieces,[]);
     nativeSetItem.call(localStorage,STORAGE_KEY_PIECES,JSON.stringify(pieces));
+    const settings=settingsValue||parse(localStorage.getItem(STORAGE_KEY_CURRENT_PROJECT),{});
+    const laborTime=normalizeLaborTime(project.laborTime);
+    restoreLaborTime(laborTime);
+    nativeSetItem.call(localStorage,STORAGE_KEY_CURRENT_PROJECT,JSON.stringify({...settings,laborTime}));
     return true;
   }
 
