@@ -10351,13 +10351,13 @@ v373RenderTab=function(){v377OldRender();const read=document.getElementById('v37
 </div><small>Les fiches classées « Fournisseur » ou « Fournisseur MP » dans le module Clients sont proposées ici.</small>
 </div><div id="v421ClientBox" style="display:none;margin-top:7px"><label>Choisir dans les fiches clients enregistrées</label><p id="rmlTradeClientsStatus" role="status" class="v42hint"></p><button type="button" class="v42gray" onclick="rmlTradeLoadClients()">Actualiser les clients</button><label for="v421ClientSearch">Rechercher par nom d’entreprise ou de client</label><input id="v421ClientSearch" placeholder="Tapez le nom de l’entreprise ou du client…" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="rmlTradeClientSuggestions" aria-expanded="false" oninput="rmlV421Clients()" onfocus="rmlV421Clients()" onkeydown="rmlTradeClientSearchKey(event)"><div id="rmlTradeClientMatchesHint" class="v42hint" role="status" aria-live="polite">Tapez le nom de l’entreprise ou du client pour afficher les propositions.</div><div id="rmlTradeClientSuggestions" role="listbox" aria-label="Clients proposés" hidden></div><select id="v421ClientSelect" hidden onchange="rmlV421PickClient()"><option value="">— Choisir un client —</option></select></div></div>
 <div><label>Adresse postale du destinataire</label><textarea id="v42Address" rows="2"></textarea></div>
-<div><label>Chantier (facultatif)</label><select id="v42Job" onchange="rmlV42JobChanged()"></select></div>
+<div><label for="v42Job">Dossier chantier (facultatif)</label><select id="v42Job" onchange="rmlV42JobChanged()"></select></div>
 <div><label>Adresse de livraison</label><p class="v42hint">Adresse de livraison du client, ou son adresse postale par défaut. Vous pouvez la modifier pour ce bon.</p><textarea id="v42Delivery" rows="2"></textarea></div>
 <div id="rmlTradeReceiverBox"><label>Nom du réceptionnaire (BL)</label><input id="v42Receiver"></div>
 <div><label for="v42References">Vos références</label><input type="text" id="v42References" placeholder="Votre référence, commande ou dossier…"></div>
 
 </div>
-</section><section class="v42section v42products"><h3>2 · Produits et quantités</h3><div style="margin:10px 0"><button onclick="rmlV42Import()">Récupérer les produits du chantier</button><button onclick="rmlV421Catalog()">Choisir dans le catalogue Produits</button><button onclick="rmlV42Add()">+ Produit libre</button></div><div id="v421CatalogBox" class="v42box" style="display:none"><p id="rmlTradeCatalogStatus" role="status" style="padding:12px;background:#edf6fc;border:1px solid #b3cee2;border-radius:8px;font-weight:700"></p><div class="v42grid"><div><label>Famille de produits</label><select id="v421Family" onchange="rmlV421CatalogProducts()"></select></div><div><label>Produit</label><select id="v421Product"></select></div><div><label>Couleur</label><select id="v422CatalogColor"></select></div><div><label>Quantité</label><input id="v421Qty" type="number" min="0" step="any" value="1"></div><div><label>Unité</label><select id="v421Unit"><option>ml</option><option>u</option><option>m²</option><option>forfait</option></select></div></div><button onclick="rmlV421AddCatalogProduct()">Ajouter ce produit au bon</button><button class="v42gray" onclick="v42$('v421CatalogBox').style.display='none'">Fermer le catalogue</button></div>
+</section><section class="v42section v42products"><h3>2 · Produits et quantités</h3><div style="margin:10px 0"><button type="button" id="rmlTradeJobImportButton" onclick="rmlV42Import()" aria-describedby="rmlTradeJobImportStatus">Récupérer les quantités du chantier</button><button onclick="rmlV421Catalog()">Choisir dans le catalogue Produits</button><button onclick="rmlV42Add()">+ Produit libre</button></div><p id="rmlTradeJobImportStatus" class="v42hint" role="status" hidden></p><div id="v421CatalogBox" class="v42box" style="display:none"><p id="rmlTradeCatalogStatus" role="status" style="padding:12px;background:#edf6fc;border:1px solid #b3cee2;border-radius:8px;font-weight:700"></p><div class="v42grid"><div><label>Famille de produits</label><select id="v421Family" onchange="rmlV421CatalogProducts()"></select></div><div><label>Produit</label><select id="v421Product"></select></div><div><label>Couleur</label><select id="v422CatalogColor"></select></div><div><label>Quantité</label><input id="v421Qty" type="number" min="0" step="any" value="1"></div><div><label>Unité</label><select id="v421Unit"><option>ml</option><option>u</option><option>m²</option><option>forfait</option></select></div></div><button onclick="rmlV421AddCatalogProduct()">Ajouter ce produit au bon</button><button class="v42gray" onclick="v42$('v421CatalogBox').style.display='none'">Fermer le catalogue</button></div>
 <div id="rmlBLPricing" style="display:none;margin:12px 0">
 <label for="rmlBLPriced" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="rmlBLPriced" style="width:auto" onchange="rmlV42TypeChanged()"> Chiffrer le BL avec TVA à 20 %</label>
 <div id="rmlBLTransportBox" hidden><label for="rmlBLTransport">Transport HT (€), facultatif</label><input id="rmlBLTransport" type="number" min="0" step="0.01" inputmode="decimal" oninput="rmlV42Total()"></div>
@@ -10465,6 +10465,7 @@ function rmlTradeCanLeave(){
  },true);
 })();
 function rmlTradeResetEditor(){
+ rmlTradeResetJobImport();
  rmlTradeSavedForm=null;
  rmlTradeHideClientSuggestions();
  ++rmlTradeCatalogRequest;rmlTradeCatalogData=null;
@@ -10480,10 +10481,30 @@ function rmlTradeResetEditor(){
 }
 function rmlV42ReturnHome(){if(!rmlTradeCanLeave())return;v42$('rmlV42Layer').style.display='none';rmlTradeResetEditor();go('dashboard')}
 function rmlV42Close(){if(!rmlTradeCanLeave())return;v42$('rmlV42Layer').style.display='none';rmlTradeResetEditor()}
-function rmlV42Jobs(){const s=v42$('v42Job'),old=s.value;s.innerHTML='<option value="">Sans chantier</option>'+(db.chantiers||[]).map(j=>`<option value="${v42E(j.id)}">${v42E(j.nom||j.name||j.id)} — ${v42E(clientName(j.client_id))}</option>`).join('');s.value=old||''}
+function rmlV42Jobs(){
+ const select=v42$('v42Job'),selected=select.value;
+ const names=new Map((db.clients||[]).map(client=>[String(client.id),client.nom]));
+ const groups=new Map();
+ for(const job of db.chantiers||[]){
+  const clientId=String(job.client_id??'');
+  if(!groups.has(clientId)){
+   groups.set(clientId,{id:clientId,name:names.get(clientId)||job.client_nom||'Client non renseigné',jobs:[]});
+  }
+  groups.get(clientId).jobs.push({id:String(job.id),name:job.nom||job.name||String(job.id)});
+ }
+ const alphabet=new Intl.Collator('fr',{sensitivity:'base',numeric:true});
+ const byName=(a,b)=>alphabet.compare(a.name,b.name)||a.id.localeCompare(b.id);
+ select.innerHTML='<option value="">Sans chantier</option>'+[...groups.values()].sort(byName).map(group=>
+  `<optgroup label="${v42E(group.name)}">${group.jobs.sort(byName).map(job=>
+   `<option value="${v42E(job.id)}">${v42E(job.name)}</option>`).join('')}</optgroup>`
+ ).join('');
+ select.value=selected;
+ if(select.selectedIndex<0)select.value='';
+}
 function rmlV42New(type='BC'){
  if(!rmlTradeAllowedKind(type)){rmlV42Msg('Accès non autorisé à ce type de document.',true);return false;}
  if(!rmlTradeCanLeave())return false;
+ rmlTradeResetJobImport();
  ++rmlTradeCatalogRequest;rmlTradeCatalogData=null;
  v42$('v421CatalogBox').querySelectorAll('select,input,button').forEach(x=>x.disabled=false);
  rmlBLDeliveryAuto='';v42Current=null;v42Lines=[];v42SignatureData='';v42ChangedSignature=false;
@@ -10560,6 +10581,7 @@ function rmlBLDetails(d,selected=v42$('v421ClientSelect')?.value){
  return {...d,client_phone:client?.telephone||'',client_email:client?.email||'',address:d.address.trim()||(client?rmlV421Address(client):''),delivery_address:d.delivery_address.trim()||rmlBLJobAddress(job)||(client?rmlBLClientDelivery(client):'')};
 }
 function rmlV42JobChanged(){
+ rmlTradeResetJobImport();
  const j=(db.chantiers||[]).find(x=>String(x.id)===v42$('v42Job').value);
  if(!j){const c=(db.clients||[]).find(x=>String(x.id)===v42$('v421ClientSelect').value);rmlBLDelivery(c?rmlBLClientDelivery(c):'');return}
  const c=(db.clients||[]).find(x=>String(x.id)===String(j.client_id));
@@ -10591,6 +10613,7 @@ async function rmlTradeLoadClients(){
   // Mise à jour seulement après un chargement complet, sans modifier le bon.
   const known=new Set(clients.map(c=>String(c.id)));
   db.clients=[...clients,...(db.clients||[]).filter(c=>!known.has(String(c.id)))];
+  rmlV42Jobs();
   rmlV421Clients();
   status.textContent=clients.length?clients.length+' fiche(s) client disponibles. Recherchez puis sélectionnez un client ci-dessous.':'Aucune fiche client accessible pour ce compte. Faites vérifier le droit BC/BL et la lecture des clients dans Supabase.';
   status.style.color='#15634f';
@@ -10666,6 +10689,7 @@ function rmlV421PickClient(){
  if(v42$('v42Type').value==='DEVIS')v42$('rmlTradePayment').value=rmlPaymentFields(rmlClientDeliveryFields(c?.notes).notes,'client').payment;
  v42$('v42Address').value=c?rmlV421Address(c):'';
  // Une sélection de client repart des adresses de sa fiche, sans ancien chantier.
+ rmlTradeResetJobImport();
  v42$('v42Job').value='';
  v42$('v42Delivery').value=c?rmlBLClientDelivery(c):'';
  rmlBLDeliveryAuto=v42$('v42Delivery').value;
@@ -10757,7 +10781,7 @@ function rmlV425Designation(name,row={}){
  return rmlV426Designation(name,section);
 }
 function rmlV42Add(line){v42Lines.push(line||{name:'',qty:v42$('v42Type').value==='BL'?0:1,unit:'u',price:0});rmlV42Rows()}
-function rmlV42Rows(){v42$('v42Rows').innerHTML=v42Lines.map((r,i)=>`<tr class="v42line"><td><input aria-label="Désignation" value="${v42E(r.name)}" oninput="rmlV42Set(${i},'name',this.value)"></td><td><select aria-label="Couleur" onchange="rmlV424SetColor(${i},this)"><option value="" ${!r.color?'selected':''}>Sans couleur</option>${(r.color&&!PREP_COLORS.includes(r.color)?[r.color,...PREP_COLORS]:PREP_COLORS).map(c=>`<option value="${v42E(c)}" ${c===r.color?'selected':''}>${v42E(c)}</option>`).join('')}<option value="__special__">+ Couleur spéciale…</option></select></td><td><input type="number" min="0" step="any" value="${v42E(r.qty)}" oninput="rmlV42Set(${i},'qty',this.value)"></td><td><select onchange="rmlV42Set(${i},'unit',this.value)">${['ml','m²','u','forfait','jour','heure'].map(u=>`<option ${u===r.unit?'selected':''}>${u}</option>`).join('')}</select></td><td class="v42Price"><input type="number" min="0" step="0.01" value="${v42E(r.price||0)}" oninput="rmlV42Set(${i},'price',this.value)"></td><td><button class="v42red" onclick="rmlV42Remove(${i})">Retirer</button></td></tr>`).join('');rmlV42TypeChanged()}
+function rmlV42Rows(){v42$('v42Rows').innerHTML=v42Lines.map((r,i)=>`<tr class="v42line"><td><input aria-label="Désignation" value="${v42E(r.name)}" oninput="rmlV42Set(${i},'name',this.value)"></td><td><select aria-label="Couleur" onchange="rmlV424SetColor(${i},this)"><option value="" ${!r.color?'selected':''}>Sans couleur</option>${(r.color&&!PREP_COLORS.includes(r.color)?[r.color,...PREP_COLORS]:PREP_COLORS).map(c=>`<option value="${v42E(c)}" ${c===r.color?'selected':''}>${v42E(c)}</option>`).join('')}<option value="__special__">+ Couleur spéciale…</option></select></td><td><input type="number" min="0" step="any" value="${v42E(r.qty)}" oninput="rmlV42Set(${i},'qty',this.value)"></td><td><select onchange="rmlV42Set(${i},'unit',this.value)">${[...new Set(['ml','m²','u','forfait','jour','heure',r.unit||'u'])].map(u=>`<option ${u===(r.unit||'u')?'selected':''}>${v42E(u)}</option>`).join('')}</select></td><td class="v42Price"><input type="number" min="0" step="0.01" value="${v42E(r.price||0)}" oninput="rmlV42Set(${i},'price',this.value)"></td><td><button class="v42red" onclick="rmlV42Remove(${i})">Retirer</button></td></tr>`).join('');rmlV42TypeChanged()}
 function rmlV424ResolveColor(value){
  if(value!=='__special__')return value;
  const entered=prompt('Indique la couleur spéciale (ex. RAL 7016 mat, teinte sur mesure) :');
@@ -10823,7 +10847,66 @@ function rmlV42Total(){
  }
  v42$('v42Total').textContent=type==='BL'?'Sans prix':format(v42Lines.reduce((sum,line)=>sum+v42N(line.qty)*v42N(line.price),0));
 }
-async function rmlV42Import(){const job=v42$('v42Job').value;if(!job){rmlV42Msg('Sélectionne un chantier avant de récupérer les produits.',true);return}try{const p=await loadPreparationPayload(job);if(!p){rmlV42Msg('Aucune préparation enregistrée pour ce chantier.',true);return}const rows=preparationNeeds(p);if(!rows.length){rmlV42Msg('Aucun produit avec quantité dans la préparation.',true);return}if(v42Lines.length&&!confirm('Remplacer les lignes actuelles par les produits du chantier ?'))return;v42Lines=rows.map(r=>({name:rmlV425Designation(r.nom,r),color:r.color||'',qty:r.total,unit:r.unite==='u'?'u':r.unite,price:0}));rmlV42Rows();rmlV42Msg(rows.length+' ligne(s) récupérée(s). Vérifie les unités et quantités avant enregistrement.')}catch(e){rmlV42Msg('Récupération impossible : '+e.message,true)}}
+let rmlTradeJobImportRequest=0;
+function rmlTradeJobImportStatus(message='',error=false){
+ const status=v42$('rmlTradeJobImportStatus');
+ status.textContent=message;
+ status.hidden=!message;
+ status.style.color=error?'#b42330':'';
+}
+function rmlTradeResetJobImport(){
+ ++rmlTradeJobImportRequest;
+ v42$('rmlTradeJobImportButton').disabled=false;
+ rmlTradeJobImportStatus();
+}
+async function rmlTradeLoadJobNeeds(jobId,kind){
+ if(kind!=='BC'){
+  const prep=await loadPreparationPayload(jobId);
+  return prep ? preparationNeeds(prep) : null;
+ }
+ const {data,error}=await sb.from('erp_modules_data').select('module,payload,deleted')
+  .eq('chantier_id',jobId).eq('entity_type','chantier').eq('entity_id',jobId)
+  .in('module',['preparation','commandes_prevision']);
+ if(error)throw error;
+ const prep=data?.find(row=>row.module==='preparation');
+ // Une préparation actuelle, même vide, prime sur une prévision plus ancienne.
+ if(prep)return prep.deleted ? null : preparationNeeds(prep.payload);
+ const forecast=data?.find(row=>row.module==='commandes_prevision'&&!row.deleted);
+ return forecast ? (Array.isArray(forecast.payload?.needs)?forecast.payload.needs:[]) : null;
+}
+async function rmlV42Import(){
+ const job=v42$('v42Job').value,kind=v42$('v42Type').value;
+ if(!job){rmlTradeJobImportStatus('Sélectionnez un dossier dans le menu Chantier.',true);v42$('v42Job').focus();return}
+ if(!rmlTradeAllowedKind(kind))return;
+ const request=++rmlTradeJobImportRequest;
+ const button=v42$('rmlTradeJobImportButton');
+ const current=()=>request===rmlTradeJobImportRequest&&job===v42$('v42Job').value&&rmlTradeAllowedKind(kind);
+ button.disabled=true;
+ rmlTradeJobImportStatus('Chargement des quantités enregistrées…');
+ try{
+  const needs=await rmlTradeLoadJobNeeds(job,kind);
+  if(!current())return;
+  if(!needs){rmlTradeJobImportStatus('Aucune préparation enregistrée pour ce chantier.',true);return}
+  const lines=needs.flatMap(need=>{
+   const qty=v42N(need?.total);
+   const name=rmlV425Designation(need?.nom,need||{});
+   return name&&qty>0 ? [{name,color:need.color||'',qty,unit:need.unite||'u',price:0}] : [];
+  });
+  if(!lines.length){rmlTradeJobImportStatus('Aucun produit avec une quantité positive dans ce dossier.',true);return}
+  if(v42Lines.length&&!confirm('Remplacer les lignes actuelles par les produits du chantier ?')){
+   rmlTradeJobImportStatus('Import annulé.');
+   return;
+  }
+  v42Lines=lines;
+  rmlV42Rows();
+  rmlTradeJobImportStatus(lines.length+' ligne(s) récupérée(s) depuis le dossier chantier.');
+ }catch(error){
+  if(current())rmlTradeJobImportStatus('Récupération impossible : '+error.message,true);
+ }finally{
+  if(request===rmlTradeJobImportRequest)button.disabled=false;
+ }
+}
+
 // Référence conservée dans les observations existantes, sans migration de la base.
 function rmlTradeReferenceFields(value){
  const notes=String(value||'');
