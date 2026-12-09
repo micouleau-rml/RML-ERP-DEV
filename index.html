@@ -939,7 +939,7 @@ body.rml-preparation-preview-open{overflow:hidden}
   </div>
 </section>
 
-<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe id="pliageAppFrame" class="full-module-frame" src="pliage.html?v=44.15.1" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
+<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe id="pliageAppFrame" class="full-module-frame" src="pliage.html?v=44.15.2" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
 <section id="atelierPliage8" class="view"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Fabrication pliage — ATELIER RML</h2><p class="muted">Commandes envoyées depuis RML Pliage · fabrication et suivi des quantités.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" type="button" onclick="rmlShowAtelierSheetImport()">Récupérer une fiche Atelier</button><button class="btn" type="button" onclick="rmlShowDocumentOrder()">+ Nouvelle commande sur document</button><button class="btn secondary" type="button" onclick="rmlLoadAtelier8()">Actualiser</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><label><input type="checkbox" id="rmlAtelier8Archives" onchange="rmlLoadAtelier8()"> Afficher les fabrications terminées</label><input id="rmlAtelier8Search" placeholder="Rechercher client, référence, pièce…" oninput="rmlRenderAtelier8()" style="flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:9px"></div><label style="display:inline-flex;gap:8px;align-items:center;margin-bottom:10px">Trier par <select id="rmlAtelier8Sort" onchange="rmlRenderAtelier8()"><option value="publication">Publication (récentes d’abord)</option><option value="disponibilite">Mise à disposition (plus proche)</option><option value="modification">Dernière modification</option></select></label><div id="rmlAtelier8Status" class="notice">Chargement…</div><div id="rmlAtelier8List"></div></div></section>
 <section id="heures" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Heures & Absences</h2><div class="muted">Application RML Heures de référence ouverte directement dans l’ERP DEV.</div></div></div><iframe class="full-module-frame" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;fr&quot;&gt;
@@ -6448,7 +6448,7 @@ async function rmlIssuePliageQuote(snapshot){
 }
 function getPliageDirectoryClients(){
  if(!currentUser || !hasPerm('pliage')) return [];
- return (db.clients||[]).filter(c=>c.id&&c.nom?.trim()).map(c=>({id:String(c.id),name:c.nom.trim(),code:c.code||''}));
+ return (db.clients||[]).filter(c=>c.id&&c.nom?.trim()&&!isSupplierCategory(c)).map(c=>({id:String(c.id),name:c.nom.trim(),code:c.code||'',actif:c.actif,tarifs:c.pliage_tarifs}));
 }
 async function getOrCreatePliageErpClient(name){
  if(!currentUser||!hasPerm('pliage')||!hasPerm('clients')){
@@ -6460,8 +6460,8 @@ async function getOrCreatePliageErpClient(name){
  const key=value=>String(value||'').trim().normalize('NFC').toLocaleLowerCase('fr');
  const {data:exact,error:lookupError}=await sb.from('erp_clients').select('*').eq('nom',name).limit(2);
  if(lookupError)throw lookupError;
- const matches=new Map(db.clients.filter(client=>key(client.nom)===key(name)).map(client=>[client.id,client]));
- for(const client of exact)matches.set(client.id,client);
+ const matches=new Map(db.clients.filter(client=>!isSupplierCategory(client)&&key(client.nom)===key(name)).map(client=>[client.id,client]));
+ for(const client of exact)if(!isSupplierCategory(client))matches.set(client.id,client);
  if(matches.size>1)throw new Error('Plusieurs fiches ERP portent ce nom. Sélectionnez la fiche dans la liste des clients ERP.');
 
  let client=matches.values().next().value;
@@ -6479,6 +6479,85 @@ async function getOrCreatePliageErpClient(name){
  }
  return {id:String(client.id),name:client.nom,created};
 }
+async function saveErpPliageTarif(client, tarifs){
+ const {data,error}=await sb.from('erp_clients').update({pliage_tarifs:tarifs})
+  .eq('id',client.id).eq('updated_at',client.updated_at).select('*').maybeSingle();
+ if(error)throw error;
+ if(!data)throw new Error('La fiche ERP a été modifiée. Actualisez le répertoire puis réessayez.');
+ const index=db.clients.findIndex(item=>item.id===data.id);
+ if(index<0)db.clients.push(data);
+ else db.clients[index]=data;
+ return data;
+}
+
+async function savePliageErpProfile(clientId, name, tarif){
+ if(!currentUser||!hasPerm('pliage')||!hasPerm('clients')){
+  throw new Error('Vous ne disposez pas des droits pour modifier les tarifs ERP.');
+ }
+ if(!db.clients.some(client=>Object.hasOwn(client,'pliage_tarifs'))){
+  const {error}=await sb.from('erp_clients').select('pliage_tarifs').limit(1);
+  if(error)throw error;
+ }
+ const newClient=!clientId;
+ let created=false;
+ if(!clientId)({id:clientId,created}=await getOrCreatePliageErpClient(name));
+ const {data:client,error}=await sb.from('erp_clients').select('*').eq('id',clientId).single();
+ if(error)throw error;
+ if(!client.actif||isSupplierCategory(client))throw new Error('Choisissez une fiche client ERP active.');
+ if(!clientId||!Object.hasOwn(client,'pliage_tarifs'))throw new Error('La migration des tarifs Pliage doit être installée dans Supabase.');
+ if(newClient&&!created&&client.pliage_tarifs?.primary){
+  throw new Error('Cette fiche a déjà des tarifs. Sélectionnez-la dans « Client à modifier ».');
+ }
+ const saved=await saveErpPliageTarif(client,{...client.pliage_tarifs,primary:tarif});
+ return {id:String(saved.id),name:saved.nom,created};
+}
+
+async function migratePliageErpTarifs(profiles){
+ if(!currentUser||!hasPerm('pliage')||!hasPerm('clients')){
+  throw new Error('Vous ne disposez pas des droits pour importer les tarifs ERP.');
+ }
+ const directory=await fetchAllRows('erp_clients','id');
+ if(directory.length&&!Object.hasOwn(directory[0],'pliage_tarifs')){
+  throw new Error('Installez la migration des tarifs Pliage dans Supabase.');
+ }
+ db.clients=directory;
+ const key=value=>String(value||'').trim().normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/g,' ').toLocaleLowerCase('fr');
+ const tariff=profile=>({prices:profile.prices,costs:profile.costs,note:profile.note});
+ const groups=new Map(), profileVersions=new Map(), issues=[];
+ let merged=0;
+ for(const profile of profiles){
+  const previous=profileVersions.get(profile.id);
+  if(!previous)profileVersions.set(profile.id,profile);
+  else if(JSON.stringify(previous)!==JSON.stringify(profile))profileVersions.set(profile.id,{...previous,conflict:true});
+ }
+ for(const profile of profileVersions.values()){
+  if(profile.conflict){issues.push(profile.name+' — versions Pliage différentes');continue;}
+  if(directory.some(client=>Object.hasOwn(client.pliage_tarifs?.legacy||{},profile.id)))continue;
+  const matches=profile.erpClientId
+   ?directory.filter(client=>String(client.id)===profile.erpClientId)
+   :directory.filter(client=>!isSupplierCategory(client)&&key(clientDirectoryName(client.nom))===key(clientDirectoryName(profile.name)));
+  if(matches.length!==1||!matches[0].actif||isSupplierCategory(matches[0])){
+   issues.push(profile.name+' — fiche ERP active introuvable ou ambiguë');
+   continue;
+  }
+  const client=matches[0];
+  if(!groups.has(client))groups.set(client,[]);
+  groups.get(client).push(profile);
+ }
+ for(const [client,items] of groups){
+  const old=client.pliage_tarifs||{};
+  const legacy={...old.legacy,...Object.fromEntries(items.map(profile=>[profile.id,tariff(profile)]))};
+  const tariffs=new Set(Object.values(legacy).map(value=>JSON.stringify(value)));
+  const primary=old.primary||(tariffs.size===1?Object.values(legacy)[0]:null);
+  try{
+   await saveErpPliageTarif(client,{primary,legacy});
+   merged+=items.length;
+   if(!primary)issues.push(client.nom+' — tarifs historiques conservés, choisissez le tarif courant dans Réglages');
+  }catch(error){issues.push(client.nom+' — '+error.message);}
+ }
+ return {merged,issues};
+}
+
 function rmlPliageQuoteClientHtml(name,erpClientId){
  const heading='<strong>Client</strong><br>'+v42E(name);
  if(!currentUser||!hasPerm('pliage'))return heading;
@@ -6722,6 +6801,7 @@ function rmlCollapsePliageUpperSettings(){
 
 function epurePliageHeader(){
  try{
+  loadAtelier();
   rmlProtectPliageSettings();
   rmlInstallPliageClientSearch();
   rmlInstallPliageSettingsFeedback();
@@ -6750,7 +6830,9 @@ function epurePliageHeader(){
 }
 function openAtelier(jobId=''){ if(!hasPerm('pliage'))return; go('atelier'); }
 function openHeures(jobId=''){ if(!hasPerm('heures'))return; go('heures'); }
-function loadAtelier(){}
+function loadAtelier(){
+ if(currentUser&&hasPerm('pliage'))document.getElementById('pliageAppFrame')?.contentWindow?.refreshPliageErpClients?.();
+}
 function loadHours(){}
 let planningWeekStart=null,planningEmployees=[],planningAssignments=[],planningLoaded=false,planningBusy=false;
 let planningDayLocks=new Set(),planningLocksReady=false;

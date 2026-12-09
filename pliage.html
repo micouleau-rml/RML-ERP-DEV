@@ -2112,6 +2112,8 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
       <button class="btn-primary" id="saveClientBtn">Enregistrer / mettre à jour</button>
       <button class="btn-danger" id="deleteClientBtn">Supprimer le client</button>
       <button class="btn-light" id="newClientBtn">Nouveau client</button>
+      <button class="btn-light" type="button" id="pliageErpMigration" hidden>Rattacher les anciens tarifs à l’ERP</button>
+      <div id="pliageErpMigrationReport" role="status" style="grid-column:1/-1;white-space:pre-wrap"></div>
     </div>
     <div class="note">Les coûts de fabrication sont modulables par client : tarif pli, tarif coupe, taux horaire et chute par défaut.</div>
     <div class="sync-lock-box" id="supabaseLockBox">
@@ -2354,6 +2356,81 @@ const hourlyRate=document.getElementById("hourlyRate");
 const defaultWaste=document.getElementById("defaultWaste");
 const clientNote=document.getElementById("clientNote");
 
+function pliageUsesErpClients(){
+  return parent!==window&&typeof parent.savePliageErpProfile==="function";
+}
+let pliageErpProfiles=[];
+let pliageErpHistorical=new Map();
+
+function getPliageProfile(id){
+  return pliageErpProfiles.find(client=>client.id===id)
+    ||pliageErpHistorical.get(id)||clients.find(client=>client.id===id);
+}
+
+function selectPliageProfile(id){
+  const profile=getPliageProfile(id);
+  if(profile&&!Array.from(selectedClient.options).some(option=>option.value===id)){
+    const option=new Option(profile.name,id);
+    option.hidden=true;
+    option.disabled=true;
+    selectedClient.add(option);
+  }
+  selectedClient.value=profile?id:"";
+}
+
+function refreshPliageErpClients(){
+  if(!pliageUsesErpClients())return;
+  pliageErpDirectory=parent.getPliageDirectoryClients();
+  pliageErpProfiles=[];
+  pliageErpHistorical=new Map();
+  for(const client of pliageErpDirectory){
+    const base=normalizeClient({...client.tarifs?.primary,id:client.id,name:client.name,erpClientId:client.id});
+    if(client.actif)pliageErpProfiles.push(base);
+    else pliageErpHistorical.set(client.id,base);
+    for(const [id,tarif] of Object.entries(client.tarifs?.legacy||{})){
+      pliageErpHistorical.set(id,normalizeClient({...tarif,id,name:client.name,erpClientId:client.id}));
+    }
+  }
+  renderClientSelect();
+}
+
+async function saveErpPliageClient(existing, name){
+  const selectedId=selectedClient.value;
+  const tarif={
+    prices:{"7/10":Number(price710.value||0),"10/10":Number(price1010.value||0),"15/10":Number(price1510.value||0)},
+    costs:{fold:Number(costFold.value||0),cut:Number(costCut.value||0),hourly:Number(hourlyRate.value||0),defaultWaste:Number(defaultWaste.value||0)},
+    note:clientNote.value.trim()
+  };
+  settingsModal.inert=true;
+  try{
+    const client=await parent.savePliageErpProfile(existing?.id||"",name,tarif);
+    refreshPliageErpClients();
+    selectPliageProfile(selectedId||client.id);
+    renderClientForm();
+    updatePriceDisplay();
+    const profile=getPliageProfile(client.id);
+    if(profile)renderClientForm(profile);
+    setStatus(client.created?"Client créé dans l’ERP et tarifs enregistrés.":"Client enregistré. Tarifs mis à jour dans l’ERP.");
+  }catch(error){
+    setStatus("Impossible d’enregistrer le client ERP : "+error.message,false);
+  }finally{settingsModal.inert=false;}
+}
+
+async function importPliageErpTarifs(){
+  settingsModal.inert=true;
+  const report=document.getElementById("pliageErpMigrationReport");
+  report.textContent="Lecture des tarifs historiques…";
+  try{
+    const remote=await window.RML_SUPABASE_SYNC.readLegacyClients();
+    const local=JSON.parse(localStorage.getItem(STORAGE_KEY_CLIENTS)||"[]");
+    const result=await parent.migratePliageErpTarifs([...local,...remote].map(normalizeClient));
+    refreshPliageErpClients();
+    report.textContent=result.merged+" profil(s) rattaché(s)."+(result.issues.length?"\n"+result.issues.join("\n"):"");
+  }catch(error){
+    report.textContent="Import impossible : "+error.message;
+  }finally{settingsModal.inert=false;}
+}
+
 function fmtNumber(n,d=2){return Number(n||0).toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d})}
 function fmtArea(n){return fmtNumber(n,3)+" m²"}
 function fmtEuro(n){return fmtNumber(n,2)+" €"}
@@ -2569,11 +2646,7 @@ function restoreCurrentProjectState(){
       currentLoadedProjectId=state.projectId;
     }
 
-    if(state.clientId && clients.some(c=>c.id===state.clientId)){
-      selectedClient.value=state.clientId;
-    }else{
-      selectedClient.value="";
-    }
+    selectPliageProfile(state.clientId||"");
 
     if(state.thickness){
       selectedThickness.value=state.thickness;
@@ -2605,7 +2678,7 @@ function restoreCurrentProjectState(){
 }
   
 function getCurrentClient(){
-  return clients.find(c=>c.id===selectedClient.value) || null;
+  return getPliageProfile(selectedClient.value)||null;
 }
 function getCurrentPricePerM2(){const c=getCurrentClient();return Number(c?.prices?.[selectedThickness.value]||0)}
 
@@ -2620,7 +2693,7 @@ function renderClientSelect(){
     settingsClientSelect.innerHTML="";
   }
 
-  clients
+  (pliageUsesErpClients()?pliageErpProfiles:clients)
     .slice()
     .sort((a,b)=>
       String(a.name||"").localeCompare(
@@ -2643,19 +2716,15 @@ function renderClientSelect(){
       }
     });
 
-  if(previous && clients.some(c=>c.id===previous)){
-    selectedClient.value=previous;
-  }else{
-    selectedClient.value="";
-  }
+  selectPliageProfile(previous);
 
   renderClientForm();
   updatePriceDisplay();
 }
-function renderClientForm(){
-  const c=getCurrentClient();
+function renderClientForm(c=getCurrentClient()){
   if(!c){settingsClientSelect.selectedIndex=-1;return;}
-  if(settingsClientSelect) settingsClientSelect.value=c.id;  
+  settingsClientSelect.value=pliageUsesErpClients()?(c.erpClientId||""):c.id;
+  clientName.readOnly=pliageUsesErpClients()&&Boolean(settingsClientSelect.value);
   clientName.value=c.name||"";
   price710.value=c.prices?.["7/10"]??"";
   price1010.value=c.prices?.["10/10"]??"";
@@ -2665,7 +2734,7 @@ function renderClientForm(){
   hourlyRate.value=c.costs?.hourly??48.00;
   defaultWaste.value=c.costs?.defaultWaste??0;
   clientNote.value=c.note||"";
-  document.getElementById("summaryClient").textContent=c.name||"—";
+  document.getElementById("summaryClient").textContent=getCurrentClient()?.name||"—";
 }
 function updatePriceDisplay(){
   const p=getCurrentPricePerM2();
@@ -2785,6 +2854,7 @@ function duplicateLastPiece(){const last=pieces[pieces.length-1]; addPiece(last?
 async function saveOrUpdateClient(){
   const name=clientName.value.trim();
   if(!name){setStatus("Le nom du client est obligatoire.",false);return;}
+  if(pliageUsesErpClients())return saveErpPliageClient(pliageErpProfiles.find(client=>client.id===settingsClientSelect.value),name);
   const existing=clients.find(c=>c.id===settingsClientSelect.value);
   const activeClientId=selectedClient.value;
   const erpClientId=pendingErpClientId||existing?.erpClientId||"";
@@ -2861,7 +2931,7 @@ function deleteCurrentClient(){
 }
 function newClientForm(){
   pendingErpClientId="";
-  settingsClientSelect.selectedIndex=-1; clientName.value=""; price710.value=""; price1010.value=""; price1510.value="";
+  settingsClientSelect.selectedIndex=-1; clientName.readOnly=false; clientName.value=""; price710.value=""; price1010.value=""; price1510.value="";
   costFold.value="1.70"; costCut.value="1.00"; hourlyRate.value="48.00"; defaultWaste.value="0"; clientNote.value="";
   setStatus("Formulaire prêt pour un nouveau client.");
 }
@@ -2971,12 +3041,7 @@ if(typeof projectColor !== "undefined" && projectColor){
   saveClients();
 renderClientSelect();
 
-if(
-  parsed.selectedClientId &&
-  clients.some(c=>c.id===parsed.selectedClientId)
-){
-  selectedClient.value=parsed.selectedClientId;
-}
+selectPliageProfile(parsed.selectedClientId||"");
 
 if(
   parsed.selectedThickness &&
@@ -4415,11 +4480,7 @@ document.getElementById("importJsonFile").addEventListener("change",async e=>{
 
       renderClientSelect();
 
-      if(data.selectedClientId && clients.some(c=>c.id===data.selectedClientId)){
-        selectedClient.value=data.selectedClientId;
-      }else{
-        selectedClient.value="";
-      }
+      selectPliageProfile(data.selectedClientId||"");
 
       if(["7/10","10/10","15/10"].includes(data.selectedThickness)){
         selectedThickness.value=data.selectedThickness;
@@ -4512,7 +4573,7 @@ document.getElementById("importJsonFile").addEventListener("change",async e=>{
 
       currentLoadedProjectId=importedProject.id;
       renderClientSelect();
-      selectedClient.value=clients.some(c=>c.id===importedProject.clientId) ? importedProject.clientId : "";
+      selectPliageProfile(importedProject.clientId||"");
       selectedThickness.value=importedProject.thickness;
       applyStoredMaterialFormat(importedProject);
       restoreLaborTime(importedProject.laborTime);
@@ -4805,7 +4866,7 @@ function loadProjects(){
   const safeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const normalizedName=value=>String(value||"").trim().toLocaleUpperCase("fr-FR");
   const projectClientName=project=>{
-    const client=clients.find(c=>String(c.id)===String(project.clientId||project.selectedClientId||project.client?.id||""));
+    const client=getPliageProfile(String(project.clientId||project.selectedClientId||project.client?.id||""));
     return client?.name||project.client?.name||project.clientName||"Client non renseigné";
   };
 
@@ -4870,7 +4931,7 @@ function loadProjects(){
     const projectReference=selected.name||selected.projectName||"Projet sans référence";
     projectNameInput.value=selected.name||selected.projectName||"";
     renderClientSelect();
-    selectedClient.value=selected.clientId||selected.selectedClientId||selected.client?.id||"";
+    selectPliageProfile(selected.clientId||selected.selectedClientId||selected.client?.id||"");
     selectedThickness.value=selected.thickness||selected.selectedThickness||"7/10";
     applyStoredMaterialFormat(selected);
     restoreLaborTime(selected.laborTime);
@@ -4979,6 +5040,10 @@ const openSettingsBtn=document.getElementById("openSettingsBtn");
 const closeSettingsBtn=document.getElementById("closeSettingsBtn");
   if(settingsClientSelect){
   settingsClientSelect.addEventListener("change",()=>{
+    if(pliageUsesErpClients()){
+      renderClientForm(pliageErpProfiles.find(client=>client.id===settingsClientSelect.value));
+      return;
+    }
     selectedClient.value=settingsClientSelect.value;
     renderClientForm();
     updatePriceDisplay();
@@ -5014,6 +5079,17 @@ erpPliageSearch.addEventListener("input",renderPliageErpMatches);
 
 function openSettings(){
   pendingErpClientId="";
+  if(pliageUsesErpClients()){
+    refreshPliageErpClients();
+    const profile=pliageErpProfiles.find(client=>client.id===getCurrentClient()?.erpClientId);
+    if(profile)renderClientForm(profile);
+    else newClientForm();
+    document.getElementById("erpPliageDirectory").hidden=true;
+    document.getElementById("deleteClientBtn").hidden=true;
+    document.getElementById("pliageErpMigration").hidden=false;
+    settingsModal.classList.add("open");
+    return;
+  }
   renderClientForm();
   pliageErpDirectory=parent!==window?(parent.getPliageDirectoryClients?.()||[]):[];
   document.getElementById("erpPliageDirectory").hidden=pliageErpDirectory.length===0;
@@ -5063,6 +5139,7 @@ document.getElementById("usePliageErpClient").onclick=()=>{
 };
 
 function closeSettings(){if(!settingsModal.inert)settingsModal.classList.remove("open");}
+document.getElementById("pliageErpMigration").addEventListener("click",importPliageErpTarifs);
 openSettingsBtn.addEventListener("click",openSettings);
 if(mobileSettingsBtn){mobileSettingsBtn.addEventListener("click",openSettings);}
 closeSettingsBtn.addEventListener("click",closeSettings);
@@ -9606,6 +9683,7 @@ if(quotePdfBtn){
   function captureLocalChange(storageKey,oldRaw,newRaw){
     if(applyingRemote || !SYNC_KEYS[storageKey])return;
     const type=SYNC_KEYS[storageKey];
+    if(type==="client"&&pliageUsesErpClients())return;
     const before=toMap(type,oldRaw);
     const after=toMap(type,newRaw);
     const stamp=now();
@@ -9829,7 +9907,7 @@ if(quotePdfBtn){
           if(!row || row.deleted || !row.payload || !Object.keys(row.payload).length){
             // A deleted remote row is NOT resurrected automatically: retain as conflict.
             if(row){conflicts.push({entity_type:type,entity_id:id,local:clone(payload),remote:clone(row.payload||{}),remote_updated_at:row.updated_at,reason:"suppression distante"});continue;}
-            toInsert.push({workspace_id:config.workspace,entity_type:type,entity_id:id,payload:clone(payload),updated_at:now(),deleted:false});
+            if(type!=="client"||!pliageUsesErpClients())toInsert.push({workspace_id:config.workspace,entity_type:type,entity_id:id,payload:clone(payload),updated_at:now(),deleted:false});
             continue;
           }
           if(sameData(payload,row.payload)){
@@ -9839,7 +9917,7 @@ if(quotePdfBtn){
           }
           const prior=baselines[key];
           if(prior && sameData(prior.payload,row.payload) && !sameData(prior.payload,payload)){
-            toUpdate.push({type,id,key,payload:clone(payload),remoteStamp:row.updated_at});
+            if(type!=="client"||!pliageUsesErpClients())toUpdate.push({type,id,key,payload:clone(payload),remoteStamp:row.updated_at});
           }else if(prior && sameData(prior.payload,payload) && !sameData(prior.payload,row.payload)){
             incoming.push(row); // Remote alone changed since common baseline.
           }else{
@@ -10101,7 +10179,20 @@ create policy "RML Pliage modification" on public.${TABLE}
     const button=$(id);if(button){button.disabled=false;button.title="Synchroniser sans écraser les conflits";button.textContent="Synchroniser Supabase";}
   }
   setTimeout(()=>syncNow({quiet:true}),1800);
-  window.RML_SUPABASE_SYNC={syncNow,status:()=>({configured:validConfig(loadConfig()),pending:loadPending().length,config:{...loadConfig(),key:loadConfig().key?"••••••••":""}})};
+  async function readLegacyClients(){
+    const config=loadConfig();
+    if(!validConfig(config))throw new Error("La configuration Supabase du pliage est manquante.");
+    const workspace=encodeURIComponent(config.workspace);
+    const path=`${TABLE}?workspace_id=eq.${workspace}&entity_type=eq.client&deleted=eq.false&select=entity_id,payload&order=entity_id.asc`;
+    const clients=[];
+    for(let offset=0;;offset+=500){
+      const page=await request(config,path,{headers:{Range:`${offset}-${offset+499}`}});
+      if(!Array.isArray(page))throw new Error("Réponse Supabase invalide.");
+      for(const row of page)if(row.payload?.name)clients.push({...row.payload,id:row.entity_id});
+      if(page.length<500)return clients;
+    }
+  }
+  window.RML_SUPABASE_SYNC={syncNow,readLegacyClients,status:()=>({configured:validConfig(loadConfig()),pending:loadPending().length,config:{...loadConfig(),key:loadConfig().key?"••••••••":""}})};
 })();
 </script>
 <!-- V60 validée : grand dessinateur simplifié -->
@@ -10116,7 +10207,7 @@ create policy "RML Pliage modification" on public.${TABLE}
  function modal(){
   const proj=project();if(!proj){alert('Enregistrez le projet avant de l’envoyer.');return}
   const rows=Array.isArray(proj.pieces)?proj.pieces:[];if(!rows.length){alert('Ce projet ne contient aucune pièce.');return}
-  const client=typeof clients!=='undefined'?clients.find(c=>String(c.id)===String(proj.clientId)):null;
+  const client=getPliageProfile(String(proj.clientId||""));
   const overlay=document.createElement('div');overlay.id='rmlAtelierOverlay';overlay.style='position:fixed;inset:0;background:#0009;z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px';
   overlay.innerHTML=`<div style="background:white;color:#182333;border-radius:14px;padding:20px;max-width:750px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 10px 50px #0004"><h2 style="margin-top:0">Envoyer à l’atelier — Équipe Atelier</h2><div><b>${esc(proj.name)}</b> · ${esc(client?.name||'Client non renseigné')}</div><p><label><input type="radio" name="rmlMode" value="all" checked> Projet complet</label> &nbsp; <label><input type="radio" name="rmlMode" value="selected"> Pièces sélectionnées</label></p><div id="rmlPieceChoices" style="max-height:40vh;overflow:auto;border:1px solid #ddd;border-radius:8px">${rows.map((x,i)=>`<label style="display:flex;align-items:center;gap:12px;padding:9px;border-bottom:1px solid #eee"><input type="checkbox" data-piece="${i}" checked><span style="flex:1">Pièce ${i+1} — ${esc(x.name||x.nom||x.label||x.designation||'')}</span><span>Qté</span><input type="number" min="1" step="1" data-qty="${i}" value="${Math.max(1,Math.round(Number(x.quantity??x.qty??x.quantite??1)||1))}" style="width:75px;padding:5px"></label>`).join('')}</div><p><label>Priorité <select id="rmlAtelierPriority"><option value="normale">Normale</option><option value="urgente">Urgente</option></select></label> &nbsp; <label>Date souhaitée <input type="date" id="rmlAtelierDue"></label></p><p><label><input type="checkbox" id="rmlAtelierNewOrder"> Créer une nouvelle commande indépendante (même client et référence autorisés)</label></p><div id="rmlAtelierMsg" style="color:#b42318;min-height:22px"></div><div style="display:flex;justify-content:flex-end;gap:10px"><button type="button" id="rmlAtelierCancel">Annuler</button><button type="button" id="rmlAtelierConfirm" style="background:#176b48;color:white;border:0;border-radius:8px;padding:10px 16px">Confirmer l’envoi</button></div></div>`;
   document.body.appendChild(overlay);const q=s=>overlay.querySelector(s);q('#rmlAtelierCancel').onclick=()=>overlay.remove();
