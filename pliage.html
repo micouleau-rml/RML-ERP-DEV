@@ -2405,8 +2405,8 @@ function refreshPliageErpClients(){
   renderClientSelect();
 }
 
-async function saveErpPliageClient(existing, name){
-  const selectedId=selectedClient.value;
+async function saveErpPliageClient(clientId){
+  if(!clientId){setStatus("Sélectionnez une fiche ERP ou créez-la avec « Nouveau client ».",false);return;}
   const tarif={
     prices:{"7/10":Number(price710.value||0),"10/10":Number(price1010.value||0),"15/10":Number(price1510.value||0)},
     costs:{fold:Number(costFold.value||0),cut:Number(costCut.value||0),hourly:Number(hourlyRate.value||0),defaultWaste:Number(defaultWaste.value||0)},
@@ -2414,14 +2414,11 @@ async function saveErpPliageClient(existing, name){
   };
   settingsModal.inert=true;
   try{
-    const client=await parent.savePliageErpProfile(existing?.id||"",name,tarif);
+    const client=await parent.savePliageErpProfile(clientId,tarif);
     refreshPliageErpClients();
-    selectPliageProfile(selectedId||client.id);
-    renderClientForm();
-    updatePriceDisplay();
     const profile=getPliageProfile(client.id);
     if(profile)renderClientForm(profile);
-    setStatus(client.created?"Client créé dans l’ERP et tarifs enregistrés.":"Client enregistré. Tarifs mis à jour dans l’ERP.");
+    setStatus("Client enregistré. Tarifs mis à jour dans l’ERP.");
   }catch(error){
     setStatus("Impossible d’enregistrer le client ERP : "+error.message,false);
   }finally{settingsModal.inert=false;}
@@ -2834,9 +2831,9 @@ if(hasValidPiece && totalAmount<PLIAGE_MINIMUM_HT){
 function addPiece(data=null){pieces.push(data||{id:crypto.randomUUID(),developed:"",length:"",qty:1,folds:0,cuts:0,time:0,waste:""});savePieces();renderPieces();}
 function duplicateLastPiece(){const last=pieces[pieces.length-1]; addPiece(last?{...last,id:crypto.randomUUID()}:null);}
 async function saveOrUpdateClient(){
+  if(pliageUsesErpClients())return saveErpPliageClient(settingsClientSelect.value);
   const name=clientName.value.trim();
   if(!name){setStatus("Le nom du client est obligatoire.",false);return;}
-  if(pliageUsesErpClients())return saveErpPliageClient(pliageErpProfiles.find(client=>client.id===settingsClientSelect.value),name);
   const existing=clients.find(c=>c.id===settingsClientSelect.value);
   const activeClientId=selectedClient.value;
   const erpClientId=pendingErpClientId||existing?.erpClientId||"";
@@ -2852,31 +2849,10 @@ async function saveOrUpdateClient(){
     costs:{fold:Number(costFold.value||0),cut:Number(costCut.value||0),hourly:Number(hourlyRate.value||0),defaultWaste:Number(defaultWaste.value||0)},
     note:clientNote.value.trim()
   });
-  let message="Client enregistré.";
   if(!existing&&!erpClientId&&parent!==window){
-    settingsModal.inert=true;
-    try{
-      if(typeof parent.getOrCreatePliageErpClient!=="function"){
-        throw new Error("Rechargez l’ERP avant de créer le client.");
-      }
-      const erpClient=await parent.getOrCreatePliageErpClient(name);
-      if(clients.some(client=>client.erpClientId===erpClient.id)){
-        setStatus("Cette fiche ERP est déjà liée à un profil tarifaire. Sélectionnez ce profil dans « Client à modifier ».",false);
-        return;
-      }
-      payload.erpClientId=erpClient.id;
-      payload.name=erpClient.name;
-      message=erpClient.created
-        ?"Client créé dans l’ERP et tarifs enregistrés."
-        :"Profil rattaché à la fiche ERP existante et tarifs enregistrés.";
-    }catch(error){
-      setStatus("Impossible de créer le client dans l’ERP : "+error.message,false);
-      return;
-    }finally{
-      settingsModal.inert=false;
-    }
+    setStatus("Créez d’abord la fiche dans le module Clients de l’ERP.",false);
+    return;
   }
-
   const previousClients=clients;
   clients=existing?clients.map(client=>client.id===existing.id?{...client,...payload}:client):[...clients,payload];
   try{
@@ -2898,7 +2874,7 @@ async function saveOrUpdateClient(){
     renderPliageErpMatches();
     selectSuggestedErpClient();
   }
-  setStatus(message);
+  setStatus("Client enregistré.");
 }
 function deleteCurrentClient(){
   if(clients.length===1){setStatus("Impossible de supprimer le dernier client.",false);return;}
@@ -4368,7 +4344,11 @@ document.getElementById("duplicateLastBtn").addEventListener("click",duplicateLa
 document.getElementById("clearPiecesBtn").addEventListener("click",()=>{pieces=[{id:crypto.randomUUID(),developed:"",length:"",qty:1,folds:0,cuts:0,time:0,waste:""}];savePieces();renderPieces();setStatus("Pièces réinitialisées.");});
 document.getElementById("saveClientBtn").addEventListener("click",saveOrUpdateClient);
 document.getElementById("deleteClientBtn").addEventListener("click",deleteCurrentClient);
-document.getElementById("newClientBtn").addEventListener("click",newClientForm);
+document.getElementById("newClientBtn").addEventListener("click",async()=>{
+  if(!pliageUsesErpClients()){newClientForm();return;}
+  try{await parent.openPliageErpClientForm();}
+  catch(error){setStatus("Impossible d’ouvrir la fiche client : "+error.message,false);}
+});
 
 function confirmProjectClientChange(event){
  const originalId=currentLoadedProjectId;
@@ -5119,6 +5099,14 @@ document.getElementById("usePliageErpClient").onclick=()=>{
   document.getElementById("rmlPliageLinkStatus").textContent="Renseigne les tarifs puis clique sur « Enregistrer / mettre à jour ».";
 };
 
+function openSettingsForPliageErpClient(clientId){
+  openSettings();
+  const client=pliageErpProfiles.find(profile=>profile.id===clientId);
+  if(!client){setStatus("La fiche ERP créée n’est pas disponible pour les tarifs.",false);return;}
+  renderClientForm(client);
+  price710.focus();
+  price710.select();
+}
 function closeSettings(){if(!settingsModal.inert)settingsModal.classList.remove("open");}
 openSettingsBtn.addEventListener("click",openSettings);
 if(mobileSettingsBtn){mobileSettingsBtn.addEventListener("click",openSettings);}
