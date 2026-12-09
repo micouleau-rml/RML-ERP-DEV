@@ -1824,6 +1824,7 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
 <style>
 #settingsModal > .modal-card{background:#eaf3fb}
 #settingsModal #newClientBtn{background:#176849;color:#fff}
+#settingsModal #closeSettingsBtn{background:#123b5a;color:#fff}
 .rml-piece-setup{
   background:#eaf3fb;
   border:1px solid #b8d1e8;
@@ -2113,8 +2114,6 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
       <button class="btn-primary" id="saveClientBtn">Enregistrer / mettre à jour</button>
       <button class="btn-danger" id="deleteClientBtn">Supprimer le client</button>
       <button class="btn-light" id="newClientBtn">Nouveau client</button>
-      <button class="btn-light" type="button" id="pliageErpMigration" hidden>Rattacher les anciens tarifs à l’ERP</button>
-      <div id="pliageErpMigrationReport" role="status" style="grid-column:1/-1;white-space:pre-wrap"></div>
     </div>
     <div class="note">Les coûts de fabrication sont modulables par client : tarif pli, tarif coupe, taux horaire et chute par défaut.</div>
     <div class="sync-lock-box" id="supabaseLockBox">
@@ -2425,23 +2424,6 @@ async function saveErpPliageClient(existing, name){
     setStatus(client.created?"Client créé dans l’ERP et tarifs enregistrés.":"Client enregistré. Tarifs mis à jour dans l’ERP.");
   }catch(error){
     setStatus("Impossible d’enregistrer le client ERP : "+error.message,false);
-  }finally{settingsModal.inert=false;}
-}
-
-async function importPliageErpTarifs(){
-  settingsModal.inert=true;
-  const report=document.getElementById("pliageErpMigrationReport");
-  report.textContent="Lecture des tarifs historiques…";
-  try{
-    const remote=await window.RML_SUPABASE_SYNC.readLegacyClients();
-    const local=JSON.parse(localStorage.getItem(STORAGE_KEY_CLIENTS)||"[]");
-    const result=await parent.migratePliageErpTarifs([...local,...remote].map(normalizeClient));
-    refreshPliageErpClients();
-    const summary=[result.merged+" profil(s) rattaché(s)."];
-    if(result.unmatched)summary.push(result.unmatched+" profil(s) sans fiche ERP correspondante.");
-    report.textContent=[...summary,...result.issues].join("\n");
-  }catch(error){
-    report.textContent="Import impossible : "+error.message;
   }finally{settingsModal.inert=false;}
 }
 
@@ -5086,7 +5068,6 @@ function openSettings(){
     else newClientForm();
     document.getElementById("erpPliageDirectory").hidden=true;
     document.getElementById("deleteClientBtn").hidden=true;
-    document.getElementById("pliageErpMigration").hidden=false;
     settingsModal.classList.add("open");
     return;
   }
@@ -5139,7 +5120,6 @@ document.getElementById("usePliageErpClient").onclick=()=>{
 };
 
 function closeSettings(){if(!settingsModal.inert)settingsModal.classList.remove("open");}
-document.getElementById("pliageErpMigration").addEventListener("click",importPliageErpTarifs);
 openSettingsBtn.addEventListener("click",openSettings);
 if(mobileSettingsBtn){mobileSettingsBtn.addEventListener("click",openSettings);}
 closeSettingsBtn.addEventListener("click",closeSettings);
@@ -10179,20 +10159,7 @@ create policy "RML Pliage modification" on public.${TABLE}
     const button=$(id);if(button){button.disabled=false;button.title="Synchroniser sans écraser les conflits";button.textContent="Synchroniser Supabase";}
   }
   setTimeout(()=>syncNow({quiet:true}),1800);
-  async function readLegacyClients(){
-    const config=loadConfig();
-    if(!validConfig(config))throw new Error("La configuration Supabase du pliage est manquante.");
-    const workspace=encodeURIComponent(config.workspace);
-    const path=`${TABLE}?workspace_id=eq.${workspace}&entity_type=eq.client&deleted=eq.false&select=entity_id,payload&order=entity_id.asc`;
-    const clients=[];
-    for(let offset=0;;offset+=500){
-      const page=await request(config,path,{headers:{Range:`${offset}-${offset+499}`}});
-      if(!Array.isArray(page))throw new Error("Réponse Supabase invalide.");
-      for(const row of page)if(row.payload?.name)clients.push({...row.payload,id:row.entity_id});
-      if(page.length<500)return clients;
-    }
-  }
-  window.RML_SUPABASE_SYNC={syncNow,readLegacyClients,status:()=>({configured:validConfig(loadConfig()),pending:loadPending().length,config:{...loadConfig(),key:loadConfig().key?"••••••••":""}})};
+  window.RML_SUPABASE_SYNC={syncNow,status:()=>({configured:validConfig(loadConfig()),pending:loadPending().length,config:{...loadConfig(),key:loadConfig().key?"••••••••":""}})};
 })();
 </script>
 <!-- V60 validée : grand dessinateur simplifié -->
