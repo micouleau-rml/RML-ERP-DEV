@@ -4278,6 +4278,33 @@ document.getElementById("saveClientBtn").addEventListener("click",saveOrUpdateCl
 document.getElementById("deleteClientBtn").addEventListener("click",deleteCurrentClient);
 document.getElementById("newClientBtn").addEventListener("click",newClientForm);
 
+function confirmProjectClientChange(event){
+ const originalId=currentLoadedProjectId;
+ const newClientId=selectedClient.value;
+ if(!originalId||!newClientId)return;
+
+ const projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||'[]');
+ const original=projects.find(project=>project.id===originalId);
+ if(!original)return;
+ const originalClientId=String(original.clientId||original.selectedClientId||original.client?.id||'');
+ if(newClientId===originalClientId)return;
+
+ const newClientName=selectedClient.selectedOptions[0].textContent.trim();
+ selectedClient.value=originalClientId;
+ event.stopImmediatePropagation();
+ if(!window.confirm(`Enregistrer le projet en cours et ouvrir un projet vierge pour « ${newClientName} » ?`))return;
+
+ try{
+  persistCurrentProjectRecord({createIfMissing:true});
+ }catch(error){
+  window.alert('Impossible d’enregistrer le projet en cours : '+error.message);
+  return;
+ }
+
+ newProject(newClientId);
+}
+
+selectedClient.addEventListener("change",confirmProjectClientChange,true);
 selectedClient.addEventListener("change",()=>{renderClientForm(); updatePriceDisplay();});
 selectedThickness.addEventListener("change",updatePriceDisplay);
 
@@ -4675,10 +4702,12 @@ function saveCurrentProject(){
   if(saved)alert("Projet enregistré : " + saved.name);
 }
 
-function newProject(){
+function newProject(clientId=""){
   restoreLaborTime();
 
+  clearTimeout(projectAutosaveTimer);
   currentLoadedProjectId="";
+  window.RML_ACTIVE_BEND_PIECE_INDEX=0;
 
   // Nom et couleur du projet
   projectNameInput.value="";
@@ -4691,8 +4720,7 @@ function newProject(){
     projectPaymentReference.value="";
   }
 
-  // Aucun client sélectionné
-  selectedClient.value="";
+  selectedClient.value=clientId;
 
   // Remise aux valeurs initiales
   selectedThickness.selectedIndex=0;
@@ -4722,8 +4750,9 @@ function newProject(){
   renderPieces();
   updatePriceDisplay();
   savePieces();
+  saveCurrentProjectState();
 
-  alert("Nouveau devis prêt.");
+  if(!clientId)alert("Nouveau devis prêt.");
 }
 function loadProjects(){
   let projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]");
@@ -4898,7 +4927,7 @@ if(loadProjectBtn){
   loadProjectBtn.addEventListener("click",loadProjects);
 }
 if(newProjectBtn){
-  newProjectBtn.addEventListener("click",newProject);
+  newProjectBtn.addEventListener("click",()=>newProject());
 }  
 const settingsModal=document.getElementById("settingsModal");
 const openSettingsBtn=document.getElementById("openSettingsBtn");
