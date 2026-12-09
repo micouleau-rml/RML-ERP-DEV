@@ -2361,6 +2361,8 @@ function pliageUsesErpClients(){
   return parent!==window&&typeof parent.savePliageErpProfile==="function";
 }
 let pliageErpProfiles=[];
+let pliageErpDirectoryReady=false;
+let renderedPliageErpProfiles=null;
 let pliageErpHistorical=new Map();
 
 function getPliageProfile(id){
@@ -2370,18 +2372,27 @@ function getPliageProfile(id){
 
 function selectPliageProfile(id){
   const profile=getPliageProfile(id);
-  if(profile&&!Array.from(selectedClient.options).some(option=>option.value===id)){
+  selectedClient.value=profile?id:"";
+  if(profile&&selectedClient.value!==id){
     const option=new Option(profile.name,id);
     option.hidden=true;
     option.disabled=true;
     selectedClient.add(option);
+    selectedClient.value=id;
   }
-  selectedClient.value=profile?id:"";
 }
 
 function refreshPliageErpClients(){
   if(!pliageUsesErpClients())return;
-  pliageErpDirectory=parent.getPliageDirectoryClients();
+  const directory=parent.getPliageDirectoryClients();
+  if(pliageErpDirectoryReady&&directory.length===pliageErpDirectory.length&&directory.every((client,index)=>{
+    const previous=pliageErpDirectory[index];
+    return client.id===previous.id&&client.name===previous.name&&client.code===previous.code
+      &&client.actif===previous.actif&&client.tarifs===previous.tarifs;
+  }))return;
+
+  pliageErpDirectory=directory;
+  pliageErpDirectoryReady=true;
   pliageErpProfiles=[];
   pliageErpHistorical=new Map();
   for(const client of pliageErpDirectory){
@@ -2687,40 +2698,26 @@ function getCurrentPricePerM2(){const c=getCurrentClient();return Number(c?.pric
 
 function renderClientSelect(){
   const previous=selectedClient.value;
+  const erp=pliageUsesErpClients();
+  const profiles=erp?pliageErpProfiles:clients;
+  if(!erp||renderedPliageErpProfiles!==profiles){
+    const choices=document.createDocumentFragment();
+    const settingsChoices=document.createDocumentFragment();
+    const placeholder=new Option("Choisir un client","");
+    placeholder.disabled=true;
+    choices.append(placeholder);
 
-  selectedClient.innerHTML=`
-    <option value="" disabled>Choisir un client</option>
-  `;
-
-  if(settingsClientSelect){
-    settingsClientSelect.innerHTML="";
+    const collator=new Intl.Collator("fr",{sensitivity:"base"});
+    for(const client of profiles.slice().sort((a,b)=>collator.compare(a.name||"",b.name||""))){
+      choices.append(new Option(client.name,client.id));
+      settingsChoices.append(new Option(client.name,client.id));
+    }
+    selectedClient.replaceChildren(choices);
+    settingsClientSelect.replaceChildren(settingsChoices);
+    renderedPliageErpProfiles=erp?profiles:null;
   }
 
-  (pliageUsesErpClients()?pliageErpProfiles:clients)
-    .slice()
-    .sort((a,b)=>
-      String(a.name||"").localeCompare(
-        String(b.name||""),
-        "fr",
-        {sensitivity:"base"}
-      )
-    )
-    .forEach(c=>{
-      const option=document.createElement("option");
-      option.value=c.id;
-      option.textContent=c.name;
-      selectedClient.appendChild(option);
-
-      if(settingsClientSelect){
-        const settingsOption=document.createElement("option");
-        settingsOption.value=c.id;
-        settingsOption.textContent=c.name;
-        settingsClientSelect.appendChild(settingsOption);
-      }
-    });
-
   selectPliageProfile(previous);
-
   renderClientForm();
   updatePriceDisplay();
 }
