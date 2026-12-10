@@ -4083,7 +4083,31 @@ const PREPARATION_APP_URL='https://micouleau-rml.github.io/RML-PR-PA-CHANTIER/';
 
 const SUPABASE_URL='https://jbtsncvuobptxyzcoqpf.supabase.co';
 const SUPABASE_KEY='sb_publishable_Cef7tlefoqP-rNh-akbcUw_OnYxbAQr';
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+function rmlIsStorageQuotaError(error){
+ return error?.name==='QuotaExceededError'||error?.name==='NS_ERROR_DOM_QUOTA_REACHED';
+}
+// En cas de quota, seule la session Supabase passe dans le stockage de l’onglet.
+const rmlErpAuthStorage={
+ getItem(key){
+  return sessionStorage.getItem(key)??localStorage.getItem(key);
+ },
+ setItem(key,value){
+  try{
+   localStorage.setItem(key,value);
+   sessionStorage.removeItem(key);
+  }catch(error){
+   if(!rmlIsStorageQuotaError(error))throw error;
+   sessionStorage.setItem(key,value);
+   // Évite de restaurer un ancien jeton après la fermeture de l’onglet.
+   localStorage.removeItem(key);
+  }
+ },
+ removeItem(key){
+  sessionStorage.removeItem(key);
+  localStorage.removeItem(key);
+ }
+};
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:rmlErpAuthStorage}});
 // V42.60 — connexion dédiée à la base HEURES, distincte de la base ERP.
 const HEURES_SUPABASE_URL='https://dbsibzcqhtecknpkkuxa.supabase.co';
 const HEURES_SUPABASE_KEY='sb_publishable_WE_zFh9O23cF7zEDie4L3w_JUsSb9ao';
@@ -5095,7 +5119,9 @@ loginForm.onsubmit=async e=>{
    await onSignedIn()
  }catch(err){
    console.error('Erreur connexion RML ERP V31.6',err);
-   loginError.textContent='Erreur de connexion : '+(err?.message||String(err));
+   loginError.textContent=rmlIsStorageQuotaError(err)
+     ? 'Le stockage local du navigateur est plein. Essayez de vous connecter dans une fenêtre privée pour vérifier.'
+     : 'Erreur de connexion : '+(err?.message||String(err));
    loginError.style.display='block'
  }finally{
    if(submitBtn){submitBtn.disabled=false;submitBtn.textContent='Se connecter'}
@@ -11361,6 +11387,11 @@ body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{displa
  .rml-purchase-order{display:flex;flex-direction:column;min-height:268mm}
  .rml-purchase-order > *{flex-shrink:0}
  .rml-purchase-order .rml-products-frame{flex-grow:1}
+ .rml-order-sheet{display:flow-root;width:182mm;max-width:none;--rml-sheet-height:268mm}
+ .rml-order-sheet .rml-products-frame{display:flow-root;min-height:0;margin-top:12px}
+ .rml-order-sheet .rml-products-bottom{margin-top:12px;padding:7px}
+ .rml-order-sheet .rml-doc-footer{margin-top:8px;padding-top:8px}
+ @media screen{.rml-order-sheet + .rml-order-sheet{margin-top:24px;border-top:1px solid #dfe8ee}}
  @media print{
  html,body{margin:0;padding:0;height:auto;overflow:visible}
  .rml-print-page{display:block;min-height:0;height:auto;overflow:visible}
@@ -11376,6 +11407,9 @@ body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{displa
  
  
  .rml-doc-footer{position:static;margin-top:8px;padding-top:8px;break-before:auto;page-break-before:auto;break-inside:avoid;page-break-inside:avoid}
+ .rml-print-page.rml-order-sheet{display:flow-root}
+ .rml-order-sheet + .rml-order-sheet{break-before:page}
+ .rml-order-sheet .rml-products-frame{display:flow-root}
 }</style>
  </head><body><main class="rml-print-page${d.kind==='BC'?' rml-purchase-order':''}${shortOrder?' rml-short-order':''}">
  ${rmlDocumentHeader('GOUTTIÈRES ALUMINIUM SUR MESURE')}
@@ -11392,6 +11426,72 @@ body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{displa
  </div></section>
  <footer class="rml-doc-footer"><span class="rml-footer-intro">SPÉCIALISTE DE L’ALUMINIUM LAQUÉ POUR L’ENVELOPPE DU BÂTIMENT</span>GOUTTIÈRE, SOUS-FACE, HABILLAGE BANDEAU, COUVERTINE PROFILÉE<br>ATELIER DE PLIAGE À FAÇON</footer>
  </main></body></html>`;
+}
+function rmlPaginatePurchaseOrder(doc){
+ const source=doc?.querySelector('.rml-purchase-order');
+ if(!source)return;
+ const frame=source.querySelector('.rml-products-frame');
+ const table=frame.querySelector('table');
+ const rows=[...table.tBodies[0].rows];
+ const footer=source.querySelector('.rml-doc-footer');
+ const bottom=frame.querySelector('.rml-products-bottom');
+ const sheets=[];
+ function createSheet(first=false){
+  const sheet=doc.createElement('main');
+  sheet.className='rml-print-page rml-order-sheet';
+  if(first){
+   for(const node of source.children){
+    if(node===frame)break;
+    sheet.append(node.cloneNode(true));
+   }
+  }
+  const border=frame.cloneNode(false);
+  const grid=table.cloneNode(false);
+  grid.append(table.tHead.cloneNode(true),doc.createElement('tbody'));
+  border.append(grid);
+  sheet.append(border);
+  source.before(sheet);
+  sheets.push(sheet);
+  return {sheet,border,body:grid.tBodies[0]};
+ }
+
+ let page=createSheet(true);
+ const ruler=doc.createElement('div');
+ ruler.style.cssText='position:absolute;visibility:hidden;height:var(--rml-sheet-height)';
+ page.sheet.append(ruler);
+ const limit=ruler.getBoundingClientRect().height;
+ ruler.remove();
+ const remaining=()=>limit-page.sheet.getBoundingClientRect().height;
+ const useBrowserPagination=()=>sheets.forEach(sheet=>sheet.remove());
+ if(!limit)return useBrowserPagination();
+
+ for(const row of rows){
+  const copy=row.cloneNode(true);
+  page.body.append(copy);
+  if(remaining()>=0)continue;
+  if(page.body.rows.length===1)return useBrowserPagination();
+  page=createSheet();
+  page.body.append(copy);
+  if(remaining()<0)return useBrowserPagination();
+ }
+
+ const notes=bottom.cloneNode(true);
+ const lastFooter=footer.cloneNode(true);
+ page.border.append(notes);
+ page.sheet.append(lastFooter);
+ if(remaining()<0){
+  const lastRow=page.body.lastElementChild;
+  if(!lastRow||page.body.rows.length===1)return useBrowserPagination();
+  page=createSheet();
+  page.body.append(lastRow);
+  page.border.append(notes);
+  page.sheet.append(lastFooter);
+  if(remaining()<0)return useBrowserPagination();
+ }
+ const space=doc.createElement('div');
+ space.style.height=Math.floor(remaining())+'px';
+ notes.before(space);
+ source.remove();
 }
 function rmlV42Print(noSignature=false){
  if(!rmlTradeAllowedKind(v42$('v42Type').value))return;
@@ -11427,7 +11527,10 @@ function rmlTradeShowPreview(d,number,{noSignature=false,saved=false}={}){
  emailButton.hidden=!bl||!saved;
  emailButton.disabled=true;
  emailButton.onclick=()=>rmlDeliveryEmail(overlay,emailButton,number,d.date,recipient);
- frame.onload=()=>{emailButton.disabled=!frame.contentDocument?.querySelector('.rml-products-table');};
+ frame.onload=()=>{
+  rmlPaginatePurchaseOrder(frame.contentDocument);
+  emailButton.disabled=!frame.contentDocument?.querySelector('.rml-products-table');
+ };
  frame.title=quote?'Aperçu du devis':'Aperçu du bon';
  frame.srcdoc=html;
  overlay.style.display='flex';
