@@ -7838,7 +7838,7 @@ if(quotePdfBtn){
         persistCurrentProjectRecord({createIfMissing:false});
       }
       setStatus(`Modifications de la pièce ${index+1} enregistrées.`);
-      window.dispatchEvent(new CustomEvent("rml:choose-exterior",{detail:{pieceIndex:index}}));
+      window.dispatchEvent(new CustomEvent("rml:choose-color",{detail:{pieceIndex:index}}));
       return;
     }
 
@@ -7859,7 +7859,7 @@ if(quotePdfBtn){
       persistCurrentProjectRecord({createIfMissing:false});
     }
     setStatus(`Pièce ${index+1} enregistrée — nouvelle pièce ${newIndex+1} prête.`);
-    window.dispatchEvent(new CustomEvent("rml:choose-exterior",{detail:{pieceIndex:index}}));
+    window.dispatchEvent(new CustomEvent("rml:choose-color",{detail:{pieceIndex:index}}));
   }
   document.getElementById("bendInsertBtn")?.addEventListener("click",()=>runBendSave(insertBendIntoQuote));
   document.getElementById("bendLargeInsertProxyBtn")?.addEventListener("click",()=>runBendSave(insertBendIntoQuote));
@@ -7913,8 +7913,8 @@ if(quotePdfBtn){
     renderTargets();
     targetSelect.value=String(index);
 
-    setStatus(`Pièce ${index+1} mémorisée${savedProject ? ` dans le projet « ${savedProject.name} »` : ""}. Choisissez maintenant son côté extérieur.`);
-    window.dispatchEvent(new CustomEvent("rml:choose-exterior",{detail:{pieceIndex:index}}));
+    setStatus(`Pièce ${index+1} mémorisée${savedProject ? ` dans le projet « ${savedProject.name} »` : ""}. Choisissez maintenant son côté couleur.`);
+    window.dispatchEvent(new CustomEvent("rml:choose-color",{detail:{pieceIndex:index}}));
   }
   document.getElementById("bendSaveProfileBtn")?.addEventListener("click",()=>runBendSave(saveBendProfile));
   document.getElementById("bendLargeSaveProxyBtn")?.addEventListener("click",()=>runBendSave(saveBendProfile));
@@ -8351,7 +8351,7 @@ if(quotePdfBtn){
 #rmlFabIntro{margin:0 0 14px;color:#53677a}
 #rmlFabList{display:grid;gap:10px}
 .rml-fab-row{
-  display:grid;grid-template-columns:auto minmax(180px,1fr) 90px 140px 150px 110px auto;
+  display:grid;grid-template-columns:auto minmax(180px,1fr) 90px 175px 110px auto;
   gap:10px;align-items:center;padding:12px;border:1px solid #dbe4ec;border-radius:12px;background:#fff
 }
 .rml-fab-row.no-plan{opacity:.55;background:#f5f7f9}
@@ -8445,7 +8445,7 @@ if(quotePdfBtn){
       <h3 id="rmlArrowTitle">Placer la flèche du côté couleur</h3>
       <button type="button" id="rmlArrowCancelTop">Fermer</button>
     </div>
-    <p id="rmlArrowHelp">Touchez directement le côté couleur sur le dessin. La flèche se place automatiquement à l’extérieur et suffisamment loin des dimensions.</p>
+    <p id="rmlArrowHelp">Touchez la face couleur sur le dessin. Ce choix définit aussi le côté des cotes sur le plan CybTouch.</p>
     <div id="rmlArrowCanvasWrap">
       <svg id="rmlArrowCanvas" viewBox="0 0 900 360" role="img" aria-label="Sélection du côté couleur"></svg>
     </div>
@@ -8464,9 +8464,7 @@ if(quotePdfBtn){
   const arrowEditor=document.getElementById("rmlArrowEditor");
   const arrowCanvas=document.getElementById("rmlArrowCanvas");
   let arrowPiece=null;
-  let arrowPieceIndex=-1;
   let arrowDraft=null;
-  let arrowMode="color";
   if(!modal||!list)return;
 
   function esc(value){
@@ -8515,11 +8513,8 @@ if(quotePdfBtn){
           <div class="rml-fab-meta">${hasPlan?`${developed||"—"} mm développé · ${lengthMm||"—"} mm de longueur · ${piece?.bendProfile?.profile?.angles?.length||0} pli(s)${piece?.bendProfile?.profile?.hemmed?.some(Boolean)?" · PLI ÉCRASÉ":""}`:"Aucun dessin mémorisé pour cette ligne"}</div>
         </div>
         <input type="number" min="1" step="1" data-role="qty" value="${Math.max(1,Number(piece.qty)||1)}" aria-label="Quantité">
-        <button type="button" data-role="color-place" class="rml-arrow-place ${piece.colorArrowPoint?"active":""}" ${hasPlan?"":"disabled"}>
-          ${piece.colorArrowPoint?"Modifier flèche":"Placer flèche"}
-        </button>
-        <button type="button" data-role="exterior-place" class="rml-arrow-place ${piece.exteriorSidePoint?"active":""}" ${hasPlan?"":"disabled"}>
-          ${piece.exteriorSidePoint?"Modifier extérieur":"Définir l’extérieur"}
+        <button type="button" data-role="color-place" class="rml-arrow-place ${getColorSide(piece)?"active":""}" ${hasPlan?"":"disabled"}>
+          ${getColorSide(piece)?"Modifier côté couleur":"Choisir côté couleur"}
         </button>
         <div class="rml-fab-meta">${hasPlan?"Plan 2D prêt":"Non imprimable"}</div>
         <div class="rml-fab-tools">
@@ -8529,8 +8524,7 @@ if(quotePdfBtn){
       row.querySelector('[data-role="select"]')?.addEventListener("change",e=>{piece.planSelected=e.target.checked;persist()});
       row.querySelector('[data-role="name"]')?.addEventListener("input",e=>{piece.planName=e.target.value;persist()});
       row.querySelector('[data-role="qty"]')?.addEventListener("input",e=>{piece.qty=Math.max(1,Number(e.target.value)||1);persist()});
-      row.querySelector('[data-role="color-place"]')?.addEventListener("click",()=>openArrowEditor(piece,index,"color"));
-      row.querySelector('[data-role="exterior-place"]')?.addEventListener("click",()=>openArrowEditor(piece,index,"exterior"));
+      row.querySelector('[data-role="color-place"]')?.addEventListener("click",()=>openArrowEditor(piece));
       row.querySelector('[data-role="up"]')?.addEventListener("click",()=>{
         if(index<=0)return;
         [arr[index-1],arr[index]]=[arr[index],arr[index-1]];
@@ -8680,30 +8674,19 @@ if(quotePdfBtn){
       </style>
       <rect x="${geom.minX-48}" y="${geom.minY-48}" width="${geom.maxX-geom.minX+96}" height="${geom.maxY-geom.minY+96}" rx="12" class="editor-zone"/>
       <path d="${profilePath}" class="editor-profile"/>
-      ${arrowMarkupFromPlacement(arrowDraft,geom,true,arrowMode==="exterior"?"EXTÉRIEUR":"COULEUR")}
+      ${arrowMarkupFromPlacement(arrowDraft,geom,true)}
     `;
     arrowCanvas._rmlGeom=geom;
   }
 
-  function openArrowEditor(piece,index,mode="color"){
+  function getColorSide(piece){
+    return piece.colorArrowPoint ?? piece.exteriorSidePoint ?? null;
+  }
+
+  function openArrowEditor(piece){
     arrowPiece=piece;
-    arrowPieceIndex=index;
-    arrowMode=mode;
-    arrowDraft=mode==="exterior"
-      ? (piece.exteriorSidePoint?deepCopy(piece.exteriorSidePoint):null)
-      : (piece.colorArrowPoint?deepCopy(piece.colorArrowPoint):null);
-    const title=document.getElementById("rmlArrowTitle");
-    const help=document.getElementById("rmlArrowHelp");
-    const clear=document.getElementById("rmlArrowClear");
-    if(mode==="exterior"){
-      if(title)title.textContent="Indiquer le côté extérieur de la pièce";
-      if(help)help.textContent="Touchez le côté extérieur du profil. Ce choix détermine obligatoirement le côté de toutes les cotes du plan CybTouch.";
-      if(clear)clear.textContent="Effacer le choix";
-    }else{
-      if(title)title.textContent="Placer la flèche du côté couleur";
-      if(help)help.textContent="Touchez directement le côté couleur sur le dessin.";
-      if(clear)clear.textContent="Supprimer la flèche";
-    }
+    const placement=getColorSide(piece);
+    arrowDraft=placement?deepCopy(placement):null;
     renderArrowEditor();
     arrowEditor.classList.add("open");
     arrowEditor.setAttribute("aria-hidden","false");
@@ -8712,7 +8695,7 @@ if(quotePdfBtn){
   function closeArrowEditor(){
     arrowEditor.classList.remove("open");
     arrowEditor.setAttribute("aria-hidden","true");
-    arrowPiece=null;arrowPieceIndex=-1;arrowDraft=null;
+    arrowPiece=null;arrowDraft=null;
   }
 
   function arrowCanvasPoint(evt){
@@ -8740,12 +8723,9 @@ if(quotePdfBtn){
   document.getElementById("rmlArrowClear")?.addEventListener("click",()=>{arrowDraft=null;renderArrowEditor()});
   document.getElementById("rmlArrowDone")?.addEventListener("click",()=>{
     if(arrowPiece){
-      if(arrowMode==="exterior"){
-        arrowPiece.exteriorSidePoint=arrowDraft?deepCopy(arrowDraft):null;
-      }else{
-        arrowPiece.colorArrowPoint=arrowDraft?deepCopy(arrowDraft):null;
-        delete arrowPiece.colorArrow;
-      }
+      arrowPiece.colorArrowPoint=arrowDraft?deepCopy(arrowDraft):null;
+      delete arrowPiece.exteriorSidePoint;
+      delete arrowPiece.colorArrow;
       persist();renderList();
     }
     closeArrowEditor();
@@ -8753,11 +8733,11 @@ if(quotePdfBtn){
   document.getElementById("rmlArrowCancel")?.addEventListener("click",closeArrowEditor);
   document.getElementById("rmlArrowCancelTop")?.addEventListener("click",closeArrowEditor);
   arrowEditor?.addEventListener("click",e=>{if(e.target===arrowEditor)closeArrowEditor()});
-  window.addEventListener("rml:choose-exterior",event=>{
+  window.addEventListener("rml:choose-color",event=>{
     const index=Number(event.detail?.pieceIndex);
     const piece=getPieces()[index];
     if(piece?.bendProfile?.profile?.lengths?.length){
-      setTimeout(()=>openArrowEditor(piece,index,"exterior"),0);
+      setTimeout(()=>openArrowEditor(piece),0);
     }
   });
 
@@ -8851,18 +8831,6 @@ if(quotePdfBtn){
     return d;
   }
 
-  function colorArrowSvg(piece,pts,drawW,H){
-    const placement=piece.colorArrowPoint;
-    if(!placement)return "";
-    const geom={
-      minX:Math.min(...pts.map(p=>p.x)),
-      maxX:Math.max(...pts.map(p=>p.x)),
-      minY:Math.min(...pts.map(p=>p.y)),
-      maxY:Math.max(...pts.map(p=>p.y))
-    };
-    return arrowMarkupFromPlacement(placement,geom,false);
-  }
-
   function svgForPiece(piece,index,large=false){
     const bp=piece.bendProfile;
     const profile=bp.profile;
@@ -8945,6 +8913,8 @@ if(quotePdfBtn){
       y:(Math.min(...pts.map(p=>p.y))+Math.max(...pts.map(p=>p.y)))/2
     };
 
+    const placement=getColorSide(piece);
+    const colorSideSign=Number(placement?.normalSign ?? piece.exteriorSidePoint?.normalSign);
     const dims=[];
     for(let i=0;i<pts.length-1;i++){
       const a=pts[i],b=pts[i+1];
@@ -8977,9 +8947,8 @@ if(quotePdfBtn){
       const plusClearance=clear(1,baseOff);
       const minusClearance=clear(-1,baseOff);
       const centerProjection=(center.x-mx)*nx+(center.y-my)*ny;
-      const savedExteriorSign=Number(piece.exteriorSidePoint?.normalSign);
-      const preferredSign=Number.isFinite(savedExteriorSign)
-        ? (savedExteriorSign>=0?1:-1)
+      const preferredSign=Number.isFinite(colorSideSign)
+        ? (colorSideSign>=0?1:-1)
         : (Math.abs(centerProjection)>.5
           ? -towardCenter
           : (plusClearance>=minusClearance?1:-1));
@@ -9126,7 +9095,6 @@ if(quotePdfBtn){
 
     // La flèche couleur suit exactement la rotation appliquée à la pièce.
     let colorArrow="";
-    const placement=piece.colorArrowPoint;
     if(placement){
       const oxs=originalRaw.map(p=>p.x),oys=originalRaw.map(p=>p.y);
       const oMinX=Math.min(...oxs),oMaxX=Math.max(...oxs);
@@ -9366,10 +9334,10 @@ if(quotePdfBtn){
   function openPlansDocument(autoPrint=false){
     const selected=getPieces().map((p,i)=>({p,i})).filter(x=>x.p.planSelected&&x.p?.bendProfile?.profile?.lengths?.length);
     if(!selected.length)return alert("Sélectionnez au moins une pièce possédant un dessin mémorisé.");
-    const missingExterior=selected.find(x=>!x.p.exteriorSidePoint);
-    if(missingExterior){
-      alert(`Indiquez d’abord le côté extérieur de la pièce ${missingExterior.i+1}. Cette information est obligatoire pour produire un plan CybTouch sans ambiguïté.`);
-      openArrowEditor(missingExterior.p,missingExterior.i,"exterior");
+    const missingColorSide=selected.find(x=>!getColorSide(x.p));
+    if(missingColorSide){
+      alert(`Indiquez le côté couleur de la pièce ${missingColorSide.i+1} pour positionner les cotes du plan CybTouch.`);
+      openArrowEditor(missingColorSide.p);
       return;
     }
 
