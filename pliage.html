@@ -1772,7 +1772,10 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
 .sync-main-status{display:block!important;color:#475467!important;font-weight:600!important}
 .actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;width:100%!important}
 .actions > .project-action-grid,.actions > .manual-backup-wrap{grid-column:1 / -1!important;width:100%!important}
-.actions > #printBtn,.actions > #quotePdfBtn{width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;min-height:74px!important}
+.actions > #quotePdfBtn{grid-column:1/-1;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;min-height:74px!important}
+.project-quote-options{margin:12px 0;border:1px solid #d6e0ea;border-radius:12px;background:#f8fafc}
+.project-quote-options summary{padding:10px 12px;font-weight:750;cursor:pointer}
+.project-quote-options .row{padding:0 12px 12px}
 .project-action-grid{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;width:100%!important;gap:10px!important}
 .project-action-grid #saveProjectBtn,.project-action-grid #rmlSendAtelierBtn{width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;margin:0!important}
 /* V125 : boutons compacts sur iPhone, sans changement tablette/ordinateur. */
@@ -1785,7 +1788,6 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
     align-items: start !important;
     gap: 10px !important;
   }
-  .actions > #printBtn,
   .actions > #quotePdfBtn {
     min-height: 52px !important;
     height: 52px !important;
@@ -1879,7 +1881,6 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
   <button class="btn-light" id="calpinageBtn">📐 Calepinage</button>
   <button class="btn-secondary" id="bendDesignerBtn">📐 Calcul du développé</button>
   <button class="btn-secondary" id="openBendLibraryBtn">📚 Bibliothèque</button>
-  <button class="btn-secondary" id="devisPdfBtn">Devis PDF numéroté</button>
   <button type="button" class="btn-secondary" onclick="parent.rmlEditQuoteTerms?.()">IBAN et mentions des devis</button>
   </div>
 </div>
@@ -1918,27 +1919,6 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
         <div class="field col-6">
         <label for="projectName">Nom du projet / chantier</label>
         <input id="projectName" type="text" placeholder="Ex. Villa Dupont Bordeaux" />
-      </div>
-      <div class="field col-6">
-        <label for="projectTransport">Transport du devis HT (€) · facultatif</label>
-        <input id="projectTransport" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
-      </div>
-      <div class="field col-6">
-        <label for="projectDiscount">Remise du devis HT (€) · facultatif</label>
-        <input id="projectDiscount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
-      </div>
-      <div class="field col-6">
-        <label for="projectPayment">Moyen de paiement</label>
-        <select id="projectPayment">
-          <option value="">Non renseigné</option>
-          <option>Virement</option>
-          <option>Chèque</option>
-          <option>Espèces</option>
-        </select>
-      </div>
-      <div class="field col-6">
-        <label for="projectPaymentReference">Référence du virement (facultative)</label>
-        <input id="projectPaymentReference" type="text" placeholder="Par défaut : numéro du devis" />
       </div>
     </div>
 
@@ -1981,7 +1961,6 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
   <label for="materialLength" id="materialLengthLabel">Longueur feuille (mm)</label>
   <input id="materialLength" type="number" min="100" step="100" value="3000">
 </div>
-<div class="field col-12"><div class="note" id="materialFormatSummary">Feuille personnalisable : 3 000 × 1 500 mm.</div></div>
 </div>
       </section>
       <div class="actions rml-piece-actions">
@@ -2030,9 +2009,35 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
         <div class="result-box"><div class="result-label">Nombre de lignes</div><div class="result-value" id="summaryLines">0</div></div>
       </div>
 
+      <details id="projectQuoteOptions" class="project-quote-options">
+        <summary>Options du devis</summary>
+        <div class="row">
+      <div class="field col-6">
+        <label for="projectTransport">Transport HT (€)</label>
+        <input id="projectTransport" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
+      </div>
+      <div class="field col-6">
+        <label for="projectDiscount">Remise HT (€) · facultative</label>
+        <input id="projectDiscount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
+      </div>
+      <div class="field col-6">
+        <label for="projectPayment">Moyen de paiement</label>
+        <select id="projectPayment">
+          <option value="">Non renseigné</option>
+          <option>Virement</option>
+          <option>Chèque</option>
+          <option>Espèces</option>
+        </select>
+      </div>
+      <div class="field col-6">
+        <label for="projectPaymentReference">Référence du virement (facultative)</label>
+        <input id="projectPaymentReference" type="text" placeholder="Par défaut : numéro du devis" />
+      </div>
+        </div>
+      </details>
+
       <div class="actions">
-        <button class="btn-secondary" id="printBtn">Imprimer / PDF</button>
-        <button class="btn-danger" id="quotePdfBtn">Visualiser le devis</button>  
+        <button type="button" class="btn-primary" id="quotePdfBtn">Voir le devis PDF numéroté</button>
         <div class="project-action-grid">
           <button class="btn-primary" id="saveProjectBtn">Enregistrer projet</button>
           <button type="button" class="btn-primary" id="rmlSendAtelierBtn" style="background:#176b48">Envoyer Atelier</button>
@@ -2556,7 +2561,6 @@ function updateMaterialFormatUI(options={}){
   const width=document.getElementById("materialWidth");
   const length=document.getElementById("materialLength");
   const label=document.getElementById("materialLengthLabel");
-  const summary=document.getElementById("materialFormatSummary");
   if(!modeField||!width||!length)return;
   const mode=modeField.value==="roll"?"roll":"sheet";
   if(options.modeChanged){
@@ -2568,9 +2572,6 @@ function updateMaterialFormatUI(options={}){
   length.min=mode==="roll"?"0.1":"100";
   length.step=mode==="roll"?"0.5":"100";
   const f=getMaterialFormat();
-  if(summary)summary.textContent=mode==="roll"
-    ? `Rouleau : largeur ${Math.round(f.width).toLocaleString("fr-FR")} mm × ${f.lengthValue.toLocaleString("fr-FR",{maximumFractionDigits:2})} ml.`
-    : `Feuille personnalisable : ${Math.round(f.lengthMm).toLocaleString("fr-FR")} × ${Math.round(f.width).toLocaleString("fr-FR")} mm.`;
   if(mode==="sheet" && preset && preset.value!=="custom"){
     const [presetW,presetL]=preset.value.split("x").map(Number);
     if(Math.abs(presetW-f.width)>.01 || Math.abs(presetL-f.lengthMm)>.01)preset.value="custom";
@@ -3076,6 +3077,7 @@ async function openPliageQuote(client,project,lines,orderLabor){
   const transportCents=Math.round(Number(projectTransport.value)*100);
   if(!projectTransport.validity.valid||!Number.isSafeInteger(transportCents)||transportCents<0){
     alert("Renseigne un montant de transport HT valide.");
+    document.getElementById("projectQuoteOptions").open=true;
     projectTransport.focus();
     return;
   }
@@ -3083,6 +3085,7 @@ async function openPliageQuote(client,project,lines,orderLabor){
   const discountCents=Math.round(Number(projectDiscount.value)*100);
   if(!projectDiscount.validity.valid||!Number.isSafeInteger(discountCents)||discountCents<0||discountCents>baseHt){
     alert("La remise doit être comprise entre zéro et le montant HT du devis.");
+    document.getElementById("projectQuoteOptions").open=true;
     projectDiscount.focus();
     return;
   }
@@ -5213,7 +5216,6 @@ updateMaterialFormatUI();
 
 window.addEventListener("beforeunload",saveCurrentProjectState);
 
-const devisBtn=document.getElementById("devisPdfBtn");
 const sheetFormat=document.getElementById("sheetFormat");
 const oldPdfBtn=document.getElementById("pdfBtn");
 const quotePdfBtn=document.getElementById("quotePdfBtn");
@@ -5221,9 +5223,6 @@ const calpinageBtn=document.getElementById("calpinageBtn");
 
 if(calpinageBtn){
   calpinageBtn.addEventListener("click",generateCalpinageDocument);
-}
-if(devisBtn){
-  devisBtn.addEventListener("click",()=>generatePdfDocument("devis"));
 }
 
 if(oldPdfBtn){
