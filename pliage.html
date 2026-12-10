@@ -2082,7 +2082,11 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
     </div>
     <div class="row">
       <div class="field col-12">
-  <label for="settingsClientSelect">Client à modifier</label>
+  <label for="settingsClientSearch">Rechercher un client</label>
+  <input id="settingsClientSearch" type="search" placeholder="Nom du client" autocomplete="off" aria-controls="settingsClientSelect">
+</div>
+      <div class="field col-12">
+  <label for="settingsClientSelect">Client</label>
   <select id="settingsClientSelect"></select>
   <div id="erpPliageDirectory" hidden>
     <label for="erpPliageSearch">Rechercher un client ERP</label>
@@ -2097,9 +2101,9 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
   </div>
 </div>
 
-<div class="field col-12">
-  <label for="clientName">Nouveau nom / renommer</label>
-  <input id="clientName" type="text" placeholder="À remplir uniquement pour créer ou renommer un client" />
+<div class="field col-12" id="settingsClientNameField">
+  <label for="clientName">Nom du client</label>
+  <input id="clientName" type="text" />
 </div>
       <div class="field col-4"><label for="price710">Tarif Alu 7/10 (€/m²)</label><input id="price710" type="number" step="0.01" min="0" placeholder="0,00" /></div>
       <div class="field col-4"><label for="price1010">Tarif Alu 10/10 (€/m²)</label><input id="price1010" type="number" step="0.01" min="0" placeholder="0,00" /></div>
@@ -2347,6 +2351,7 @@ const resultTableBody=document.getElementById("resultTableBody");
 const statusEl=document.getElementById("status");
 const clientName=document.getElementById("clientName");
 const settingsClientSelect=document.getElementById("settingsClientSelect");
+const settingsClientSearch=document.getElementById("settingsClientSearch");
 const price710=document.getElementById("price710");
 const price1010=document.getElementById("price1010");
 const price1510=document.getElementById("price1510");
@@ -2675,13 +2680,30 @@ function getCurrentClient(){
 }
 function getCurrentPricePerM2(){const c=getCurrentClient();return Number(c?.prices?.[selectedThickness.value]||0)}
 
+function renderSettingsClientChoices(selected=settingsClientSelect.value){
+  const profiles=pliageUsesErpClients()?pliageErpProfiles:clients;
+  const key=value=>String(value??"").trim().normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("fr");
+  const query=key(settingsClientSearch.value);
+  const matches=profiles.filter(client=>key(client.name).includes(query))
+    .sort((a,b)=>a.name.localeCompare(b.name,"fr",{sensitivity:"base"}));
+  const options=matches.map(client=>new Option(client.name,client.id));
+  const current=profiles.find(client=>client.id===selected);
+  if(current&&!matches.includes(current))options.unshift(new Option(current.name+" (sélectionné)",current.id));
+  if(!matches.length){
+    const empty=new Option("Aucun client trouvé","");
+    empty.disabled=true;
+    options.push(empty);
+  }
+  settingsClientSelect.replaceChildren(...options);
+  settingsClientSelect.selectedIndex=current?options.findIndex(option=>option.value===selected):-1;
+  if(!current&&!matches.length)settingsClientSelect.selectedIndex=options.length-1;
+}
 function renderClientSelect(){
   const previous=selectedClient.value;
   const erp=pliageUsesErpClients();
   const profiles=erp?pliageErpProfiles:clients;
   if(!erp||renderedPliageErpProfiles!==profiles){
     const choices=document.createDocumentFragment();
-    const settingsChoices=document.createDocumentFragment();
     const placeholder=new Option("Choisir un client","");
     placeholder.disabled=true;
     choices.append(placeholder);
@@ -2689,10 +2711,9 @@ function renderClientSelect(){
     const collator=new Intl.Collator("fr",{sensitivity:"base"});
     for(const client of profiles.slice().sort((a,b)=>collator.compare(a.name||"",b.name||""))){
       choices.append(new Option(client.name,client.id));
-      settingsChoices.append(new Option(client.name,client.id));
     }
     selectedClient.replaceChildren(choices);
-    settingsClientSelect.replaceChildren(settingsChoices);
+    renderSettingsClientChoices();
     renderedPliageErpProfiles=erp?profiles:null;
   }
 
@@ -2701,9 +2722,13 @@ function renderClientSelect(){
   updatePriceDisplay();
 }
 function renderClientForm(c=getCurrentClient()){
+  const erp=pliageUsesErpClients();
+  document.getElementById("settingsClientNameField").style.display=erp?"none":"";
   if(!c){settingsClientSelect.selectedIndex=-1;return;}
-  settingsClientSelect.value=pliageUsesErpClients()?(c.erpClientId||""):c.id;
-  clientName.readOnly=pliageUsesErpClients()&&Boolean(settingsClientSelect.value);
+  const id=erp?(c.erpClientId||""):c.id;
+  settingsClientSelect.value=id;
+  if(settingsClientSelect.value!==id&&settingsClientSearch.value)renderSettingsClientChoices(id);
+  clientName.readOnly=erp&&Boolean(settingsClientSelect.value);
   clientName.value=c.name||"";
   price710.value=c.prices?.["7/10"]??"";
   price1010.value=c.prices?.["10/10"]??"";
@@ -5038,8 +5063,11 @@ function renderPliageErpMatches(){
   if(matches.some(client=>client.id===previous))erpPliageClient.value=previous;
 }
 erpPliageSearch.addEventListener("input",renderPliageErpMatches);
+settingsClientSearch.addEventListener("input",()=>renderSettingsClientChoices());
 
 function openSettings(){
+  settingsClientSearch.value="";
+  renderSettingsClientChoices();
   pendingErpClientId="";
   if(pliageUsesErpClients()){
     refreshPliageErpClients();
@@ -5091,7 +5119,7 @@ document.getElementById("usePliageErpClient").onclick=()=>{
     closeSettings();
     return;
   }
-  if(profiles.length>1){alert("Plusieurs profils tarifaires sont liés à cette fiche. Choisis le profil dans « Client à modifier ».");return;}
+  if(profiles.length>1){alert("Plusieurs profils tarifaires sont liés à cette fiche. Choisis le profil dans « Client ».");return;}
   newClientForm();
   pendingErpClientId=target.id;
   settingsClientSelect.selectedIndex=-1;
