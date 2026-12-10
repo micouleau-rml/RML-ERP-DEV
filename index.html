@@ -10467,7 +10467,7 @@ v373RenderTab=function(){v377OldRender();const read=document.getElementById('v37
 <div><label for="v42References">Vos références</label><input type="text" id="v42References" placeholder="Votre référence, commande ou dossier…"></div>
 
 </div>
-</section><section class="v42section v42products"><h3>2 · Produits et quantités</h3><div style="margin:10px 0"><button type="button" id="rmlTradeJobImportButton" onclick="rmlV42Import()" aria-describedby="rmlTradeJobImportStatus">Récupérer les quantités du chantier</button><button onclick="rmlV421Catalog()">Choisir dans le catalogue Produits</button><button onclick="rmlV42Add()">+ Produit libre</button><button type="button" class="v42gray" id="rmlBCPricesToggle" onclick="rmlBCTogglePrices()" hidden>Masquer les prix</button></div><p id="rmlTradeJobImportStatus" class="v42hint" role="status" hidden></p><div id="v421CatalogBox" class="v42box" style="display:none"><p id="rmlTradeCatalogStatus" role="status" style="padding:12px;background:#edf6fc;border:1px solid #b3cee2;border-radius:8px;font-weight:700"></p><div class="v42grid"><div><label>Famille de produits</label><select id="v421Family" onchange="rmlV421CatalogProducts()"></select></div><div><label>Produit</label><select id="v421Product"></select></div><div><label for="v422CatalogColor">Couleur</label><select id="v422CatalogColor" onchange="rmlV424ShowCustomColor(this)"></select><input id="v422CatalogCustomColor" type="text" aria-label="Couleur du produit à saisir" placeholder="Ex. RAL 7016 mat" hidden></div><div><label>Quantité</label><input id="v421Qty" type="number" min="0" step="any" value="1"></div><div><label>Unité</label><select id="v421Unit"><option>ml</option><option>u</option><option>m²</option><option>forfait</option></select></div></div><button onclick="rmlV421AddCatalogProduct()">Ajouter ce produit au bon</button><button class="v42gray" onclick="v42$('v421CatalogBox').style.display='none'">Fermer le catalogue</button></div>
+</section><section class="v42section v42products"><h3>2 · Produits et quantités</h3><div style="margin:10px 0"><button type="button" id="rmlTradeJobImportButton" onclick="rmlV42Import()" aria-describedby="rmlTradeJobImportStatus">Récupérer les quantités du chantier</button><button onclick="rmlV421Catalog()">Choisir dans le catalogue Produits</button><button onclick="rmlV42Add()">+ Produit libre</button><button type="button" class="v42gray" id="rmlBCPricesToggle" onclick="rmlBCTogglePrices()" hidden>Masquer les prix</button></div><p id="rmlTradeJobImportStatus" class="v42hint" role="status" hidden></p><div id="v421CatalogBox" class="v42box" style="display:none"><p id="rmlTradeCatalogStatus" role="status" style="padding:12px;background:#edf6fc;border:1px solid #b3cee2;border-radius:8px;font-weight:700"></p><div class="v42grid"><div><label for="v421Family">Famille de produits</label><select id="v421Family" onchange="rmlV421CatalogProducts()"></select></div><div id="v421DescentShapeBox" hidden><label for="v421DescentShape">Forme de la descente</label><select id="v421DescentShape" onchange="rmlV421CatalogProducts()"><option value="">Choisir une forme</option><option value="descentes_rondes">Ronde</option><option value="descentes_rectangles">Rectangulaire</option><option value="descentes_carrees">Carrée</option></select></div><div><label id="v421ProductLabel" for="v421Product">Produit</label><select id="v421Product"></select></div><div><label for="v422CatalogColor">Couleur</label><select id="v422CatalogColor" onchange="rmlV424ShowCustomColor(this)"></select><input id="v422CatalogCustomColor" type="text" aria-label="Couleur du produit à saisir" placeholder="Ex. RAL 7016 mat" hidden></div><div><label>Quantité</label><input id="v421Qty" type="number" min="0" step="any" value="1"></div><div><label>Unité</label><select id="v421Unit"><option>ml</option><option>u</option><option>m²</option><option>forfait</option></select></div></div><button onclick="rmlV421AddCatalogProduct()">Ajouter ce produit au bon</button><button class="v42gray" onclick="v42$('v421CatalogBox').style.display='none'">Fermer le catalogue</button></div>
 <div id="rmlBLPricing" style="display:none;margin:12px 0">
 <label for="rmlBLPriced" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="rmlBLPriced" style="width:auto" onchange="rmlV42TypeChanged()"> Chiffrer le BL avec TVA à 20 %</label>
 <div id="rmlBLTransportBox" hidden><label for="rmlBLTransport">Transport HT (€), facultatif</label><input id="rmlBLTransport" type="number" min="0" step="0.01" inputmode="decimal" oninput="rmlV42Total()"></div>
@@ -10635,6 +10635,7 @@ function rmlV42New(type='BC'){
  v42$('rmlTradePayment').value='';
  v42$('v421CatalogBox').style.display='none';
  ['v421Family','v421Product','v422CatalogColor'].forEach(id=>{v42$(id).innerHTML=''});
+ v42$('v421DescentShape').value='';
  v42$('v421Qty').value=type==='BL'?'0':'1';v42$('v421Unit').selectedIndex=0;
  if(v42$('rmlV425Preview'))v42$('rmlV425Preview').style.display='none';
  rmlV42Msg('');rmlV42TypeChanged();if(type==='BC')rmlV427Load();rmlV421Clients();
@@ -10850,19 +10851,27 @@ async function rmlV421Catalog(){
   if(!products||typeof products!=='object'||Array.isArray(products))throw new Error('Le catalogue enregistré est introuvable.');
   if(request!==rmlTradeCatalogRequest)return;
   rmlTradeCatalogData=Object.fromEntries(Object.entries(products).filter(([,values])=>Array.isArray(values)).map(([key,values])=>[key,values.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim())]));
-  const families=RML_TRADE_FAMILIES.map(([key])=>key).filter(key=>Array.isArray(rmlTradeCatalogData[key]));
-  v42$('v421Family').innerHTML=families.map(k=>`<option value="${v42E(k)}">${v42E(RML_TRADE_FAMILIES.find(([key])=>key===k)?.[1]||k)}</option>`).join('');
-  if(families.includes(family))v42$('v421Family').value=family;
+  const available=RML_TRADE_FAMILIES.filter(([key])=>Array.isArray(rmlTradeCatalogData[key]));
+  let families=available;
+  if(v42$('v42Type').value!=='DEVIS'){
+   families=available.flatMap(([key,label])=>key==='descentes_rondes'||key==='descentes_rectangles'?[]:[[key,label]]);
+   if(available.some(([key])=>key==='descentes_rondes'||key==='descentes_rectangles')){
+    const position=available.findIndex(([key])=>key==='descentes_rondes'||key==='descentes_rectangles');
+    families.splice(position,0,['descentes','Descentes']);
+   }
+  }
+  v42$('v421Family').innerHTML=families.map(([key,label])=>`<option value="${v42E(key)}">${v42E(label)}</option>`).join('');
+  if(families.some(([key])=>key===family))v42$('v421Family').value=family;
   const colorSelect=v42$('v422CatalogColor');
   colorSelect.innerHTML=rmlV424ColorOptions('');
   colorSelect.nextElementSibling.value='';
   colorSelect.nextElementSibling.hidden=true;
-  rmlV421CatalogProducts();
-  const count=families.reduce((n,k)=>n+rmlTradeCatalogData[k].length,0);
+  const count=available.reduce((n,[key])=>n+rmlTradeCatalogData[key].length,0);
   status.textContent='Catalogue enregistré chargé : '+count+' références dans '+families.length+' familles. Les produits reprennent les noms et l’ordre de Modifier produits.';
   status.style.color='#15634f';
   rmlV42Msg(status.textContent);
   box.querySelectorAll('select,input,button').forEach(x=>x.disabled=false);
+  rmlV421CatalogProducts();
  }catch(e){
   if(request!==rmlTradeCatalogRequest)return;
   rmlTradeCatalogData=null;
@@ -10872,16 +10881,40 @@ async function rmlV421Catalog(){
   box.querySelectorAll('button').forEach(x=>{if(x.getAttribute('onclick')?.includes("style.display='none'"))x.disabled=false});
  }
 }
+function rmlV421CatalogChoices(family,shape){
+ if(family!=='descentes')return rmlTradeCatalogData?.[family]||[];
+ if(shape==='descentes_rondes')return rmlTradeCatalogData?.descentes_rondes||[];
+ if(!shape)return [];
+ return (rmlTradeCatalogData?.descentes_rectangles||[]).filter(name=>{
+  const dimensions=name.match(/(\d+(?:[.,]\d+)?)\s*(?:mm\s*)?[x×]\s*(\d+(?:[.,]\d+)?)/i);
+  const square=!!dimensions&&v42N(dimensions[1])===v42N(dimensions[2]);
+  return shape==='descentes_carrees'?square:!square;
+ });
+}
 function rmlV421CatalogProducts(){
  const family=v42$('v421Family').value;
- v42$('v421Product').innerHTML=(rmlTradeCatalogData?.[family]||[]).map(name=>`<option value="${v42E(name)}">${v42E(name)}</option>`).join('');
+ const shape=v42$('v421DescentShape');
+ const descent=family==='descentes';
+ v42$('v421DescentShapeBox').hidden=!descent;
+ if(!descent)shape.value='';
+ v42$('v421ProductLabel').textContent=descent?'Dimension':'Produit';
+ const choices=rmlV421CatalogChoices(family,shape.value);
+ const product=v42$('v421Product');
+ const placeholder=shape.value?(choices.length?'Choisir une dimension':'Aucune dimension pour cette forme'):'Choisir la forme d’abord';
+ product.innerHTML=(descent?`<option value="">${placeholder}</option>`:'')+choices.map(name=>`<option value="${v42E(name)}">${v42E(name)}</option>`).join('');
+ product.disabled=descent&&!choices.length;
 }
 
 function rmlV421AddCatalogProduct(){
  if(!rmlTradeCatalogData){rmlV42Msg('Chargez le catalogue enregistré avant de choisir un produit.',true);return}
  const rawName=v42$('v421Product').value,qty=v42N(v42$('v421Qty').value);
  const family=v42$('v421Family').value;
- const name=rmlV426Designation(rawName,family);
+ const shape=v42$('v421DescentShape').value;
+ if(family==='descentes'&&!rmlV421CatalogChoices(family,shape).includes(rawName)){
+  rmlV42Msg('Choisis la forme de la descente, puis sa dimension.',true);
+  return;
+ }
+ const name=rmlV426Designation(rawName,family==='descentes'?shape:family);
  if(!name||qty<=0){rmlV42Msg('Choisis un produit et une quantité positive.',true);return}
  const select=v42$('v422CatalogColor'),custom=v42$('v422CatalogCustomColor');
  const color=select.value==='__special__'?custom.value.trim():select.value;
@@ -10898,7 +10931,7 @@ function rmlV421AddCatalogProduct(){
 function rmlV426Designation(value,family){
  const name=String(value||'').trim();if(!name)return '';
  const f=String(family||'').toLowerCase();
- const prefix={gouttieres:'Gouttière',accessoires_gouttieres:'Accessoire gouttière',descentes_rondes:'Descente ronde',descentes_rectangles:'Descente rectangulaire',descentes_formes:'Descente',descentes:'Descente',accessoires_descentes:'Accessoire descente',couvertines:'Couvertine',crochets:'Crochet',accessoires_couvertines:'Accessoire couvertine',bandeaux:'Bandeau',sous_faces:'Sous-face',pliage:'Pliage',zinguerie:'Zinguerie'}[f];
+ const prefix={gouttieres:'Gouttière',accessoires_gouttieres:'Accessoire gouttière',descentes_rondes:'Descente ronde',descentes_rectangles:'Descente rectangulaire',descentes_carrees:'Descente carrée',descentes_formes:'Descente',descentes:'Descente',accessoires_descentes:'Accessoire descente',couvertines:'Couvertine',crochets:'Crochet',accessoires_couvertines:'Accessoire couvertine',bandeaux:'Bandeau',sous_faces:'Sous-face',pliage:'Pliage',zinguerie:'Zinguerie'}[f];
  if(!prefix||f==='unites_personnalisees')return name;
  // Ne pas doubler une désignation déjà complète, y compris les accessoires nommés.
  if(/^(goutti[eè]re|descente|couvertine|crochet|bandeau|sous.face|pliage|zinguerie|accessoire)\b/i.test(name))return name;
