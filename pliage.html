@@ -1823,6 +1823,8 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
 </style>
 <style>
 #settingsModal > .modal-card{background:#eaf3fb}
+#settingsModal #newClientBtn{background:#176849;color:#fff}
+#settingsModal #closeSettingsBtn{background:#123b5a;color:#fff}
 .rml-piece-setup{
   background:#eaf3fb;
   border:1px solid #b8d1e8;
@@ -2354,6 +2356,74 @@ const hourlyRate=document.getElementById("hourlyRate");
 const defaultWaste=document.getElementById("defaultWaste");
 const clientNote=document.getElementById("clientNote");
 
+function pliageUsesErpClients(){
+  return parent!==window&&typeof parent.savePliageErpProfile==="function";
+}
+let pliageErpProfiles=[];
+let pliageErpDirectoryReady=false;
+let renderedPliageErpProfiles=null;
+let pliageErpHistorical=new Map();
+
+function getPliageProfile(id){
+  return pliageErpProfiles.find(client=>client.id===id)
+    ||pliageErpHistorical.get(id)||clients.find(client=>client.id===id);
+}
+
+function selectPliageProfile(id){
+  const profile=getPliageProfile(id);
+  selectedClient.value=profile?id:"";
+  if(profile&&selectedClient.value!==id){
+    const option=new Option(profile.name,id);
+    option.hidden=true;
+    option.disabled=true;
+    selectedClient.add(option);
+    selectedClient.value=id;
+  }
+}
+
+function refreshPliageErpClients(){
+  if(!pliageUsesErpClients())return;
+  const directory=parent.getPliageDirectoryClients();
+  if(pliageErpDirectoryReady&&directory.length===pliageErpDirectory.length&&directory.every((client,index)=>{
+    const previous=pliageErpDirectory[index];
+    return client.id===previous.id&&client.name===previous.name&&client.code===previous.code
+      &&client.actif===previous.actif&&client.tarifs===previous.tarifs;
+  }))return;
+
+  pliageErpDirectory=directory;
+  pliageErpDirectoryReady=true;
+  pliageErpProfiles=[];
+  pliageErpHistorical=new Map();
+  for(const client of pliageErpDirectory){
+    const base=normalizeClient({...client.tarifs?.primary,id:client.id,name:client.name,erpClientId:client.id});
+    if(client.actif)pliageErpProfiles.push(base);
+    else pliageErpHistorical.set(client.id,base);
+    for(const [id,tarif] of Object.entries(client.tarifs?.legacy||{})){
+      pliageErpHistorical.set(id,normalizeClient({...tarif,id,name:client.name,erpClientId:client.id}));
+    }
+  }
+  renderClientSelect();
+}
+
+async function saveErpPliageClient(clientId){
+  if(!clientId){setStatus("Sélectionnez une fiche ERP ou créez-la avec « Nouveau client ».",false);return;}
+  const tarif={
+    prices:{"7/10":Number(price710.value||0),"10/10":Number(price1010.value||0),"15/10":Number(price1510.value||0)},
+    costs:{fold:Number(costFold.value||0),cut:Number(costCut.value||0),hourly:Number(hourlyRate.value||0),defaultWaste:Number(defaultWaste.value||0)},
+    note:clientNote.value.trim()
+  };
+  settingsModal.inert=true;
+  try{
+    const client=await parent.savePliageErpProfile(clientId,tarif);
+    refreshPliageErpClients();
+    const profile=getPliageProfile(client.id);
+    if(profile)renderClientForm(profile);
+    setStatus("Client enregistré. Tarifs mis à jour dans l’ERP.");
+  }catch(error){
+    setStatus("Impossible d’enregistrer le client ERP : "+error.message,false);
+  }finally{settingsModal.inert=false;}
+}
+
 function fmtNumber(n,d=2){return Number(n||0).toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d})}
 function fmtArea(n){return fmtNumber(n,3)+" m²"}
 function fmtEuro(n){return fmtNumber(n,2)+" €"}
@@ -2569,11 +2639,7 @@ function restoreCurrentProjectState(){
       currentLoadedProjectId=state.projectId;
     }
 
-    if(state.clientId && clients.some(c=>c.id===state.clientId)){
-      selectedClient.value=state.clientId;
-    }else{
-      selectedClient.value="";
-    }
+    selectPliageProfile(state.clientId||"");
 
     if(state.thickness){
       selectedThickness.value=state.thickness;
@@ -2605,56 +2671,39 @@ function restoreCurrentProjectState(){
 }
   
 function getCurrentClient(){
-  return clients.find(c=>c.id===selectedClient.value) || null;
+  return getPliageProfile(selectedClient.value)||null;
 }
 function getCurrentPricePerM2(){const c=getCurrentClient();return Number(c?.prices?.[selectedThickness.value]||0)}
 
 function renderClientSelect(){
   const previous=selectedClient.value;
+  const erp=pliageUsesErpClients();
+  const profiles=erp?pliageErpProfiles:clients;
+  if(!erp||renderedPliageErpProfiles!==profiles){
+    const choices=document.createDocumentFragment();
+    const settingsChoices=document.createDocumentFragment();
+    const placeholder=new Option("Choisir un client","");
+    placeholder.disabled=true;
+    choices.append(placeholder);
 
-  selectedClient.innerHTML=`
-    <option value="" disabled>Choisir un client</option>
-  `;
-
-  if(settingsClientSelect){
-    settingsClientSelect.innerHTML="";
+    const collator=new Intl.Collator("fr",{sensitivity:"base"});
+    for(const client of profiles.slice().sort((a,b)=>collator.compare(a.name||"",b.name||""))){
+      choices.append(new Option(client.name,client.id));
+      settingsChoices.append(new Option(client.name,client.id));
+    }
+    selectedClient.replaceChildren(choices);
+    settingsClientSelect.replaceChildren(settingsChoices);
+    renderedPliageErpProfiles=erp?profiles:null;
   }
 
-  clients
-    .slice()
-    .sort((a,b)=>
-      String(a.name||"").localeCompare(
-        String(b.name||""),
-        "fr",
-        {sensitivity:"base"}
-      )
-    )
-    .forEach(c=>{
-      const option=document.createElement("option");
-      option.value=c.id;
-      option.textContent=c.name;
-      selectedClient.appendChild(option);
-
-      if(settingsClientSelect){
-        const settingsOption=document.createElement("option");
-        settingsOption.value=c.id;
-        settingsOption.textContent=c.name;
-        settingsClientSelect.appendChild(settingsOption);
-      }
-    });
-
-  if(previous && clients.some(c=>c.id===previous)){
-    selectedClient.value=previous;
-  }else{
-    selectedClient.value="";
-  }
-
+  selectPliageProfile(previous);
   renderClientForm();
   updatePriceDisplay();
 }
-function renderClientForm(){
-  const c=getCurrentClient(); if(!c)return;
-  if(settingsClientSelect) settingsClientSelect.value=c.id;  
+function renderClientForm(c=getCurrentClient()){
+  if(!c){settingsClientSelect.selectedIndex=-1;return;}
+  settingsClientSelect.value=pliageUsesErpClients()?(c.erpClientId||""):c.id;
+  clientName.readOnly=pliageUsesErpClients()&&Boolean(settingsClientSelect.value);
   clientName.value=c.name||"";
   price710.value=c.prices?.["7/10"]??"";
   price1010.value=c.prices?.["10/10"]??"";
@@ -2664,7 +2713,7 @@ function renderClientForm(){
   hourlyRate.value=c.costs?.hourly??48.00;
   defaultWaste.value=c.costs?.defaultWaste??0;
   clientNote.value=c.note||"";
-  document.getElementById("summaryClient").textContent=c.name||"—";
+  document.getElementById("summaryClient").textContent=getCurrentClient()?.name||"—";
 }
 function updatePriceDisplay(){
   const p=getCurrentPricePerM2();
@@ -2781,11 +2830,12 @@ if(hasValidPiece && totalAmount<PLIAGE_MINIMUM_HT){
 }
 function addPiece(data=null){pieces.push(data||{id:crypto.randomUUID(),developed:"",length:"",qty:1,folds:0,cuts:0,time:0,waste:""});savePieces();renderPieces();}
 function duplicateLastPiece(){const last=pieces[pieces.length-1]; addPiece(last?{...last,id:crypto.randomUUID()}:null);}
-function saveOrUpdateClient(){
+async function saveOrUpdateClient(){
+  if(pliageUsesErpClients())return saveErpPliageClient(settingsClientSelect.value);
   const name=clientName.value.trim();
   if(!name){setStatus("Le nom du client est obligatoire.",false);return;}
-  const currentId=selectedClient.value;
-  const existing=clients.find(c=>c.id===currentId);
+  const existing=clients.find(c=>c.id===settingsClientSelect.value);
+  const activeClientId=selectedClient.value;
   const erpClientId=pendingErpClientId||existing?.erpClientId||"";
   if(pendingErpClientId&&(![price710,price1010,price1510].every(field=>field.value!==""&&field.validity.valid))){
     setStatus("Renseigne les trois tarifs matière pour enregistrer ce client ERP.",false);
@@ -2799,13 +2849,36 @@ function saveOrUpdateClient(){
     costs:{fold:Number(costFold.value||0),cut:Number(costCut.value||0),hourly:Number(hourlyRate.value||0),defaultWaste:Number(defaultWaste.value||0)},
     note:clientNote.value.trim()
   });
-  if(existing) Object.assign(existing,payload); else clients.push(payload);
+  if(!existing&&!erpClientId&&parent!==window){
+    setStatus("Créez d’abord la fiche dans le module Clients de l’ERP.",false);
+    return;
+  }
+  const previousClients=clients;
+  clients=existing?clients.map(client=>client.id===existing.id?{...client,...payload}:client):[...clients,payload];
+  try{
+    saveClients();
+  }catch(error){
+    clients=previousClients;
+    setStatus("Impossible d’enregistrer le profil tarifaire : "+error.message,false);
+    return;
+  }
   pendingErpClientId="";
-  saveClients(); renderClientSelect(); selectedClient.value=payload.id; renderClientForm(); updatePriceDisplay(); setStatus("Client enregistré.");
+  selectedClient.value=activeClientId;
+  renderClientSelect();
+  if(!activeClientId||!currentLoadedProjectId)selectedClient.value=payload.id;
+  renderClientForm();
+  updatePriceDisplay();
+  if(parent!==window){
+    pliageErpDirectory=parent.getPliageDirectoryClients?.()||[];
+    document.getElementById("erpPliageDirectory").hidden=pliageErpDirectory.length===0;
+    renderPliageErpMatches();
+    selectSuggestedErpClient();
+  }
+  setStatus("Client enregistré.");
 }
 function deleteCurrentClient(){
   if(clients.length===1){setStatus("Impossible de supprimer le dernier client.",false);return;}
-  const current=getCurrentClient(); if(!current) return;
+  const current=clients.find(client=>client.id===settingsClientSelect.value); if(!current) return;
   const projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]");
   if(current.erpClientId||projects.some(p=>String(p.clientId||p.selectedClientId||p.client?.id||"")===String(current.id))){
     alert("Ce profil tarifaire est rattaché à l’ERP ou utilisé par un projet.");
@@ -2816,7 +2889,7 @@ function deleteCurrentClient(){
 }
 function newClientForm(){
   pendingErpClientId="";
-  selectedClient.value=""; clientName.value=""; price710.value=""; price1010.value=""; price1510.value="";
+  settingsClientSelect.selectedIndex=-1; clientName.readOnly=false; clientName.value=""; price710.value=""; price1010.value=""; price1510.value="";
   costFold.value="1.70"; costCut.value="1.00"; hourlyRate.value="48.00"; defaultWaste.value="0"; clientNote.value="";
   setStatus("Formulaire prêt pour un nouveau client.");
 }
@@ -2926,12 +2999,7 @@ if(typeof projectColor !== "undefined" && projectColor){
   saveClients();
 renderClientSelect();
 
-if(
-  parsed.selectedClientId &&
-  clients.some(c=>c.id===parsed.selectedClientId)
-){
-  selectedClient.value=parsed.selectedClientId;
-}
+selectPliageProfile(parsed.selectedClientId||"");
 
 if(
   parsed.selectedThickness &&
@@ -4276,8 +4344,39 @@ document.getElementById("duplicateLastBtn").addEventListener("click",duplicateLa
 document.getElementById("clearPiecesBtn").addEventListener("click",()=>{pieces=[{id:crypto.randomUUID(),developed:"",length:"",qty:1,folds:0,cuts:0,time:0,waste:""}];savePieces();renderPieces();setStatus("Pièces réinitialisées.");});
 document.getElementById("saveClientBtn").addEventListener("click",saveOrUpdateClient);
 document.getElementById("deleteClientBtn").addEventListener("click",deleteCurrentClient);
-document.getElementById("newClientBtn").addEventListener("click",newClientForm);
+document.getElementById("newClientBtn").addEventListener("click",async()=>{
+  if(!pliageUsesErpClients()){newClientForm();return;}
+  try{await parent.openPliageErpClientForm();}
+  catch(error){setStatus("Impossible d’ouvrir la fiche client : "+error.message,false);}
+});
 
+function confirmProjectClientChange(event){
+ const originalId=currentLoadedProjectId;
+ const newClientId=selectedClient.value;
+ if(!originalId||!newClientId)return;
+
+ const projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||'[]');
+ const original=projects.find(project=>project.id===originalId);
+ if(!original)return;
+ const originalClientId=String(original.clientId||original.selectedClientId||original.client?.id||'');
+ if(newClientId===originalClientId)return;
+
+ const newClientName=selectedClient.selectedOptions[0].textContent.trim();
+ selectedClient.value=originalClientId;
+ event.stopImmediatePropagation();
+ if(!window.confirm(`Enregistrer le projet en cours et ouvrir un projet vierge pour « ${newClientName} » ?`))return;
+
+ try{
+  persistCurrentProjectRecord({createIfMissing:true});
+ }catch(error){
+  window.alert('Impossible d’enregistrer le projet en cours : '+error.message);
+  return;
+ }
+
+ newProject(newClientId);
+}
+
+selectedClient.addEventListener("change",confirmProjectClientChange,true);
 selectedClient.addEventListener("change",()=>{renderClientForm(); updatePriceDisplay();});
 selectedThickness.addEventListener("change",updatePriceDisplay);
 
@@ -4343,11 +4442,7 @@ document.getElementById("importJsonFile").addEventListener("change",async e=>{
 
       renderClientSelect();
 
-      if(data.selectedClientId && clients.some(c=>c.id===data.selectedClientId)){
-        selectedClient.value=data.selectedClientId;
-      }else{
-        selectedClient.value="";
-      }
+      selectPliageProfile(data.selectedClientId||"");
 
       if(["7/10","10/10","15/10"].includes(data.selectedThickness)){
         selectedThickness.value=data.selectedThickness;
@@ -4440,7 +4535,7 @@ document.getElementById("importJsonFile").addEventListener("change",async e=>{
 
       currentLoadedProjectId=importedProject.id;
       renderClientSelect();
-      selectedClient.value=clients.some(c=>c.id===importedProject.clientId) ? importedProject.clientId : "";
+      selectPliageProfile(importedProject.clientId||"");
       selectedThickness.value=importedProject.thickness;
       applyStoredMaterialFormat(importedProject);
       restoreLaborTime(importedProject.laborTime);
@@ -4675,10 +4770,12 @@ function saveCurrentProject(){
   if(saved)alert("Projet enregistré : " + saved.name);
 }
 
-function newProject(){
+function newProject(clientId=""){
   restoreLaborTime();
 
+  clearTimeout(projectAutosaveTimer);
   currentLoadedProjectId="";
+  window.RML_ACTIVE_BEND_PIECE_INDEX=0;
 
   // Nom et couleur du projet
   projectNameInput.value="";
@@ -4691,8 +4788,7 @@ function newProject(){
     projectPaymentReference.value="";
   }
 
-  // Aucun client sélectionné
-  selectedClient.value="";
+  selectedClient.value=clientId;
 
   // Remise aux valeurs initiales
   selectedThickness.selectedIndex=0;
@@ -4722,8 +4818,9 @@ function newProject(){
   renderPieces();
   updatePriceDisplay();
   savePieces();
+  saveCurrentProjectState();
 
-  alert("Nouveau devis prêt.");
+  if(!clientId)alert("Nouveau devis prêt.");
 }
 function loadProjects(){
   let projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]");
@@ -4731,7 +4828,7 @@ function loadProjects(){
   const safeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const normalizedName=value=>String(value||"").trim().toLocaleUpperCase("fr-FR");
   const projectClientName=project=>{
-    const client=clients.find(c=>String(c.id)===String(project.clientId||project.selectedClientId||project.client?.id||""));
+    const client=getPliageProfile(String(project.clientId||project.selectedClientId||project.client?.id||""));
     return client?.name||project.client?.name||project.clientName||"Client non renseigné";
   };
 
@@ -4796,7 +4893,7 @@ function loadProjects(){
     const projectReference=selected.name||selected.projectName||"Projet sans référence";
     projectNameInput.value=selected.name||selected.projectName||"";
     renderClientSelect();
-    selectedClient.value=selected.clientId||selected.selectedClientId||selected.client?.id||"";
+    selectPliageProfile(selected.clientId||selected.selectedClientId||selected.client?.id||"");
     selectedThickness.value=selected.thickness||selected.selectedThickness||"7/10";
     applyStoredMaterialFormat(selected);
     restoreLaborTime(selected.laborTime);
@@ -4898,13 +4995,17 @@ if(loadProjectBtn){
   loadProjectBtn.addEventListener("click",loadProjects);
 }
 if(newProjectBtn){
-  newProjectBtn.addEventListener("click",newProject);
+  newProjectBtn.addEventListener("click",()=>newProject());
 }  
 const settingsModal=document.getElementById("settingsModal");
 const openSettingsBtn=document.getElementById("openSettingsBtn");
 const closeSettingsBtn=document.getElementById("closeSettingsBtn");
   if(settingsClientSelect){
   settingsClientSelect.addEventListener("change",()=>{
+    if(pliageUsesErpClients()){
+      renderClientForm(pliageErpProfiles.find(client=>client.id===settingsClientSelect.value));
+      return;
+    }
     selectedClient.value=settingsClientSelect.value;
     renderClientForm();
     updatePriceDisplay();
@@ -4940,6 +5041,16 @@ erpPliageSearch.addEventListener("input",renderPliageErpMatches);
 
 function openSettings(){
   pendingErpClientId="";
+  if(pliageUsesErpClients()){
+    refreshPliageErpClients();
+    const profile=pliageErpProfiles.find(client=>client.id===getCurrentClient()?.erpClientId);
+    if(profile)renderClientForm(profile);
+    else newClientForm();
+    document.getElementById("erpPliageDirectory").hidden=true;
+    document.getElementById("deleteClientBtn").hidden=true;
+    settingsModal.classList.add("open");
+    return;
+  }
   renderClientForm();
   pliageErpDirectory=parent!==window?(parent.getPliageDirectoryClients?.()||[]):[];
   document.getElementById("erpPliageDirectory").hidden=pliageErpDirectory.length===0;
@@ -4957,7 +5068,7 @@ settingsClientSelect.addEventListener("change",()=>{
 });
 
 document.getElementById("linkPliageErpClient").onclick=()=>{
-  const current=getCurrentClient();
+  const current=clients.find(client=>client.id===settingsClientSelect.value);
   const target=pliageErpDirectory.find(c=>c.id===erpPliageClient.value);
   if(!current||!target){alert("Sélectionne un profil Pliage et une fiche ERP.");return;}
   if(current.erpClientId===target.id)return;
@@ -4988,7 +5099,15 @@ document.getElementById("usePliageErpClient").onclick=()=>{
   document.getElementById("rmlPliageLinkStatus").textContent="Renseigne les tarifs puis clique sur « Enregistrer / mettre à jour ».";
 };
 
-function closeSettings(){settingsModal.classList.remove("open");}
+function openSettingsForPliageErpClient(clientId){
+  openSettings();
+  const client=pliageErpProfiles.find(profile=>profile.id===clientId);
+  if(!client){setStatus("La fiche ERP créée n’est pas disponible pour les tarifs.",false);return;}
+  renderClientForm(client);
+  price710.focus();
+  price710.select();
+}
+function closeSettings(){if(!settingsModal.inert)settingsModal.classList.remove("open");}
 openSettingsBtn.addEventListener("click",openSettings);
 if(mobileSettingsBtn){mobileSettingsBtn.addEventListener("click",openSettings);}
 closeSettingsBtn.addEventListener("click",closeSettings);
@@ -9532,6 +9651,7 @@ if(quotePdfBtn){
   function captureLocalChange(storageKey,oldRaw,newRaw){
     if(applyingRemote || !SYNC_KEYS[storageKey])return;
     const type=SYNC_KEYS[storageKey];
+    if(type==="client"&&pliageUsesErpClients())return;
     const before=toMap(type,oldRaw);
     const after=toMap(type,newRaw);
     const stamp=now();
@@ -9755,7 +9875,7 @@ if(quotePdfBtn){
           if(!row || row.deleted || !row.payload || !Object.keys(row.payload).length){
             // A deleted remote row is NOT resurrected automatically: retain as conflict.
             if(row){conflicts.push({entity_type:type,entity_id:id,local:clone(payload),remote:clone(row.payload||{}),remote_updated_at:row.updated_at,reason:"suppression distante"});continue;}
-            toInsert.push({workspace_id:config.workspace,entity_type:type,entity_id:id,payload:clone(payload),updated_at:now(),deleted:false});
+            if(type!=="client"||!pliageUsesErpClients())toInsert.push({workspace_id:config.workspace,entity_type:type,entity_id:id,payload:clone(payload),updated_at:now(),deleted:false});
             continue;
           }
           if(sameData(payload,row.payload)){
@@ -9765,7 +9885,7 @@ if(quotePdfBtn){
           }
           const prior=baselines[key];
           if(prior && sameData(prior.payload,row.payload) && !sameData(prior.payload,payload)){
-            toUpdate.push({type,id,key,payload:clone(payload),remoteStamp:row.updated_at});
+            if(type!=="client"||!pliageUsesErpClients())toUpdate.push({type,id,key,payload:clone(payload),remoteStamp:row.updated_at});
           }else if(prior && sameData(prior.payload,payload) && !sameData(prior.payload,row.payload)){
             incoming.push(row); // Remote alone changed since common baseline.
           }else{
@@ -10042,7 +10162,7 @@ create policy "RML Pliage modification" on public.${TABLE}
  function modal(){
   const proj=project();if(!proj){alert('Enregistrez le projet avant de l’envoyer.');return}
   const rows=Array.isArray(proj.pieces)?proj.pieces:[];if(!rows.length){alert('Ce projet ne contient aucune pièce.');return}
-  const client=typeof clients!=='undefined'?clients.find(c=>String(c.id)===String(proj.clientId)):null;
+  const client=getPliageProfile(String(proj.clientId||""));
   const overlay=document.createElement('div');overlay.id='rmlAtelierOverlay';overlay.style='position:fixed;inset:0;background:#0009;z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px';
   overlay.innerHTML=`<div style="background:white;color:#182333;border-radius:14px;padding:20px;max-width:750px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 10px 50px #0004"><h2 style="margin-top:0">Envoyer à l’atelier — Équipe Atelier</h2><div><b>${esc(proj.name)}</b> · ${esc(client?.name||'Client non renseigné')}</div><p><label><input type="radio" name="rmlMode" value="all" checked> Projet complet</label> &nbsp; <label><input type="radio" name="rmlMode" value="selected"> Pièces sélectionnées</label></p><div id="rmlPieceChoices" style="max-height:40vh;overflow:auto;border:1px solid #ddd;border-radius:8px">${rows.map((x,i)=>`<label style="display:flex;align-items:center;gap:12px;padding:9px;border-bottom:1px solid #eee"><input type="checkbox" data-piece="${i}" checked><span style="flex:1">Pièce ${i+1} — ${esc(x.name||x.nom||x.label||x.designation||'')}</span><span>Qté</span><input type="number" min="1" step="1" data-qty="${i}" value="${Math.max(1,Math.round(Number(x.quantity??x.qty??x.quantite??1)||1))}" style="width:75px;padding:5px"></label>`).join('')}</div><p><label>Priorité <select id="rmlAtelierPriority"><option value="normale">Normale</option><option value="urgente">Urgente</option></select></label> &nbsp; <label>Date souhaitée <input type="date" id="rmlAtelierDue"></label></p><p><label><input type="checkbox" id="rmlAtelierNewOrder"> Créer une nouvelle commande indépendante (même client et référence autorisés)</label></p><div id="rmlAtelierMsg" style="color:#b42318;min-height:22px"></div><div style="display:flex;justify-content:flex-end;gap:10px"><button type="button" id="rmlAtelierCancel">Annuler</button><button type="button" id="rmlAtelierConfirm" style="background:#176b48;color:white;border:0;border-radius:8px;padding:10px 16px">Confirmer l’envoi</button></div></div>`;
   document.body.appendChild(overlay);const q=s=>overlay.querySelector(s);q('#rmlAtelierCancel').onclick=()=>overlay.remove();

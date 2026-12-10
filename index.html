@@ -939,7 +939,7 @@ body.rml-preparation-preview-open{overflow:hidden}
   </div>
 </section>
 
-<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe id="pliageAppFrame" class="full-module-frame" src="pliage.html?v=44.15" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
+<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe id="pliageAppFrame" class="full-module-frame" src="pliage.html?v=44.15.6" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
 <section id="atelierPliage8" class="view"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Fabrication pliage — ATELIER RML</h2><p class="muted">Commandes envoyées depuis RML Pliage · fabrication et suivi des quantités.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" type="button" onclick="rmlShowAtelierSheetImport()">Récupérer une fiche Atelier</button><button class="btn" type="button" onclick="rmlShowDocumentOrder()">+ Nouvelle commande sur document</button><button class="btn secondary" type="button" onclick="rmlLoadAtelier8()">Actualiser</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><label><input type="checkbox" id="rmlAtelier8Archives" onchange="rmlLoadAtelier8()"> Afficher les fabrications terminées</label><input id="rmlAtelier8Search" placeholder="Rechercher client, référence, pièce…" oninput="rmlRenderAtelier8()" style="flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:9px"></div><label style="display:inline-flex;gap:8px;align-items:center;margin-bottom:10px">Trier par <select id="rmlAtelier8Sort" onchange="rmlRenderAtelier8()"><option value="publication">Publication (récentes d’abord)</option><option value="disponibilite">Mise à disposition (plus proche)</option><option value="modification">Dernière modification</option></select></label><div id="rmlAtelier8Status" class="notice">Chargement…</div><div id="rmlAtelier8List"></div></div></section>
 <section id="heures" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Heures & Absences</h2><div class="muted">Application RML Heures de référence ouverte directement dans l’ERP DEV.</div></div></div><iframe class="full-module-frame" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;fr&quot;&gt;
@@ -4842,7 +4842,7 @@ if(view!=='atelier'&&window.matchMedia('(max-width: 760px)').matches){
   }));
 }}
 mainNav.addEventListener('click',e=>{if(e.target.dataset.view)go(e.target.dataset.view)});document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
-function openModal(id){$(id).classList.add('open');if(id==='jobModal')rmlJobDateSync()}function closeModal(id){$(id).classList.remove('open');if(id==='clientModal'&&window.rmlTradeClientContext)rmlTradeClientReturn();if(id==='clientModal'&&window.rmlDocClientReturnDialog){const dlg=window.rmlDocClientReturnDialog;window.rmlDocClientReturnDialog=null;if(dlg.isConnected&&!dlg.open){rmlDocumentRefreshClients(dlg);dlg.showModal();}}}document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='clientModal'&&m.id!=='subAssignModal')closeModal(m.id)}));
+function openModal(id){$(id).classList.add('open');if(id==='jobModal')rmlJobDateSync()}function closeModal(id){$(id).classList.remove('open');if(id==='clientModal'&&pliageClientCreation)returnToPliageClientSettings();if(id==='clientModal'&&window.rmlTradeClientContext)rmlTradeClientReturn();if(id==='clientModal'&&window.rmlDocClientReturnDialog){const dlg=window.rmlDocClientReturnDialog;window.rmlDocClientReturnDialog=null;if(dlg.isConnected&&!dlg.open){rmlDocumentRefreshClients(dlg);dlg.showModal();}}}document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='clientModal'&&m.id!=='subAssignModal')closeModal(m.id)}));
 document.querySelectorAll('[data-close="jobModal"]').forEach(b=>{b.onclick=(e)=>{e.preventDefault();requestCloseJobEditor()}});
 document.getElementById('jobModal')?.addEventListener('click',e=>{if(e.target===e.currentTarget){e.stopImmediatePropagation();requestCloseJobEditor()}},true);
 document.getElementById('jobUnsavedSave')?.addEventListener('click',()=>{closeModal('jobUnsavedModal');jobForm.requestSubmit()});
@@ -4850,6 +4850,7 @@ document.getElementById('jobUnsavedDiscard')?.addEventListener('click',()=>{clos
 document.getElementById('jobUnsavedCancel')?.addEventListener('click',()=>closeModal('jobUnsavedModal'));
 document.getElementById('jobUnsavedModal')?.addEventListener('click',e=>{if(e.target===e.currentTarget){e.stopImmediatePropagation();closeModal('jobUnsavedModal')}},true);
 function requestCloseClientEditor(){
+  if(pliageClientCreation?.saving)return false;
   if(!clientId.value&&window.rmlClientNewSnapshot&&JSON.stringify(readClientForm())!==window.rmlClientNewSnapshot){
     if(!confirm('Cette nouvelle fiche client n’est pas enregistrée. Fermer sans l’enregistrer ?'))return false;
   }
@@ -5445,6 +5446,12 @@ async function saveClientEdits({closeAfter=true}={}){
   if(!item.tva_intracommunautaire)delete item.tva_intracommunautaire;
   const res=await sb.from('erp_clients').insert(item).select().single();if(res.error){alert('Erreur Supabase : '+res.error.message);return false}
   const created=res.data;
+  if(pliageClientCreation){
+    db.clients.push(created);
+    pliageClientCreation.clientId=String(created.id);
+    if(closeAfter)closeModal('clientModal');
+    return created;
+  }
   if(window.rmlTradeClientContext){
     // Le bon reste en mémoire ; seule la liste des clients est rafraîchie.
     rmlTradeClientCreated(created);renderClients();
@@ -5456,6 +5463,20 @@ let clientCreationFromJob=false;
 clientForm.onsubmit=async e=>{
   e.preventDefault();
   const wasNew=!clientId.value;
+  if(wasNew&&pliageClientCreation){
+    if(pliageClientCreation.saving)return;
+    const context=pliageClientCreation;
+    const submit=clientForm.querySelector('button[type=submit]');
+    context.saving=true;
+    if(submit)submit.disabled=true;
+    try{await saveClientEdits({closeAfter:true});}
+    catch(error){alert('Impossible d’enregistrer la fiche client : '+error.message);}
+    finally{
+      context.saving=false;
+      if(submit)submit.disabled=false;
+    }
+    return;
+  }
   const contextualCreation=clientCreationFromJob||window.rmlDocClientPendingDialog||window.rmlTradeClientContext;
   const created=await saveClientEdits({closeAfter:true});
   if(created&&wasNew&&window.rmlDocClientPendingDialog){
@@ -6474,8 +6495,62 @@ async function rmlIssuePliageQuote(snapshot){
 }
 function getPliageDirectoryClients(){
  if(!currentUser || !hasPerm('pliage')) return [];
- return (db.clients||[]).filter(c=>c.id&&c.nom?.trim()).map(c=>({id:String(c.id),name:c.nom.trim(),code:c.code||''}));
+ return (db.clients||[]).filter(c=>c.id&&c.nom?.trim()&&!isSupplierCategory(c)).map(c=>({id:String(c.id),name:c.nom.trim(),code:c.code||'',actif:c.actif,tarifs:c.pliage_tarifs}));
 }
+let pliageClientCreation=null;
+async function openPliageErpClientForm(){
+ if(!currentUser||!hasPerm('pliage')||!hasPerm('clients')){
+  throw new Error('Vous ne disposez pas des droits pour créer un client dans l’ERP.');
+ }
+ if(pliageClientCreation)return;
+ const frame=document.getElementById('pliageAppFrame');
+ pliageClientCreation={frame,clientId:'',saving:false};
+ try{
+  clientCreationFromJob=false;
+  await resetClientForm({deferCode:true});
+  showDirectorySuppliers=false;
+  go('clients');
+  openModal('clientModal');
+  const submit=clientForm.querySelector('button[type=submit]');
+  if(submit)submit.textContent='Enregistrer et revenir aux tarifs';
+  clientNom.focus();
+ }catch(error){
+  pliageClientCreation=null;
+  throw error;
+ }
+}
+
+function returnToPliageClientSettings(){
+ const {frame,clientId}=pliageClientCreation;
+ pliageClientCreation=null;
+ go('atelier');
+ if(clientId)frame?.contentWindow?.openSettingsForPliageErpClient?.(clientId);
+}
+
+async function saveErpPliageTarif(client, tarifs){
+ const {data,error}=await sb.from('erp_clients').update({pliage_tarifs:tarifs})
+  .eq('id',client.id).eq('updated_at',client.updated_at).select('*').maybeSingle();
+ if(error)throw error;
+ if(!data)throw new Error('La fiche ERP a été modifiée. Actualisez le répertoire puis réessayez.');
+ const index=db.clients.findIndex(item=>item.id===data.id);
+ if(index<0)db.clients.push(data);
+ else db.clients[index]=data;
+ return data;
+}
+
+async function savePliageErpProfile(clientId, tarif){
+ if(!currentUser||!hasPerm('pliage')||!hasPerm('clients')){
+  throw new Error('Vous ne disposez pas des droits pour modifier les tarifs ERP.');
+ }
+ if(!clientId)throw new Error('Sélectionnez une fiche client ERP.');
+ const {data:client,error}=await sb.from('erp_clients').select('*').eq('id',clientId).single();
+ if(error)throw error;
+ if(!client.actif||isSupplierCategory(client))throw new Error('Choisissez une fiche client ERP active.');
+ if(!Object.hasOwn(client,'pliage_tarifs'))throw new Error('La migration des tarifs Pliage doit être installée dans Supabase.');
+ const saved=await saveErpPliageTarif(client,{...client.pliage_tarifs,primary:tarif});
+ return {id:String(saved.id),name:saved.nom};
+}
+
 function rmlPliageQuoteClientHtml(name,erpClientId){
  const heading='<strong>Client</strong><br>'+v42E(name);
  if(!currentUser||!hasPerm('pliage'))return heading;
@@ -6576,7 +6651,7 @@ function rmlInstallPliageSettingsFeedback(){
   const result=originalStatus.apply(this,arguments);
   if(modal.classList.contains('open')){
    if(ok===false)show(String(message),'error');
-   else if(/client enregistr/i.test(String(message)))show('✓ Client et tarifs enregistrés.','success');
+   else if(/^(Client enregistré|Client créé dans l’ERP|Profil rattaché à la fiche ERP)/i.test(String(message)))show('✓ '+message,'success');
   }
   return result;
  };
@@ -6719,6 +6794,7 @@ function rmlCollapsePliageUpperSettings(){
 
 function epurePliageHeader(){
  try{
+  loadAtelier();
   rmlProtectPliageSettings();
   rmlInstallPliageClientSearch();
   rmlInstallPliageSettingsFeedback();
@@ -6726,8 +6802,8 @@ function epurePliageHeader(){
   rmlInstallPliageFoldMenus();
   rmlCollapsePliageUpperSettings();
   const f=document.getElementById('pliageAppFrame'),d=f?.contentDocument;if(!d)return;
-  const all=[...d.querySelectorAll('body *')];
-  const badge=all.find(el=>/^VERSION\s*101$/i.test((el.textContent||'').trim())&&el.children.length===0);
+  const header=d.querySelector('.container > .hero');
+  const badge=header&&[...header.querySelectorAll('*')].find(el=>!el.childElementCount&&/^VERSION\s*101$/i.test(el.textContent.trim()));
   if(!badge)return;
   let box=badge.parentElement;
   while(box&&box.parentElement&&box.parentElement!==d.body){
@@ -6747,7 +6823,9 @@ function epurePliageHeader(){
 }
 function openAtelier(jobId=''){ if(!hasPerm('pliage'))return; go('atelier'); }
 function openHeures(jobId=''){ if(!hasPerm('heures'))return; go('heures'); }
-function loadAtelier(){}
+function loadAtelier(){
+ if(currentUser&&hasPerm('pliage'))document.getElementById('pliageAppFrame')?.contentWindow?.refreshPliageErpClients?.();
+}
 function loadHours(){}
 let planningWeekStart=null,planningEmployees=[],planningAssignments=[],planningLoaded=false,planningBusy=false;
 let planningDayLocks=new Set(),planningLocksReady=false;
@@ -7090,7 +7168,13 @@ async function executeReset(){if(!ensureAdminReset()||!pendingResetType)return;c
   }catch(err){console.error(err);resetLog.textContent='ERREUR : '+err.message;alert('Erreur pendant la réinitialisation : '+err.message)}finally{executeResetBtn.disabled=false;executeResetBtn.textContent='Confirmer la réinitialisation'}}
 executeResetBtn.onclick=executeReset;
 function renderDashboard(){if(['administrateur','direction'].includes(currentAccess?.role||'')&&typeof v46LoadApprovals==='function')setTimeout(v46LoadApprovals,0);mClients.textContent=db.clients.filter(c=>c.actif).length;mChantiers.textContent=db.chantiers.filter(j=>['actif','atelier','en_cours'].includes(j.statut)).length;mArchives.textContent=db.chantiers.filter(j=>['archive','termine'].includes(j.statut)).length}
-function renderAll(){renderDashboard();renderClients();renderJobs();renderUsers();fillClientSelect(jobClient?.value||'');applyAccessUI()}
+function renderAll(){
+ renderDashboard();renderClients();renderJobs();renderUsers();fillClientSelect(jobClient?.value||'');applyAccessUI();
+ if(currentUser&&hasPerm('pliage')){
+  if(window.requestIdleCallback)window.requestIdleCallback(loadAtelier);
+  else setTimeout(loadAtelier,150);
+ }
+}
 (async()=>{
   try{
     const {data,error}=await sb.auth.getSession();
