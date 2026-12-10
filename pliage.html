@@ -6904,9 +6904,37 @@ if(quotePdfBtn){
 
   showTableBtn.addEventListener("click",()=>showDimensionsTable(!modal.hasAttribute("data-show-dimensions")));
 
+  function bendFullscreenTarget(){
+    const frame=window.frameElement;
+    return frame?.id==="pliageAppFrame"?frame:document.documentElement;
+  }
+
+  function expandBendDesigner(){
+    const target=bendFullscreenTarget();
+    target.setAttribute("data-rml-bend-expanded","");
+    const request=target.requestFullscreen||target.webkitRequestFullscreen;
+    if(!request)return;
+    try{
+      // Appel synchrone depuis le clic pour conserver l’activation utilisateur dans Safari.
+      request.call(target)?.catch(()=>{});
+    }catch(error){
+      // Le dessinateur occupe déjà toute la fenêtre via la mise en page de l’ERP.
+    }
+  }
+
+  function restoreBendWindow(){
+    const target=bendFullscreenTarget();
+    target.removeAttribute("data-rml-bend-expanded");
+    const owner=target.ownerDocument;
+    if((owner.fullscreenElement||owner.webkitFullscreenElement)!==target)return;
+    const exit=owner.exitFullscreen||owner.webkitExitFullscreen;
+    exit?.call(owner)?.catch(()=>{});
+  }
+
   function showBendDesigner(){
     modal.classList.add("open");
     if(modal.getAttribute("data-large-drawing")==="true")return;
+    expandBendDesigner();
     showDimensionsTable(false);
     modal.setAttribute("data-large-view","2d");
     document.getElementById("bendView3DBtn").textContent="3D";
@@ -7497,6 +7525,7 @@ if(quotePdfBtn){
     if(settingsDialog.open)settingsDialog.close();
     setLargeDrawingMode(false);
     modal.classList.remove("open");
+    restoreBendWindow();
   }
   window.RML_OPEN_BEND_PROFILE=function(index){
     const safeIndex=Math.max(0,Math.min(pieces.length-1,Number(index)||0));
