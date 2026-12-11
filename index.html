@@ -10438,7 +10438,7 @@ v373RenderTab=function(){v377OldRender();const read=document.getElementById('v37
  
 <style>
 #rmlV42Layer{position:fixed;inset:0;z-index:100050;background:#f1f5f9;overflow:auto;padding:18px;color:#14263d;font-family:inherit}
-#rmlV42Layer .v42wrap{max-width:1160px;margin:auto}
+#rmlV42Layer .v42wrap{display:flex;flex-direction:column;min-height:100%;max-width:1160px;margin:auto}
 #rmlV42Layer .v42box{background:white;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 6px #0001}
 #rmlV42Layer .v42grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #rmlV42Layer .v42grid>div{min-width:0;max-width:100%}
@@ -10491,7 +10491,8 @@ v373RenderTab=function(){v377OldRender();const read=document.getElementById('v37
 #rmlV42Layer .v42footer{display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #d7e2ee}
 #rmlV42Layer .v42footer button:first-child{background:#087f70}
 #rmlV42Layer #rmlV42Status:not(:empty){background:#fff;border-radius:9px;padding:12px;margin:12px 0}
-#rmlV42Layer #rmlV42History{background:#f8fafc}
+#rmlV42Layer #rmlV42History{flex:1 0 auto;background:#f8fafc}
+#rmlV425Preview>iframe{flex:1 1 0;height:0;min-height:0;width:100%;border:0;background:white;margin-top:8px;border-radius:8px}
 @media(max-width:700px){#rmlV42Layer .v42section{padding:12px}#rmlV42Layer .v42hero{padding:16px}#rmlV42Layer .v42hero h2{font-size:20px}}
 </style>
 <style>#rmlV42Layer button[hidden]{display:none!important}</style>
@@ -11679,7 +11680,7 @@ function rmlTradeShowPreview(d,number,{noSignature=false,saved=false}={}){
  if(!overlay){
   overlay=document.createElement('div');overlay.id='rmlV425Preview';
   overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#e8edf3;display:flex;flex-direction:column;padding:10px;box-sizing:border-box';
-  overlay.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:8px;background:white;border-radius:8px"><strong>Aperçu du bon</strong><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" id="rmlV425EmailBtn">Envoyer le PDF par e-mail</button><button type="button" id="rmlV425PrintBtn">Imprimer / PDF</button><button type="button" id="rmlV425CloseBtn" style="background:#b42330;color:white">Fermer / Retour</button></div></div><div role="status" data-email-status></div><iframe title="Aperçu du bon" style="flex:1;width:100%;border:0;background:white;margin-top:8px;border-radius:8px"></iframe>';
+  overlay.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:8px;background:white;border-radius:8px"><strong>Aperçu du bon</strong><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" id="rmlV425EmailBtn">Envoyer le PDF par e-mail</button><button type="button" id="rmlV425PrintBtn">Imprimer / PDF</button><button type="button" id="rmlV425CloseBtn" style="background:#b42330;color:white">Fermer / Retour</button></div></div><div role="status" data-email-status></div><iframe title="Aperçu du bon"></iframe>';
   document.body.appendChild(overlay);
   v42$('rmlV425CloseBtn').onclick=()=>{overlay.style.display='none';};
   v42$('rmlV425PrintBtn').onclick=async()=>{const frame=overlay.querySelector('iframe');try{await Promise.all(Array.from(frame.contentDocument.images).map(im=>im.decode?im.decode().catch(()=>{}):Promise.resolve()));frame.contentWindow.focus();frame.contentWindow.print()}catch(e){rmlV42Msg('Impression impossible : '+e.message,true)}};
