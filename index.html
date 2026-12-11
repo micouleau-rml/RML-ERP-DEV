@@ -11155,6 +11155,65 @@ function rmlV42Read(){const priced=v42$('v42Type').value==='BL'&&v42$('rmlBLPric
 let rmlTradeSaving=false;
 async function rmlV42Save(){if(rmlTradeSaving||!rmlTradeAllowedKind(v42$('v42Type').value))return;const d=rmlV42Read();if(!d.party||!d.date){rmlV42Msg('Renseigne le destinataire et la date.',true);return}if(d.lines.some(x=>!x.name.trim()||x.qty<0)){rmlV42Msg('Vérifie les désignations et quantités.',true);return}if(d.priced&&(!v42$('rmlBLTransport').validity.valid||!Number.isSafeInteger(Math.round(d.transport*100))||d.lines.some(line=>line.price<0))){rmlV42Msg('Vérifie les prix et le montant du transport.',true);return}if(d.kind==='DEVIS'&&!rmlTradeDiscountValid(d.discountCents,d.lines)){rmlV42Msg('Vérifie le montant de la remise HT.',true);return}rmlTradeSaving=true;try{const payload={kind:d.kind,date:d.date,party:d.party,address:d.address,delivery_address:d.delivery_address,job_id:d.job_id,receiver:d.receiver,doc_status:d.doc_status,notes:rmlTradeReferenceNotes(d.notes,d.reference)+(d.hidePrices?RML_BC_HIDE_PRICES_MARKER:'')+(d.priced?'\n[RML_BL_PRICING_V1:'+Math.round(d.transport*100)+']':'')+(d.discountCents?'\n[RML_QUOTE_DISCOUNT_V1:'+d.discountCents+']':'')+(d.payment?'\n[RML_QUOTE_PAYMENT_V1:'+d.payment+']':''),lines:d.lines,signature:d.signature};if(d.kind==='DEVIS')payload.vat_mode=d.vat_mode;const query=v42Current?sb.from('erp_trade_documents').update(payload).eq('id',v42Current.id):sb.from('erp_trade_documents').insert(payload);const {data,error}=await query.select('id,serial,kind,date,party,address,delivery_address,job_id,receiver,doc_status,notes,lines,signature,vat_mode,document_number').single();if(error)throw error;v42Current=data;v42SignatureData=data.signature||'';v42ChangedSignature=false;rmlTradeSavedForm=rmlTradeFormSnapshot();rmlV42Msg('ENREGISTREMENT OK — '+rmlV42Number(data));alert('ENREGISTREMENT OK');await rmlV42List()}catch(e){rmlV42Msg('Échec de sauvegarde : '+e.message+'. Vérifie que le script numerotation-annuelle.sql a été exécuté.',true)}finally{rmlTradeSaving=false}}
 function rmlV42Number(d){return d.document_number||d.kind+'-'+String(d.date||'').slice(0,4)+'-'+String(d.serial||0).padStart(4,'0')}
+const rmlTradeStatuses={brouillon:'Brouillon',emis:'Émis',livre:'Livré'};
+const rmlTradeStatusUpdates=new Set();
+
+function rmlTradeHistoryStatus(doc){
+ if(!['BC','BL'].includes(doc.kind))return v42E(rmlTradeStatuses[doc.doc_status]||doc.doc_status||'—');
+ const current=doc.doc_status??'';
+ const placeholder=Object.hasOwn(rmlTradeStatuses,current)?'':`<option value="${v42E(current)}" selected disabled>${v42E(current||'—')}</option>`;
+ const options=Object.entries(rmlTradeStatuses).map(([value,label])=>`<option value="${value}"${value===current?' selected':''}>${label}</option>`).join('');
+ return `<select aria-label="Statut du bon ${v42E(rmlV42Number(doc))}" data-id="${v42E(doc.id)}" data-kind="${v42E(doc.kind)}" data-status="${v42E(current)}"${doc.doc_status==null?' data-null-status':''}${rmlTradeStatusUpdates.has(String(doc.id))?' disabled':''} onchange="rmlTradeChangeHistoryStatus(this)">${placeholder}${options}</select><small role="status"></small>`;
+}
+
+async function rmlTradeChangeHistoryStatus(select){
+ const {id,kind,status:previous}=select.dataset;
+ const next=select.value;
+ if(!['BC','BL'].includes(kind)||!rmlTradeAllowedKind(kind)||!Object.hasOwn(rmlTradeStatuses,next)||rmlTradeStatusUpdates.has(id)){
+  select.value=previous;
+  return;
+ }
+ const status=select.nextElementSibling;
+ rmlTradeStatusUpdates.add(id);
+ select.disabled=true;
+ status.textContent='Enregistrement…';
+ try{
+  const query=sb.from('erp_trade_documents').update({doc_status:next}).eq('id',id).eq('kind',kind);
+  const guarded=select.hasAttribute('data-null-status')?query.is('doc_status',null):query.eq('doc_status',previous);
+  const {data,error}=await guarded.select('doc_status').maybeSingle();
+  if(error)throw error;
+  if(!data||data.doc_status!==next)throw new Error('Actualisez l’historique avant de réessayer.');
+  const row=rmlTradeHistoryRows.find(doc=>String(doc.id)===id);
+  if(row)row.doc_status=next;
+  if(String(v42Current?.id)===id){
+   const state=v42$('v42State');
+   const savedForm=rmlTradeSavedForm?JSON.parse(rmlTradeSavedForm):null;
+   if(state.value===(savedForm?.doc_status??v42Current.doc_status??'brouillon'))state.value=next;
+   v42Current.doc_status=next;
+   if(savedForm){
+    savedForm.doc_status=next;
+    rmlTradeSavedForm=JSON.stringify(savedForm);
+   }
+  }
+  select.dataset.status=next;
+  select.removeAttribute('data-null-status');
+  status.textContent='Statut enregistré.';
+ }catch(error){
+  select.value=previous;
+  status.textContent='Statut non enregistré. '+error.message;
+ }finally{
+  rmlTradeStatusUpdates.delete(id);
+  const currentSelect=[...v42$('rmlV42History').querySelectorAll('select[data-id]')].find(field=>field.dataset.id===id);
+  if(currentSelect&&currentSelect!==select){
+   currentSelect.value=select.dataset.status;
+   currentSelect.dataset.status=select.dataset.status;
+   if(!select.hasAttribute('data-null-status'))currentSelect.removeAttribute('data-null-status');
+   currentSelect.nextElementSibling.textContent=status.textContent;
+   currentSelect.disabled=false;
+  }
+  select.disabled=false;
+ }
+}
 function rmlTradeHistoryHtml(documents){
  const rows=[...documents].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.serial||0)-Number(a.serial||0));
  if(!rows.length)return '<p>Aucun bon enregistré.</p>';
@@ -11166,8 +11225,7 @@ function rmlTradeHistoryHtml(documents){
   const months=years.get(year);if(!months.has(month))months.set(month,[]);months.get(month).push(d);
  }
  const monthNames=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
- const statuses={brouillon:'Brouillon',emis:'Émis',livre:'Livré'};
- return [...years].map(([year,months])=>`<section class="rml-history-year"><h3 style="background:#163e5c;color:white;padding:12px 16px;border-radius:9px">${v42E(year)}</h3>${[...months].map(([month,docs])=>`<details open class="rml-history-month" style="margin:14px 0;border:1px solid #cad9e5;border-radius:10px;background:white;padding:12px"><summary style="cursor:pointer;font-size:17px;font-weight:750;color:#155e7c">${v42E(month?monthNames[Number(month)-1]+' '+year:'Date non renseignée')} · ${docs.length} bon${docs.length>1?'s':''}</summary><div class="v42scroll"><table><thead><tr><th>Client / Fournisseur</th><th>Numéro</th><th>Date</th><th>Statut</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td><strong>${v42E(d.party||'Destinataire non renseigné')}</strong><div class="v42hint">${d.kind==='DEVIS'?'Client · Devis':d.kind==='BL'?'Client · Bon de livraison':'Fournisseur · Bon de commande'}</div></td><td>${v42E(rmlV42Number(d))}</td><td>${v42E(/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')?d.date.split('-').reverse().join('/'):d.date||'—')}</td><td>${v42E(statuses[d.doc_status]||d.doc_status||'—')}</td><td>${d.kind==='DEVIS'?`<button onclick="rmlV42Edit('${v42E(d.id)}')">Ouvrir</button>`:`<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" onclick="rmlV42OpenSavedPreview('${v42E(d.id)}')">Ouvrir</button><button type="button" class="v42gray" onclick="rmlV42Edit('${v42E(d.id)}')">Modifier</button></div>`}</td></tr>`).join('')}</tbody></table></div></details>`).join('')}</section>`).join('');
+ return [...years].map(([year,months])=>`<section class="rml-history-year"><h3 style="background:#163e5c;color:white;padding:12px 16px;border-radius:9px">${v42E(year)}</h3>${[...months].map(([month,docs])=>`<details open class="rml-history-month" style="margin:14px 0;border:1px solid #cad9e5;border-radius:10px;background:white;padding:12px"><summary style="cursor:pointer;font-size:17px;font-weight:750;color:#155e7c">${v42E(month?monthNames[Number(month)-1]+' '+year:'Date non renseignée')} · ${docs.length} bon${docs.length>1?'s':''}</summary><div class="v42scroll"><table><thead><tr><th>Client / Fournisseur</th><th>Numéro</th><th>Date</th><th>Statut</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td><strong>${v42E(d.party||'Destinataire non renseigné')}</strong><div class="v42hint">${d.kind==='DEVIS'?'Client · Devis':d.kind==='BL'?'Client · Bon de livraison':'Fournisseur · Bon de commande'}</div></td><td>${v42E(rmlV42Number(d))}</td><td>${v42E(/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')?d.date.split('-').reverse().join('/'):d.date||'—')}</td><td>${rmlTradeHistoryStatus(d)}</td><td>${d.kind==='DEVIS'?`<button onclick="rmlV42Edit('${v42E(d.id)}')">Ouvrir</button>`:`<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" onclick="rmlV42OpenSavedPreview('${v42E(d.id)}')">Ouvrir</button><button type="button" class="v42gray" onclick="rmlV42Edit('${v42E(d.id)}')">Modifier</button></div>`}</td></tr>`).join('')}</tbody></table></div></details>`).join('')}</section>`).join('');
 }
 let rmlTradeHistoryKind='';
 let rmlTradeHistoryRows=[];
