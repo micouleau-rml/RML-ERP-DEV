@@ -1815,12 +1815,6 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
     align-self: start !important;
     flex: none !important;
   }
-  .project-action-grid > #loadProjectBtn {
-    min-height: 48px !important;
-    height: 48px !important;
-    align-self: start !important;
-    flex: none !important;
-  }
 }
 </style>
 <style>
@@ -1877,6 +1871,7 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
     </div>
     <div class="install">
   <button class="btn-new" id="newProjectBtn">Nouveau devis</button>
+  <button type="button" class="btn-secondary" id="loadProjectBtn">Mes devis</button>
   <button class="btn-primary" id="openSettingsBtn">Réglages</button>
   <button class="btn-light" id="calpinageBtn">📐 Calepinage</button>
   <button class="btn-secondary" id="bendDesignerBtn">📐 Calcul du développé</button>
@@ -2041,7 +2036,6 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
         <div class="project-action-grid">
           <button class="btn-primary" id="saveProjectBtn">Enregistrer projet</button>
           <button type="button" class="btn-primary" id="rmlSendAtelierBtn" style="background:#176b48">Envoyer Atelier</button>
-          <button class="btn-secondary" id="loadProjectBtn">Mes devis</button>
         </div>
         <div class="manual-backup-wrap">
           <button type="button" class="btn-light manual-backup-toggle" id="manualBackupToggle" aria-expanded="false" aria-controls="manualBackupPanel">
@@ -4861,45 +4855,20 @@ function newProject(clientId=""){
   if(!clientId)alert("Nouveau devis prêt.");
 }
 function loadProjects(){
-  let projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]");
-  let folders=loadProjectFolders();
-  const safeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  let projects=[];
+  let storageError=false;
+  try{
+    const stored=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]");
+    if(!Array.isArray(stored))throw new Error("Format des devis invalide.");
+    projects=stored.filter(project=>project&&typeof project==="object"&&!Array.isArray(project));
+  }catch{
+    storageError=true;
+  }
   const normalizedName=value=>String(value||"").trim().toLocaleUpperCase("fr-FR");
   const projectClientName=project=>{
     const client=getPliageProfile(String(project.clientId||project.selectedClientId||project.client?.id||""));
     return client?.name||project.client?.name||project.clientName||"Client non renseigné";
   };
-
-  // V100 : chaque client possède automatiquement son dossier dans « Mes devis ».
-  let foldersChanged=false;
-  clients.forEach(client=>{
-    const name=String(client?.name||"").trim();
-    if(!name || folders.some(folder=>normalizedName(folder.name)===normalizedName(name)))return;
-    folders.push({id:crypto.randomUUID(),name});
-    foldersChanged=true;
-  });
-  let projectsChanged=false;
-  projects.forEach(project=>{
-    if(project.folderId && folders.some(folder=>folder.id===project.folderId))return;
-    const clientName=projectClientName(project);
-    if(!clientName || clientName==="Client non renseigné")return;
-    let folder=folders.find(item=>normalizedName(item.name)===normalizedName(clientName));
-    if(!folder){
-      folder={id:crypto.randomUUID(),name:clientName};
-      folders.push(folder);
-      foldersChanged=true;
-    }
-    project.folderId=folder.id;
-    projectsChanged=true;
-  });
-  folders.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"fr",{sensitivity:"base",numeric:true}));
-  projects.sort((a,b)=>{
-    const byClient=projectClientName(a).localeCompare(projectClientName(b),"fr",{sensitivity:"base",numeric:true});
-    if(byClient)return byClient;
-    return String(a.name||a.projectName||"").localeCompare(String(b.name||b.projectName||""),"fr",{sensitivity:"base",numeric:true});
-  });
-  if(foldersChanged)saveProjectFolders(folders);
-  if(projectsChanged)localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));
 
   document.getElementById("projectsModal")?.remove();
   const modal=document.createElement("div");
@@ -4915,10 +4884,12 @@ function loadProjects(){
   toolbar.appendChild(search);box.appendChild(toolbar);
   // V111 : diagnostic local non destructif lorsque les projets semblent absents.
   if(!projects.length){
-    const backupKeys=Object.keys(localStorage).filter(key=>key.startsWith("rml_pliage_projects_backup_v109_"));
+    const backupKeys=storageError?[]:Object.keys(localStorage).filter(key=>key.startsWith("rml_pliage_projects_backup_v109_"));
     const diagnostic=document.createElement("div");
     diagnostic.style.cssText="margin:10px 0;padding:11px 13px;background:#fff8e8;border:1px solid #e8cb85;border-radius:9px;color:#694a12;font-size:13px;line-height:1.5";
-    diagnostic.textContent="Aucun projet enregistré dans ce navigateur. " + (backupKeys.length ? `${backupKeys.length} copie(s) de sécurité locale(s) détectée(s). Ne les effacez pas.` : "Aucune copie de sécurité V109 détectée ici.") + " Vérifiez l’état de synchronisation Supabase avant toute restauration.";
+    diagnostic.textContent=storageError
+      ? "Impossible de lire les devis enregistrés dans ce navigateur. Vérifiez l’état de synchronisation Supabase."
+      : "Aucun projet enregistré dans ce navigateur. " + (backupKeys.length ? `${backupKeys.length} copie(s) de sécurité locale(s) détectée(s). Ne les effacez pas.` : "Aucune copie de sécurité V109 détectée ici.") + " Vérifiez l’état de synchronisation Supabase avant toute restauration.";
     box.appendChild(diagnostic);
   }
 
