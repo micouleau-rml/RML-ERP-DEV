@@ -63,6 +63,7 @@ h1{margin:0;font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.05}
 .col-12{grid-column:span 12}.col-6{grid-column:span 6}.col-4{grid-column:span 4}.col-3{grid-column:span 3}.col-2{grid-column:span 2}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .project-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1 0 100%;width:100%}
+#projectSaveStatus:empty{position:absolute}
 .project-action-grid button{width:100%;min-width:0;box-sizing:border-box;min-height:74px;white-space:normal;overflow-wrap:break-word}
 .manual-backup-wrap{flex:1 0 100%;width:100%}
 .manual-backup-toggle{width:100%;position:relative;display:flex;align-items:center;justify-content:center;text-align:center}
@@ -2034,8 +2035,9 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
       <div class="actions">
         <button type="button" class="btn-primary" id="quotePdfBtn">Voir le devis PDF numéroté</button>
         <div class="project-action-grid">
-          <button class="btn-primary" id="saveProjectBtn">Enregistrer projet</button>
+          <button type="button" class="btn-primary" id="saveProjectBtn">Enregistrer projet</button>
           <button type="button" class="btn-primary" id="rmlSendAtelierBtn" style="background:#176b48">Envoyer Atelier</button>
+          <div id="projectSaveStatus" role="status" aria-atomic="true" style="grid-column:1 / -1"></div>
         </div>
         <div class="manual-backup-wrap">
           <button type="button" class="btn-light manual-backup-toggle" id="manualBackupToggle" aria-expanded="false" aria-controls="manualBackupPanel">
@@ -4792,17 +4794,35 @@ function persistCurrentProjectRecord({createIfMissing=true}={}){
   if(index>=0)projects[index]=projectData;
   else projects.push(projectData);
 
+  const serializedProjects=JSON.stringify(projects);
+  try{
+    localStorage.setItem(PROJECTS_KEY,serializedProjects);
+  }catch(error){
+    // L’ajout à la file de synchronisation peut échouer après l’écriture locale.
+    if(localStorage.getItem(PROJECTS_KEY)!==serializedProjects)throw error;
+    console.warn("Projet enregistré localement, mise en file de synchronisation incomplète.",error);
+  }
   currentLoadedProjectId=projectData.id;
-  localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));
   return projectData;
 }
 
 function saveCurrentProject(){
-  const saved=persistCurrentProjectRecord({createIfMissing:true});
-  if(saved)alert("Projet enregistré : " + saved.name);
+  const status=document.getElementById("projectSaveStatus");
+  try{
+    const saved=persistCurrentProjectRecord();
+    status.className="success-text";
+    status.textContent=`Projet « ${saved.name} » enregistré sur cet appareil.`;
+  }catch(error){
+    console.error("Échec de l’enregistrement du projet Pliage",error);
+    status.className="danger-text";
+    status.textContent=error?.name==="QuotaExceededError"
+      ? "Projet non enregistré : le stockage du navigateur est plein."
+      : "Projet non enregistré : impossible d’écrire dans le stockage du navigateur.";
+  }
 }
 
 function newProject(clientId=""){
+  document.getElementById("projectSaveStatus").textContent="";
   restoreLaborTime();
 
   clearTimeout(projectAutosaveTimer);
@@ -4898,6 +4918,7 @@ function loadProjects(){
   const saveProjectsList=()=>localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));
   const openSelectedProject=(selected)=>{
     if(!selected)return alert("Projet invalide.");
+    document.getElementById("projectSaveStatus").textContent="";
     currentLoadedProjectId=selected.id||"";
     const projectReference=selected.name||selected.projectName||"Projet sans référence";
     projectNameInput.value=selected.name||selected.projectName||"";
