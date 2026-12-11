@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V47.29</title>
+<title>RML ERP — V48</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -146,6 +146,10 @@ dialog[open]{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);max-
 #rml428Save{background:#d8ecff}
 #rml429Open{background:#b6f0c3}
 #rmlPreviewPrint{background:#f4c430}
+.rml-address-options summary{cursor:pointer}
+.rml-address-options > div{display:flex;flex-wrap:wrap;gap:4px 12px}
+.rml-contact-link{color:#07558a;text-decoration:underline;text-underline-offset:.16em}
+@media (pointer:coarse){.rml-contact-link{display:inline-flex;align-items:center;min-height:44px}}
 </style>
 
 <style>
@@ -788,7 +792,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V47.29.</p>
+    <p>Connexion sécurisée à RML ERP — V48.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -805,7 +809,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V47.29</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.8</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -5290,7 +5294,49 @@ function rmlContactAdd(data={}){
 }
 function rmlContactLoad(raw){const root=document.getElementById('rmlClientContacts');root.innerHTML='';const contacts=rmlContactParse(raw);(contacts.length?contacts:[{}]).forEach(rmlContactAdd)}
 document.getElementById('rmlAddClientContact').onclick=()=>rmlContactAdd();
-function rmlContactHtml(raw){return rmlContactParse(raw).map(c=>{const label=[c.name,c.role].filter(Boolean).join(' — ');const phones=[['Fixe',c.fixed],['Mobile',c.mobile],['Autre',c.other]].filter(x=>x[1]).map(([kind,value])=>kind+' : '+value.split(' / ').map(phone=>'<a href="tel:'+phone.replace(/[^+\d]/g,'')+'">'+esc(phone)+'</a>').join(' / ')).join('<br>');return '<div style="margin:5px 0">'+(label?'<strong>'+esc(label)+'</strong>'+(phones?'<br>':''):'')+phones+'</div>'}).join('')||'Non renseigné'}
+function rmlPhoneLink(value){
+ const phone=String(value||'').trim();
+ if(!/^(?:\+|00)?[\d\s().-]+$/.test(phone))return esc(phone);
+ const international=phone.replace(/^(\+\d{1,3}|00\d{1,3})\s*\(0\)/,'$1');
+ const number=international.replace(/[^+\d]/g,'').replace(/^00/,'+');
+ if(!/^\+?\d{7,15}$/.test(number))return esc(phone);
+ return `<a class="rml-contact-link" href="tel:${number}">${esc(phone)}</a>`;
+}
+function rmlAddressLink(value,fallback=''){
+ const address=String(value||'').trim();
+ if(!address)return esc(fallback);
+ const apple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+ const url=new URL(apple?'https://maps.apple.com/directions':'https://www.google.com/maps/dir/');
+ if(!apple)url.searchParams.set('api','1');
+ url.searchParams.set('destination',address);
+ return `<a class="rml-contact-link" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${esc(address)}</a>`;
+}
+function rmlAddressOptions(value,fallback=''){
+ const address=String(value||'').trim();
+ if(!address)return esc(fallback);
+ const plans=new URL('https://maps.apple.com/directions');
+ plans.searchParams.set('destination',address);
+ const google=new URL('https://www.google.com/maps/dir/');
+ google.searchParams.set('api','1');
+ google.searchParams.set('destination',address);
+ const waze=new URL('https://waze.com/ul');
+ waze.searchParams.set('q',address);
+ waze.searchParams.set('navigate','yes');
+ waze.searchParams.set('utm_source','rml_erp');
+ const links=[['Plans',plans],['Google Maps',google],['Waze',waze]].map(([label,url])=>
+  `<a class="rml-contact-link" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${label}</a>`
+ ).join('');
+ return `<details class="rml-address-options"><summary class="rml-contact-link">${esc(address)}</summary><div>${links}</div></details>`;
+}
+function rmlContactHtml(raw,fallback='Non renseigné'){
+ return rmlContactParse(raw).map(contact=>{
+  const label=[contact.name,contact.role].filter(Boolean).join(' — ');
+  const phones=[['Fixe',contact.fixed],['Mobile',contact.mobile],['Autre',contact.other]]
+   .filter(([,value])=>value)
+   .map(([kind,value])=>kind+' : '+value.split(/\s*[/;,]\s*/).map(rmlPhoneLink).join(' / ')).join('<br>');
+  return '<div>'+(label?'<strong>'+esc(label)+'</strong>'+(phones?'<br>':''):'')+phones+'</div>';
+ }).join('')||esc(fallback);
+}
 const clientDrafts=new Map();
 let clientFormLoading=false;
 
@@ -6118,10 +6164,10 @@ async function applyCompanySearchResult(i){
 function rmlClientDisplayNotes(raw){
  return String(raw||'').replace(/\n?\[RML_(?:CLIENT_IDENTITY_V1|CLIENT_PAYMENT_V1|LIVRAISON_V1):[^\]\r\n]*\]/g,'').trim();
 }
-function openClientFolder(id){const c=db.clients.find(x=>x.id===id);if(!c)return;const jobs=db.chantiers.filter(j=>j.client_id===id).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));const visibleNotes=rmlClientDisplayNotes(c.notes);const linked=!!c.pennylane_customer_id;clientFolderTitle.textContent=c.nom;clientFolderContent.innerHTML=`<div class="client-folder-actions">${hasPerm('clients')&&!isSupplierCategory(c)?`<button type="button" class="btn secondary" aria-pressed="${c.also_supplier===true}" onclick="toggleClientSupplierRole('${esc(c.id)}',this)">${c.also_supplier===true?'Retirer de la liste fournisseurs':'Ajouter aussi aux fournisseurs'}</button>`:''}${hasPerm('clients')?`<button class="btn client-primary-action client-edit-action" onclick="editClient('${c.id}')">✎ Modifier le client</button><button class="btn client-primary-action client-portal-action" onclick="openCompanySearch('${c.id}')">⌕ Rechercher sur le Portail des entreprises</button><button class="btn client-primary-action client-portal-action" onclick="openClientPappers('${c.id}')">⌕ Pappers</button>`:''}${hasPerm('chantiers')?`<button class="btn client-primary-action client-job-action" onclick="closeModal('clientFolderModal');prefillJob('${c.id}')">+ Nouveau chantier</button>`:''}${hasPerm('clients')?`<button class="btn secondary" onclick="toggleClient('${c.id}');closeModal('clientFolderModal')">${c.actif?'Archiver':'Réactiver'}</button><button class="btn danger" onclick="deleteClient('${c.id}')">Supprimer</button>`:''}</div><div class="panel" style="margin:0 0 14px"><div class="grid2"><div><strong>Client</strong><div class="muted">${esc(c.nom)}</div></div><div><strong>Code RML</strong><div class="muted">${esc(c.code||'')}</div></div><div><strong>Catégorie</strong><div class="muted">${esc(c.categorie||'Non classé')}</div></div><div><strong>Responsable</strong><div class="muted">${esc(c.responsable||'Non renseigné')}</div></div><div><strong>Téléphone</strong><div class="muted">${esc(c.telephone||'Non renseigné')}</div></div><div><strong>E-mail</strong><div class="muted">${esc(c.email||'Non renseigné')}</div></div><div><strong>SIREN</strong><div class="muted">${esc(c.siren||'Non renseigné')}</div></div><div><strong>SIRET du siège</strong><div class="muted">${esc(c.siret||'Non renseigné')}</div></div><div class="full"><strong>Adresse</strong><div class="muted">${esc(c.adresse||'Non renseignée')}</div></div>${visibleNotes?`<div class="full"><strong>Notes</strong><div class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(visibleNotes)}</div></div>`:''}</div></div><div class="pennylane-box" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><strong>Pennylane</strong><div class="muted" style="margin-top:3px">Architecture V0.10.1 préparée pour le rapprochement et la future synchronisation API.</div></div><span class="pennylane-state ${linked?'linked':''}">${linked?'Lié · ID '+esc(c.pennylane_customer_id):pennylaneReady()?'Non synchronisé':'Migration SQL V0.10.1 à appliquer'}</span></div>${c.pennylane_external_reference?`<div class="muted" style="margin-top:8px">Référence externe : ${esc(c.pennylane_external_reference)}</div>`:''}</div><h3 style="color:var(--navy);margin:8px 0 12px">Chantiers de ce client (${jobs.length})</h3>${jobs.length?`<div class="tablewrap"><table class="table"><thead><tr><th>Chantier</th><th>Adresse</th><th>Statut</th><th>Date</th></tr></thead><tbody>${jobs.map(j=>`<tr class="client-row" tabindex="0" onclick="closeModal('clientFolderModal');openJob('${j.id}')" onkeydown="if(event.key==='Enter'){this.click()}"><td><strong>${esc(j.nom)}</strong></td><td>${esc(j.adresse||'')}</td><td><span class="status ${esc(({en_cours:'En cours',attente:'En attente',actif:'Actif',atelier:'Atelier',termine:'Terminé',archive:'Archivé',sav:'SAV'}[j.statut]||j.statut))}">${esc(({en_cours:'En cours',attente:'En attente',actif:'Actif',atelier:'Atelier',termine:'Terminé',archive:'Archivé',sav:'SAV'}[j.statut]||j.statut))}</span></td><td>${formatDateFR(j.date_debut)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucun chantier pour ce client.</div>'}`;openModal('clientFolderModal')}
+function openClientFolder(id){const c=db.clients.find(x=>x.id===id);if(!c)return;const jobs=db.chantiers.filter(j=>j.client_id===id).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));const visibleNotes=rmlClientDisplayNotes(c.notes);const linked=!!c.pennylane_customer_id;clientFolderTitle.textContent=c.nom;clientFolderContent.innerHTML=`<div class="client-folder-actions">${hasPerm('clients')&&!isSupplierCategory(c)?`<button type="button" class="btn secondary" aria-pressed="${c.also_supplier===true}" onclick="toggleClientSupplierRole('${esc(c.id)}',this)">${c.also_supplier===true?'Retirer de la liste fournisseurs':'Ajouter aussi aux fournisseurs'}</button>`:''}${hasPerm('clients')?`<button class="btn client-primary-action client-edit-action" onclick="editClient('${c.id}')">✎ Modifier le client</button><button class="btn client-primary-action client-portal-action" onclick="openCompanySearch('${c.id}')">⌕ Rechercher sur le Portail des entreprises</button><button class="btn client-primary-action client-portal-action" onclick="openClientPappers('${c.id}')">⌕ Pappers</button>`:''}${hasPerm('chantiers')?`<button class="btn client-primary-action client-job-action" onclick="closeModal('clientFolderModal');prefillJob('${c.id}')">+ Nouveau chantier</button>`:''}${hasPerm('clients')?`<button class="btn secondary" onclick="toggleClient('${c.id}');closeModal('clientFolderModal')">${c.actif?'Archiver':'Réactiver'}</button><button class="btn danger" onclick="deleteClient('${c.id}')">Supprimer</button>`:''}</div><div class="panel" style="margin:0 0 14px"><div class="grid2"><div><strong>Client</strong><div class="muted">${esc(c.nom)}</div></div><div><strong>Code RML</strong><div class="muted">${esc(c.code||'')}</div></div><div><strong>Catégorie</strong><div class="muted">${esc(c.categorie||'Non classé')}</div></div><div><strong>Responsable</strong><div class="muted">${esc(c.responsable||'Non renseigné')}</div></div><div><strong>Téléphone</strong><div class="muted">${rmlContactHtml(c.telephone)}</div></div><div><strong>E-mail</strong><div class="muted">${esc(c.email||'Non renseigné')}</div></div><div><strong>SIREN</strong><div class="muted">${esc(c.siren||'Non renseigné')}</div></div><div><strong>SIRET du siège</strong><div class="muted">${esc(c.siret||'Non renseigné')}</div></div><div class="full"><strong>Adresse</strong><div class="muted">${rmlAddressOptions(c.adresse,'Non renseignée')}</div></div>${visibleNotes?`<div class="full"><strong>Notes</strong><div class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(visibleNotes)}</div></div>`:''}</div></div><div class="pennylane-box" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><strong>Pennylane</strong><div class="muted" style="margin-top:3px">Architecture V0.10.1 préparée pour le rapprochement et la future synchronisation API.</div></div><span class="pennylane-state ${linked?'linked':''}">${linked?'Lié · ID '+esc(c.pennylane_customer_id):pennylaneReady()?'Non synchronisé':'Migration SQL V0.10.1 à appliquer'}</span></div>${c.pennylane_external_reference?`<div class="muted" style="margin-top:8px">Référence externe : ${esc(c.pennylane_external_reference)}</div>`:''}</div><h3 style="color:var(--navy);margin:8px 0 12px">Chantiers de ce client (${jobs.length})</h3>${jobs.length?`<div class="tablewrap"><table class="table"><thead><tr><th>Chantier</th><th>Adresse</th><th>Statut</th><th>Date</th></tr></thead><tbody>${jobs.map(j=>`<tr class="client-row" tabindex="0" onclick="if(!event.target.closest('a, summary')){closeModal('clientFolderModal');openJob('${j.id}')}" onkeydown="if(event.target===this&&event.key==='Enter'){this.click()}"><td><strong>${esc(j.nom)}</strong></td><td>${rmlAddressOptions(j.adresse)}</td><td><span class="status ${esc(({en_cours:'En cours',attente:'En attente',actif:'Actif',atelier:'Atelier',termine:'Terminé',archive:'Archivé',sav:'SAV'}[j.statut]||j.statut))}">${esc(({en_cours:'En cours',attente:'En attente',actif:'Actif',atelier:'Atelier',termine:'Terminé',archive:'Archivé',sav:'SAV'}[j.statut]||j.statut))}</span></td><td>${formatDateFR(j.date_debut)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucun chantier pour ce client.</div>'}`;openModal('clientFolderModal')}
 function clientInitial(name){const s=clientDirectoryName(name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(!s)return '#';const ch=s[0];return /[A-Z]/.test(ch)?ch:/[0-9]/.test(ch)?'0-9':'#'}
 function buildClientAlphabet(){if(!window.clientAlphabet)return;const letters=['TOUS','0-9',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];clientAlphabet.innerHTML=letters.map(l=>`<button type="button" class="client-letter ${clientAlpha===l?'active':''}" data-letter="${l}">${l==='TOUS'?'Tous':l}</button>`).join('');clientAlphabet.querySelectorAll('[data-letter]').forEach(b=>b.onclick=()=>{clientAlpha=b.dataset.letter;buildClientAlphabet();renderClients()})}
-function renderClients(){renderClientDirectoryTabs();buildClientAlphabet();const kind=showDirectorySuppliers?'fournisseur':'client';const rows=getVisibleClientRows();if(window.clientResultCount)clientResultCount.textContent=`${rows.length} ${kind}${rows.length>1?'s':''}`;if(window.clientLetterLabel)clientLetterLabel.textContent=clientAlpha==='TOUS'?'Tous':clientAlpha;if(!rows.length){clientsTable.innerHTML='<div class="empty">Aucun '+kind+' correspondant.</div>';return}const counts=new Map();db.chantiers.forEach(j=>counts.set(j.client_id,(counts.get(j.client_id)||0)+1));clientsTable.innerHTML='<div class="tablewrap"><table class="table clients-compact"><thead><tr><th>'+ (showDirectorySuppliers?'Fournisseur':'Client') +'</th><th>Catégorie</th><th>Responsable</th><th>Contact</th><th>Adresse</th><th>Chantiers</th><th></th></tr></thead><tbody>'+rows.map(c=>`<tr class="client-row" tabindex="0" onclick="openClientFolder('${c.id}')" onkeydown="if(event.key==='Enter'){this.click()}"><td><span class="client-status-dot ${c.actif?'':'archived'}"></span><strong>${esc(c.nom)}</strong><br><span class="muted">${esc(c.code||'')}${c.pennylane_customer_id?' · Pennylane lié':''}</span></td><td>${esc(c.categorie||'Non classé')}</td><td>${esc(c.responsable||'')}</td><td>${esc(c.telephone||'')}${c.telephone&&c.email?'<br>':''}${esc(c.email||'')}</td><td>${esc(c.adresse||'')}</td><td><strong>${counts.get(c.id)||0}</strong></td><td class="client-chevron">›</td></tr>`).join('')+'</tbody></table></div>'}
+function renderClients(){renderClientDirectoryTabs();buildClientAlphabet();const kind=showDirectorySuppliers?'fournisseur':'client';const rows=getVisibleClientRows();if(window.clientResultCount)clientResultCount.textContent=`${rows.length} ${kind}${rows.length>1?'s':''}`;if(window.clientLetterLabel)clientLetterLabel.textContent=clientAlpha==='TOUS'?'Tous':clientAlpha;if(!rows.length){clientsTable.innerHTML='<div class="empty">Aucun '+kind+' correspondant.</div>';return}const counts=new Map();db.chantiers.forEach(j=>counts.set(j.client_id,(counts.get(j.client_id)||0)+1));clientsTable.innerHTML='<div class="tablewrap"><table class="table clients-compact"><thead><tr><th>'+ (showDirectorySuppliers?'Fournisseur':'Client') +'</th><th>Catégorie</th><th>Responsable</th><th>Contact</th><th>Adresse</th><th>Chantiers</th><th></th></tr></thead><tbody>'+rows.map(c=>`<tr class="client-row" tabindex="0" onclick="if(!event.target.closest('a, summary'))openClientFolder('${c.id}')" onkeydown="if(event.target===this&&event.key==='Enter'){this.click()}"><td><span class="client-status-dot ${c.actif?'':'archived'}"></span><strong>${esc(c.nom)}</strong><br><span class="muted">${esc(c.code||'')}${c.pennylane_customer_id?' · Pennylane lié':''}</span></td><td>${esc(c.categorie||'Non classé')}</td><td>${esc(c.responsable||'')}</td><td>${rmlContactHtml(c.telephone,'')}${esc(c.email||'')}</td><td>${rmlAddressOptions(c.adresse)}</td><td><strong>${counts.get(c.id)||0}</strong></td><td class="client-chevron">›</td></tr>`).join('')+'</tbody></table></div>'}
 clientSearch.oninput=renderClients;clientFilter.onchange=renderClients;clientCategoryFilter.onchange=renderClients;
 function fillClientSelect(selected='',query=''){const q=String(query||'').trim().toLowerCase();const active=db.clients.filter(c=>(c.actif||c.id===selected)&&(!q||[c.nom,c.code,c.adresse].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).slice(0,120);jobClient.innerHTML='<option value="">'+(q?'Sélectionner parmi les résultats…':'Sélectionner un client…')+'</option>'+active.map(c=>`<option value="${c.id}" ${c.id===selected?'selected':''}>${esc(c.nom)}${c.code?' — '+esc(c.code):''}</option>`).join('');if(selected&&!active.some(c=>c.id===selected)){const c=db.clients.find(c=>c.id===selected);if(c)jobClient.insertAdjacentHTML('beforeend',`<option value="${c.id}" selected>${esc(c.nom)}</option>`)}}
 function rmlJobClientAddress(){
@@ -6386,8 +6432,8 @@ async function rmlPreviewJob(id){
   const {data,error}=await sb.from('erp_modules_data').select('payload,updated_at').eq('chantier_id',id).eq('module','preparation').eq('entity_type','chantier').eq('deleted',false).order('updated_at',{ascending:false}).limit(1);
   if(error)throw error;
   const p=data?.[0]?.payload||{},info=p.info||{},sections=p.sections||{};
-  const field=(label,value)=>`<div style="padding:5px 0"><strong>${esc(label)} :</strong> ${esc(String(value??'').trim()||'—')}</div>`;
-  let content=`<h2 style="margin:0 0 12px;color:#153b5b">RML GOUTTIÈRE ALU — FICHE CHANTIER</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 16px;padding:12px;background:#f1f5f9;border-radius:8px">${field('Client',info.client||c?.nom)}${field('Adresse client',info.adresse_client||c?.adresse)}${field('Chantier',info.chantier||j.nom)}${field('Adresse chantier',info.adresse??j.adresse)}${field('Contact chantier',info.contact_chantier??j.contact_nom)}${field('Téléphone chantier',info.telephone_contact??j.contact_telephone??j.contact_tel)}${field('Chef d’équipe',info.chef??j.chef_equipe)}${field('Date prévue',formatDateFR(info.date||j.date_debut))}${field('Horaires',info.horaires)}${field('Accès',info.acces)}</div>`;
+  const field=(label,value,render=(text)=>esc(String(text??'').trim()||'—'))=>`<div style="padding:5px 0"><strong>${esc(label)} :</strong> ${render(value,'—')}</div>`;
+  let content=`<h2 style="margin:0 0 12px;color:#153b5b">RML GOUTTIÈRE ALU — FICHE CHANTIER</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 16px;padding:12px;background:#f1f5f9;border-radius:8px">${field('Client',info.client||c?.nom)}${field('Adresse client',info.adresse_client||c?.adresse,rmlAddressOptions)}${field('Chantier',info.chantier||j.nom)}${field('Adresse chantier',info.adresse??j.adresse,rmlAddressOptions)}${field('Contact chantier',info.contact_chantier??j.contact_nom)}${field('Téléphone chantier',info.telephone_contact??j.contact_telephone??j.contact_tel,rmlContactHtml)}${field('Chef d’équipe',info.chef??j.chef_equipe)}${field('Date prévue',formatDateFR(info.date||j.date_debut))}${field('Horaires',info.horaires)}${field('Accès',info.acces)}</div>`;
   let count=0;
   for(const [key,schema] of Object.entries(RML_PREVIEW_SECTIONS)){
    const rows=Array.isArray(sections[key])?sections[key].filter(r=>r&&Object.values(r).some(v=>String(v??'').trim())):[];
@@ -6401,8 +6447,8 @@ async function rmlPreviewJob(id){
   box.innerHTML=`<div class="actions" style="margin-bottom:16px"><button class="btn ok" type="button" onclick="rmlPrintJobPreview()">Imprimer directement / PDF</button><button class="btn secondary" type="button" onclick="closeModal('rmlJobPreviewModal')">Fermer</button></div><div id="rmlJobPreviewSheet">${content}</div>`;
  }catch(e){
   console.error('Visualisation chantier',e);
-  const field=(label,value)=>`<div style="padding:9px 0;border-bottom:1px solid #e2e8f0"><strong>${esc(label)} :</strong> ${esc(String(value??'').trim()||'—')}</div>`;
-  const fallback=`<h2 style="color:#153b5b">RML GOUTTIÈRE ALU — FICHE CHANTIER</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px">${field('Client',c?.nom)}${field('Adresse client',c?.adresse)}${field('Chantier',j.nom)}${field('Adresse chantier',j.adresse)}${field('Contact chantier',j.contact_nom)}${field('Téléphone chantier',j.contact_telephone||j.contact_tel)}${field('Statut',j.statut)}${field('Chef d’équipe',j.chef_equipe)}${field('Date prévue',formatDateFR(j.date_debut))}${field('Date de fin',formatDateFR(j.date_fin))}${field('Notes',j.notes)}</div>`;
+  const field=(label,value,render=(text)=>esc(String(text??'').trim()||'—'))=>`<div style="padding:9px 0;border-bottom:1px solid #e2e8f0"><strong>${esc(label)} :</strong> ${render(value,'—')}</div>`;
+  const fallback=`<h2 style="color:#153b5b">RML GOUTTIÈRE ALU — FICHE CHANTIER</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px">${field('Client',c?.nom)}${field('Adresse client',c?.adresse,rmlAddressOptions)}${field('Chantier',j.nom)}${field('Adresse chantier',j.adresse,rmlAddressOptions)}${field('Contact chantier',j.contact_nom)}${field('Téléphone chantier',j.contact_telephone||j.contact_tel,rmlContactHtml)}${field('Statut',j.statut)}${field('Chef d’équipe',j.chef_equipe)}${field('Date prévue',formatDateFR(j.date_debut))}${field('Date de fin',formatDateFR(j.date_fin))}${field('Notes',j.notes)}</div>`;
   rmlJobPreviewPrintable=fallback;
   box.innerHTML=`<div class="actions" style="margin-bottom:16px"><button class="btn ok" type="button" onclick="rmlPrintJobPreview()">Imprimer / PDF</button><button class="btn secondary" type="button" onclick="closeModal('rmlJobPreviewModal')">Fermer</button></div><div style="padding:10px;background:#fff4df;border-radius:8px;margin-bottom:12px">La fiche chantier est consultable, mais les produits et quantités de la préparation n'ont pas pu être chargés. ${esc(e.message||String(e))}</div><div id="rmlJobPreviewSheet">${fallback}</div>`;
  }
@@ -6484,7 +6530,7 @@ function renderJobs(){
  const categories=activity==='tous'?[...Object.keys(RML_ACTIVITIES),'non_classe']:[activity];
  for(const cat of categories){const subset=group.filter(j=>cat==='non_classe'?!rmlJobActivities(j).length:rmlJobActivities(j).includes(cat));if(!subset.length)continue;
  html+='<details open style="margin:7px 0;border:1px solid #e2e8f0;border-radius:9px"><summary style="padding:10px;cursor:pointer;font-weight:800">'+(RML_ACTIVITIES[cat]||'Non classé')+' ('+subset.length+')</summary><div class="tablewrap"><table class="table"><thead><tr><th>Client</th><th>Chantier</th><th>Contact chantier</th><th>Statut</th><th>Activités</th><th>Créé le</th><th>Date programmée</th></tr></thead><tbody>';
- html+=subset.map(j=>`<tr><td><strong>${esc(clientName(j.client_id))}</strong></td><td><strong>${esc(j.nom)}</strong><br><span class="muted">${esc(j.adresse||'')}</span></td><td>${esc(j.contact_nom||'Non renseigné')}</td><td>${hasPerm('chantiers')?`<button type="button" aria-label="Modifier le statut du chantier ${esc(j.nom)}" class="rml-individual-status rml-status-${esc(j.statut||'attente')}" onclick="rmlOpenJobStatus('${esc(j.id)}')">${esc(statuses[j.statut]||j.statut)} ▾</button>`:`<span class="rml-individual-status rml-status-${esc(j.statut||'attente')}">${esc(statuses[j.statut]||j.statut||'Non défini')}</span>`}</td><td>${rmlActivitiesHtml(j)}</td><td>${formatDateFR(j.created_at)}</td><td>${formatDateFR(j.date_debut)}</td></tr><tr class="rml-job-actions-row"><td colspan="7"><div class="actions"><button class="btn secondary" onclick="rmlPreviewJob('${j.id}')">Visualiser</button><button onclick="openJob('${j.id}')">Ouvrir</button>${hasPerm('suivi')?`<button class="btn secondary" onclick="openSuivi('${j.id}')">Suivi chantier</button>`:''}${j.statut==='sav'?`<button class="btn secondary" onclick="rmlSavOpen('${j.id}')">Dossier SAV / signature</button>`:['archive','termine'].includes(j.statut)?`<button class="btn secondary" onclick="rmlSavOpen('${j.id}')">Créer / ouvrir fiche SAV</button>`:''}<button class="btn secondary" onclick="openJobHistory('${j.id}')">Historique interventions</button><button class="btn secondary" onclick="rmlFinishMail('${j.id}')">✉ Avis fin de travaux</button>${hasPerm('chantiers')?`<button onclick="editJob('${j.id}')">Modifier</button>${hasPerm('analyse')?`<button class="btn secondary" onclick="openAnalyse('${j.id}')">Analyse chantier</button>`:''}<button style="background:#fdecec;color:var(--danger)" onclick="deleteJob('${j.id}')">Supprimer</button>`:''}</div></td></tr>`).join('');
+ html+=subset.map(j=>`<tr><td><strong>${esc(clientName(j.client_id))}</strong></td><td><strong>${esc(j.nom)}</strong><br><div class="muted">${rmlAddressOptions(j.adresse)}</div></td><td>${esc(j.contact_nom||'Non renseigné')}${rmlContactHtml(j.contact_telephone||j.contact_tel,'')}</td><td>${hasPerm('chantiers')?`<button type="button" aria-label="Modifier le statut du chantier ${esc(j.nom)}" class="rml-individual-status rml-status-${esc(j.statut||'attente')}" onclick="rmlOpenJobStatus('${esc(j.id)}')">${esc(statuses[j.statut]||j.statut)} ▾</button>`:`<span class="rml-individual-status rml-status-${esc(j.statut||'attente')}">${esc(statuses[j.statut]||j.statut||'Non défini')}</span>`}</td><td>${rmlActivitiesHtml(j)}</td><td>${formatDateFR(j.created_at)}</td><td>${formatDateFR(j.date_debut)}</td></tr><tr class="rml-job-actions-row"><td colspan="7"><div class="actions"><button class="btn secondary" onclick="rmlPreviewJob('${j.id}')">Visualiser</button><button onclick="openJob('${j.id}')">Ouvrir</button>${hasPerm('suivi')?`<button class="btn secondary" onclick="openSuivi('${j.id}')">Suivi chantier</button>`:''}${j.statut==='sav'?`<button class="btn secondary" onclick="rmlSavOpen('${j.id}')">Dossier SAV / signature</button>`:['archive','termine'].includes(j.statut)?`<button class="btn secondary" onclick="rmlSavOpen('${j.id}')">Créer / ouvrir fiche SAV</button>`:''}<button class="btn secondary" onclick="openJobHistory('${j.id}')">Historique interventions</button><button class="btn secondary" onclick="rmlFinishMail('${j.id}')">✉ Avis fin de travaux</button>${hasPerm('chantiers')?`<button onclick="editJob('${j.id}')">Modifier</button>${hasPerm('analyse')?`<button class="btn secondary" onclick="openAnalyse('${j.id}')">Analyse chantier</button>`:''}<button style="background:#fdecec;color:var(--danger)" onclick="deleteJob('${j.id}')">Supprimer</button>`:''}</div></td></tr>`).join('');
  html+='</tbody></table></div></details>';
  }html+='</div></details>';
  }jobsTable.innerHTML=html||'<div class="empty">Aucun chantier correspondant.</div>';
@@ -9748,7 +9794,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V47.29';
+const RML_ERP_VERSION='V48';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
@@ -11810,6 +11856,13 @@ const v42NavTimer=setInterval(()=>{rmlV42Nav();if(v42$('rmlV42Nav')&&rmlV42Allow
 
     const links = [['Plans', apple]];
     if (waypoints.length <= 3) links.push(['Google Maps', google]);
+    if (!wholeTour) {
+      const waze = new URL('https://waze.com/ul');
+      waze.searchParams.set('ll', destination);
+      waze.searchParams.set('navigate', 'yes');
+      waze.searchParams.set('utm_source', 'rml_erp');
+      links.push(['Waze', waze]);
+    }
     for (const [name, url] of links) {
       const link = document.createElement('a');
       link.href = url.href;
@@ -11844,10 +11897,16 @@ const v42NavTimer=setInterval(()=>{rmlV42Nav();if(v42$('rmlV42Nav')&&rmlV42Allow
     const bounds = L.featureGroup();
     points.forEach(({point, label}, index) => {
       const [lng, lat] = point.split(',').map(Number);
-      const popup = document.createElement('span');
-      popup.textContent = (index ? 'Arrêt '+index : 'Départ')+' · '+label;
+      const popup = document.createElement('div');
+      const title = (index ? 'Arrêt '+index : 'Départ')+' · '+label;
+      const heading = document.createElement('div');
+      heading.textContent = title;
+      const links = document.createElement('div');
+      links.className = 'tour-links';
+      navigationLinks(links, [points[index]]);
+      popup.append(heading, links);
       const icon = L.divIcon({className:'tour-pin', html:index || 'D', iconSize:[27,27]});
-      const marker = L.marker([lat,lng], {icon, title:popup.textContent}).bindPopup(popup);
+      const marker = L.marker([lat,lng], {icon, title}).bindPopup(popup);
       marker.addTo(drawing);
       bounds.addLayer(marker);
     });
@@ -11972,7 +12031,10 @@ const v42NavTimer=setInterval(()=>{rmlV42Nav();if(v42$('rmlV42Nav')&&rmlV42Allow
         const title=document.createElement('strong');
         title.textContent=(employeeView?job.client_nom:clientName(job.client_id))+' — '+job.nom;
         const info=document.createElement('p');
-        info.textContent=style.label+' · '+address;
+        info.innerHTML=esc(style.label)+' · '+rmlAddressLink(address);
+        const contact=document.createElement('div');
+        const phone=job.contact_telephone||job.contact_tel;
+        if(phone)contact.innerHTML=rmlContactHtml(phone,'');
         const open=document.createElement('button');
         open.type='button';open.textContent='Ouvrir le chantier';
         open.onclick=()=>{
@@ -11991,7 +12053,12 @@ const v42NavTimer=setInterval(()=>{rmlV42Nav();if(v42$('rmlV42Nav')&&rmlV42Allow
           if(mapDialog.open)mapDialog.close();
           openJob(job.id);
         };
-        content.append(title,info,open);
+        content.append(title,info);
+        if(phone)content.append(contact);
+        const links=document.createElement('div');
+        links.className='tour-links';
+        navigationLinks(links,[located]);
+        content.append(links,open);
         const marker=L.marker([lat,lng],{icon,title:title.textContent+' · '+style.label}).bindPopup(content);
         chantierMarkers.push({marker,status:job.statut});
         if(visibleChantierStatuses.has(job.statut))marker.addTo(chantierLayer);
