@@ -4940,6 +4940,34 @@ function pliageProjectCategory(group,erpTypes){
   return erpTypes.get(String(client?.erpClientId||group.clientId))||"aClasser";
 }
 
+function groupPliageProjects(projects,erpDirectory){
+  const nameKey=value=>String(value||"").normalize("NFD").replace(/\p{M}/gu,"").trim()
+    .toLocaleLowerCase("fr").replace(/^(?:m|mr|mme|mlle|monsieur|madame)\.?\s+/,"")
+    .replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const erpById=new Map(erpDirectory.map(client=>[String(client.id),client]));
+  const erpByName=new Map();
+  for(const client of erpDirectory){
+    const key=nameKey(client.name);
+    erpByName.set(key,erpByName.has(key)?null:client);
+  }
+  const groups=new Map();
+  for(const project of projects){
+    const id=String(project.clientId||project.selectedClientId||project.client?.id||"");
+    const profile=getPliageProfile(id);
+    const name=String(profile?.name||project.client?.name||project.clientName||"").trim();
+    const normalized=nameKey(name);
+    const erp=erpById.get(id)||erpById.get(String(profile?.erpClientId||project.client?.erpClientId||""))
+      ||erpByName.get(normalized);
+    const key=erp?`erp:${erp.id}`:normalized?`nom:${normalized}`:id?`id:${id}`:"sans-client";
+    if(!groups.has(key)){
+      const label=erp&&erpByName.get(nameKey(erp.name))===null&&erp.code?erp.name+" · "+erp.code:erp?.name;
+      groups.set(key,{name:label||name||(id?"Client non identifié":"Sans client"),clientId:erp?.id||id,projects:[]});
+    }
+    groups.get(key).projects.push(project);
+  }
+  return [...groups.values()];
+}
+
 function loadProjects(){
   if(pliageUsesErpClients())refreshPliageErpClients();
   let projects=[];
@@ -4951,12 +4979,6 @@ function loadProjects(){
   }catch{
     storageError=true;
   }
-  const normalizedName=value=>String(value||"").trim().toLocaleUpperCase("fr-FR");
-  const projectClientName=project=>{
-    const client=getPliageProfile(String(project.clientId||project.selectedClientId||project.client?.id||""));
-    return client?.name||project.client?.name||project.clientName||"Sans client";
-  };
-
   const previousModal=document.getElementById("projectsModal");
   const modal=document.createElement("div");
   modal.id="projectsModal";modal.className="projects-modal";
@@ -5101,24 +5123,8 @@ function loadProjects(){
     const selectedType=modal.dataset.clientType;
     for(const [type,button] of categoryButtons)button.setAttribute("aria-pressed",String(type===selectedType));
     const query=search.value.trim().toLocaleLowerCase("fr-FR");
-    const groups=new Map();
-    clients.forEach(client=>{
-      const name=String(client?.name||"").trim();
-      if(name)groups.set(`id:${client.id}`,{name,clientId:client.id,projects:[]});
-    });
-    projects.forEach(project=>{
-      const storedId=project.clientId||project.selectedClientId||project.client?.id||"";
-      const clientName=projectClientName(project);
-      // V109 : retrouver le dossier existant par nom si l'identifiant client a changé.
-      const matchingClient=clients.find(c=>normalizedName(c.name)===normalizedName(clientName));
-      const knownClient=storedId&&pliageErpProfiles.some(client=>client.id===storedId);
-      const key=knownClient||groups.has(`id:${storedId}`)?`id:${storedId}`:
-        matchingClient&&storedId?`id:${matchingClient.id}`:`name:${normalizedName(clientName)}`;
-      if(!groups.has(key))groups.set(key,{name:clientName,clientId:storedId,projects:[]});
-      groups.get(key).projects.push(project);
-    });
-
-    const sortedGroups=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,"fr",{sensitivity:"base",numeric:true}));
+    const sortedGroups=groupPliageProjects(projects,pliageErpDirectory)
+      .sort((a,b)=>a.name.localeCompare(b.name,"fr",{sensitivity:"base",numeric:true}));
     const erpTypes=new Map(pliageErpDirectory.map(client=>[String(client.id),client.type]));
     const categories=new Map([
       ["professionnel",{label:"Professionnels"}],
