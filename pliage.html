@@ -246,9 +246,12 @@ tr:last-child td{border-bottom:none}.note{font-size:.86rem;color:var(--muted);ma
 .project-client-group.open .project-client-arrow{transform:rotate(90deg)}
 .project-client-projects{padding:9px 11px 2px;background:#fff}
 .project-client-projects[hidden]{display:none}
-.client-project-header,.client-project-row{display:grid;grid-template-columns:minmax(160px,1fr) 110px 255px;gap:12px;align-items:center}
+.client-project-header,.client-project-row{display:grid;grid-template-columns:minmax(160px,1fr) 110px 365px;gap:12px;align-items:center}
 .client-project-header{padding:1px 10px 7px;color:#687684;font-size:.76rem;font-weight:800}
 .client-project-row{margin-bottom:8px;padding:10px;border:1px solid #e2e8f0;border-radius:11px;background:#f8fafc}
+.move-project-dialog{width:min(440px,calc(100% - 24px));padding:20px;border:1px solid #d5deeb;border-radius:16px;color:#17324a}
+.move-project-dialog::backdrop{background:#0f172a80}
+.move-project-dialog .actions{margin-top:16px}
 .client-no-project{margin:0 0 8px;padding:13px;color:#64748b;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc}
 
 /* Adaptation iPhone */
@@ -4904,6 +4907,29 @@ function newProject(clientId=""){
 
   if(!clientId)alert("Nouveau devis prêt.");
 }
+function moveSavedPliageProject(projectId,target){
+  const active=currentLoadedProjectId===projectId;
+  if(active)persistCurrentProjectRecord({createIfMissing:false});
+  const projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]");
+  const index=projects.findIndex(project=>project?.id===projectId);
+  if(index<0)throw new Error("Ce devis n’est plus disponible.");
+  const {client,selectedClientId,...saved}=projects[index];
+  projects[index]={
+    ...saved,clientId:target?.id||"",clientName:target?.name||"",
+    folderId:"",modifiedAt:new Date().toISOString()
+  };
+  localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));
+  if(active){
+    clearTimeout(projectAutosaveTimer);
+    selectPliageProfile(target?.id||"");
+    renderClientForm();
+    document.getElementById("summaryClient").textContent=target?.name||"—";
+    updatePriceDisplay();
+    saveCurrentProjectState();
+  }
+  return projects.filter(project=>project&&typeof project==="object"&&!Array.isArray(project));
+}
+
 function loadProjects(){
   let projects=[];
   let storageError=false;
@@ -4917,7 +4943,7 @@ function loadProjects(){
   const normalizedName=value=>String(value||"").trim().toLocaleUpperCase("fr-FR");
   const projectClientName=project=>{
     const client=getPliageProfile(String(project.clientId||project.selectedClientId||project.client?.id||""));
-    return client?.name||project.client?.name||project.clientName||"Client non renseigné";
+    return client?.name||project.client?.name||project.clientName||"Sans client";
   };
 
   document.getElementById("projectsModal")?.remove();
@@ -4946,6 +4972,41 @@ function loadProjects(){
   const list=document.createElement("div");box.appendChild(list);
 
   const saveProjectsList=()=>localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));
+  let revealedProjectId=null;
+  const chooseProjectDestination=(project)=>{
+    const dialog=document.createElement("dialog");
+    dialog.className="move-project-dialog";
+    dialog.innerHTML=`<form><h3>Déplacer le devis</h3><p></p><label>Destination
+      <select required><option value="">Choisir une destination…</option><option value="__none__">Sans client</option></select>
+      </label><div class="actions"><button type="button" class="btn-light">Annuler</button><button type="submit" class="btn-primary">Déplacer</button></div>
+      <div role="alert"></div></form>`;
+    dialog.setAttribute("aria-label","Déplacer le devis");
+    dialog.querySelector("p").textContent=project.name||project.projectName||"Projet sans nom";
+    const select=dialog.querySelector("select");
+    const directory=(pliageUsesErpClients()?pliageErpProfiles:clients)
+      .slice().sort((a,b)=>a.name.localeCompare(b.name,"fr",{sensitivity:"base"}));
+    const destinations=new Map(directory.map(client=>[String(client.id),client]));
+    for(const [id,client] of destinations)select.add(new Option(client.name,id));
+    dialog.querySelector('button[type="button"]').onclick=()=>dialog.close();
+    dialog.querySelector("form").onsubmit=event=>{
+      event.preventDefault();
+      const target=destinations.get(select.value);
+      if(!target&&select.value!=="__none__")return;
+      try{
+        projects=moveSavedPliageProject(project.id,target);
+      }catch(error){
+        dialog.querySelector('[role="alert"]').textContent=error.message;
+        return;
+      }
+      revealedProjectId=project.id;
+      search.value="";
+      dialog.close();
+      renderRows();
+    };
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  };
   const openSelectedProject=(selected)=>{
     if(!selected)return alert("Projet invalide.");
     document.getElementById("projectSaveStatus").textContent="";
@@ -4985,8 +5046,9 @@ function loadProjects(){
       const clientName=projectClientName(project);
       // V109 : retrouver le dossier existant par nom si l'identifiant client a changé.
       const matchingClient=clients.find(c=>normalizedName(c.name)===normalizedName(clientName));
-      const key=storedId&&groups.has(`id:${storedId}`)?`id:${storedId}`:
-        matchingClient?`id:${matchingClient.id}`:`name:${normalizedName(clientName)}`;
+      const knownClient=storedId&&pliageErpProfiles.some(client=>client.id===storedId);
+      const key=knownClient||groups.has(`id:${storedId}`)?`id:${storedId}`:
+        matchingClient&&storedId?`id:${matchingClient.id}`:`name:${normalizedName(clientName)}`;
       if(!groups.has(key))groups.set(key,{name:clientName,clientId:storedId,projects:[]});
       groups.get(key).projects.push(project);
     });
@@ -5012,7 +5074,7 @@ function loadProjects(){
       const arrow=document.createElement("span");arrow.className="project-client-arrow";arrow.textContent="▶";
       summary.append(count,arrow);toggle.append(clientName,summary);
       const contents=document.createElement("div");contents.className="project-client-projects";
-      const startsOpen=Boolean(query);
+      const startsOpen=Boolean(query)||group.projects.some(project=>project.id===revealedProjectId);
       contents.hidden=!startsOpen;section.classList.toggle("open",startsOpen);
       toggle.setAttribute("aria-expanded",String(startsOpen));
       toggle.addEventListener("click",()=>{const open=contents.hidden;contents.hidden=!open;section.classList.toggle("open",open);toggle.setAttribute("aria-expanded",String(open));});
@@ -5034,7 +5096,12 @@ function loadProjects(){
           const open=document.createElement("button");open.type="button";open.className="open-project";open.textContent="Modifier";open.addEventListener("click",()=>openSelectedProject(project));
           const pdf=document.createElement("button");pdf.type="button";pdf.className="btn-secondary";pdf.textContent="Ouvrir en PDF";
           pdf.addEventListener("click",()=>openSavedPliageQuote(project));
-          actions.append(del,open,pdf);row.append(referenceCell,dateCell,actions);contents.appendChild(row);
+          const move=document.createElement("button");move.type="button";move.className="btn-light";move.textContent="Déplacer";move.title="Déplacer le devis";
+          move.addEventListener("click",()=>chooseProjectDestination(project));
+          actions.append(del,open,pdf,move);row.append(referenceCell,dateCell,actions);contents.appendChild(row);
+          if(project.id===revealedProjectId)requestAnimationFrame(()=>{
+            if(row.isConnected)row.scrollIntoView({block:"nearest"});
+          });
         });
       }
       section.append(toggle,contents);list.appendChild(section);
