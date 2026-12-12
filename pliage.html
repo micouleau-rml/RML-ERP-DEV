@@ -4973,20 +4973,33 @@ function loadProjects(){
 
   const saveProjectsList=()=>localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));
   let revealedProjectId=null;
-  const chooseProjectDestination=(project)=>{
+  const chooseProjectDestination=async(project)=>{
     const dialog=document.createElement("dialog");
     dialog.className="move-project-dialog";
-    dialog.innerHTML=`<form><h3>Déplacer le devis</h3><p></p><label>Destination
-      <select required><option value="">Choisir une destination…</option><option value="__none__">Sans client</option></select>
+    dialog.innerHTML=`<form><h3>Déplacer le devis</h3><p></p><label>Rechercher un client ERP
+      <input type="search" placeholder="Nom ou code client"></label>
+      <label>Destination<select required><option value="">Choisir une destination…</option><option value="__none__">Sans client</option></select>
       </label><div class="actions"><button type="button" class="btn-light">Annuler</button><button type="submit" class="btn-primary">Déplacer</button></div>
       <div role="alert"></div></form>`;
     dialog.setAttribute("aria-label","Déplacer le devis");
     dialog.querySelector("p").textContent=project.name||project.projectName||"Projet sans nom";
     const select=dialog.querySelector("select");
-    const directory=(pliageUsesErpClients()?pliageErpProfiles:clients)
-      .slice().sort((a,b)=>a.name.localeCompare(b.name,"fr",{sensitivity:"base"}));
-    const destinations=new Map(directory.map(client=>[String(client.id),client]));
-    for(const [id,client] of destinations)select.add(new Option(client.name,id));
+    const clientSearch=dialog.querySelector('input[type="search"]');
+    const status=dialog.querySelector('[role="alert"]');
+    const destinations=new Map();
+    const searchKey=value=>String(value||"").normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("fr");
+    const renderDestinations=()=>{
+      const selected=select.value;
+      const query=searchKey(clientSearch.value.trim());
+      const options=[new Option("Choisir une destination…",""),new Option("Sans client","__none__")];
+      for(const [id,client] of destinations){
+        const label=client.code?client.name+" · "+client.code:client.name;
+        if(searchKey(label).includes(query))options.push(new Option(label,id));
+      }
+      select.replaceChildren(...options);
+      if(options.some(option=>option.value===selected))select.value=selected;
+    };
+    clientSearch.addEventListener("input",renderDestinations);
     dialog.querySelector('button[type="button"]').onclick=()=>dialog.close();
     dialog.querySelector("form").onsubmit=event=>{
       event.preventDefault();
@@ -5006,6 +5019,23 @@ function loadProjects(){
     dialog.addEventListener("close",()=>dialog.remove(),{once:true});
     document.body.appendChild(dialog);
     dialog.showModal();
+    status.textContent="Chargement du répertoire clients…";
+    try{
+      const erp=pliageUsesErpClients();
+      const directory=erp
+        ?(await parent.loadPliageMoveDirectory()).filter(client=>client.actif)
+        :clients;
+      if(!dialog.open)return;
+      if(erp)refreshPliageErpClients();
+      const collator=new Intl.Collator("fr",{sensitivity:"base"});
+      for(const client of directory.slice().sort((a,b)=>collator.compare(a.name,b.name))){
+        destinations.set(String(client.id),client);
+      }
+      renderDestinations();
+      status.textContent=destinations.size?"":"Aucun client ERP actif disponible.";
+    }catch(error){
+      if(dialog.open)status.textContent="Répertoire indisponible : "+error.message;
+    }
   };
   const openSelectedProject=(selected)=>{
     if(!selected)return alert("Projet invalide.");
