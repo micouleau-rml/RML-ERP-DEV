@@ -246,7 +246,7 @@ tr:last-child td{border-bottom:none}.note{font-size:.86rem;color:var(--muted);ma
 .project-client-group.open .project-client-arrow{transform:rotate(90deg)}
 .project-client-projects{padding:9px 11px 2px;background:#fff}
 .project-client-projects[hidden]{display:none}
-.client-project-header,.client-project-row{display:grid;grid-template-columns:minmax(160px,1fr) 110px 145px;gap:12px;align-items:center}
+.client-project-header,.client-project-row{display:grid;grid-template-columns:minmax(160px,1fr) 110px 255px;gap:12px;align-items:center}
 .client-project-header{padding:1px 10px 7px;color:#687684;font-size:.76rem;font-weight:800}
 .client-project-row{margin-bottom:8px;padding:10px;border:1px solid #e2e8f0;border-radius:11px;background:#f8fafc}
 .client-no-project{margin:0 0 8px;padding:13px;color:#64748b;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc}
@@ -312,8 +312,10 @@ tr:last-child td{border-bottom:none}.note{font-size:.86rem;color:var(--muted);ma
   .project-client-name{font-size:.9rem}
   .project-client-summary{font-size:.72rem}
   .project-client-projects{padding:7px 7px 1px}
-  .client-project-header,.client-project-row{grid-template-columns:minmax(105px,1fr) 72px 102px;gap:6px}
+  .client-project-header,.client-project-row{grid-template-columns:minmax(0,1fr) 72px;gap:6px}
   .client-project-header{padding:1px 7px 6px;font-size:.64rem}
+  .client-project-header > :last-child{display:none}
+  .client-project-row .project-actions{grid-column:1/-1;flex-wrap:wrap}
   .client-project-row{padding:8px 7px}
 }
 /* ===== CORRECTIF IPHONE FINAL ===== */
@@ -3065,29 +3067,35 @@ if(typeof projectColor!=="undefined" && projectColor){
 setStatus("Sauvegarde restaurée.");
 alert("Restauration terminée.");
 }
-async function openPliageQuote(client,project,lines,orderLabor){
+async function openPliageQuote(client,project,lines,orderLabor,saved=null){
+  const fromList=saved!==null;
   if(!client){alert("Sélectionne un client pour établir le devis.");return;}
   if(!lines.length){alert("Ajoute au moins une pièce avec ses dimensions et sa quantité.");return;}
   const escape=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const subtotal=lines.reduce((sum,line)=>sum+line.cents,orderLabor.cents);
   const minimumAdjustment=Math.max(0,PLIAGE_MINIMUM_HT*100-subtotal);
-  const transportCents=Math.round(Number(projectTransport.value)*100);
-  if(!projectTransport.validity.valid||!Number.isSafeInteger(transportCents)||transportCents<0){
+  const transportCents=Math.round(Number(fromList?saved.transportHt??"":projectTransport.value)*100);
+  if((!fromList&&!projectTransport.validity.valid)||!Number.isSafeInteger(transportCents)||transportCents<0){
     alert("Renseigne un montant de transport HT valide.");
-    document.getElementById("projectQuoteOptions").open=true;
-    projectTransport.focus();
+    if(!fromList){
+      document.getElementById("projectQuoteOptions").open=true;
+      projectTransport.focus();
+    }
     return;
   }
   const baseHt=subtotal+minimumAdjustment;
-  const discountCents=Math.round(Number(projectDiscount.value)*100);
-  if(!projectDiscount.validity.valid||!Number.isSafeInteger(discountCents)||discountCents<0||discountCents>baseHt){
+  const discountCents=Math.round(Number(fromList?saved.discountHt??"":projectDiscount.value)*100);
+  if((!fromList&&!projectDiscount.validity.valid)||!Number.isSafeInteger(discountCents)||discountCents<0||discountCents>baseHt){
     alert("La remise doit être comprise entre zéro et le montant HT du devis.");
-    document.getElementById("projectQuoteOptions").open=true;
-    projectDiscount.focus();
+    if(!fromList){
+      document.getElementById("projectQuoteOptions").open=true;
+      projectDiscount.focus();
+    }
     return;
   }
-  const payment=projectPayment.value;
-  const paymentReference=payment==="Virement"?projectPaymentReference.value.trim():"";
+  const payment=fromList?saved.paymentMethod||"":projectPayment.value;
+  const reference=fromList?saved.paymentReference:projectPaymentReference.value;
+  const paymentReference=payment==="Virement"?String(reference||"").trim():"";
   if(payment==="Virement"&&parent!==window&&!parent.rmlQuoteTerms?.().iban?.trim()){
     alert("Renseigne l’IBAN dans « IBAN et mentions des devis » avant de générer un devis par virement.");
     parent.rmlEditQuoteTerms?.();
@@ -3095,8 +3103,8 @@ async function openPliageQuote(client,project,lines,orderLabor){
   }
   const ht=baseHt-discountCents+transportCents;
   const vat=Math.round(ht*20/100);
-  const thickness=selectedThickness.value;
-  const color=(projectColor?.value||"").trim();
+  const thickness=fromList?saved.thickness||saved.selectedThickness||"7/10":selectedThickness.value;
+  const color=String((fromList?saved.color||saved.projectColor:projectColor?.value)||"").trim();
   const win=window.open("","_blank");
   if(!win){alert("Autorise les fenêtres surgissantes pour afficher le devis.");return;}
   let issued;
@@ -3106,7 +3114,7 @@ async function openPliageQuote(client,project,lines,orderLabor){
     }
     issued=await parent.rmlIssuePliageQuote({
       client:client.name,clientId:client.id||null,project,
-      projectId:currentLoadedProjectId||null,thickness,lines,ht,vat,
+      projectId:(fromList?saved.id:currentLoadedProjectId)||null,thickness,lines,ht,vat,
       ...(orderLabor.minutes?{orderLabor}:{}),
       ...(transportCents?{transportCents}:{}),
       ...(discountCents?{discountCents}:{})
@@ -3136,6 +3144,47 @@ async function openPliageQuote(client,project,lines,orderLabor){
   win.document.close();
 }
 
+function pliagePdfPiece(piece,client,laborTime,price){
+  const dev=Number(piece.developed||0);
+  const long=Number(piece.length||0);
+  const qty=Number(piece.qty||0);
+  const plis=Number(piece.folds||0);
+  const coupes=Number(piece.cuts||0);
+  const temps=laborTime.mode==="piece" ? Number(piece.time||0) : 0;
+  const chute=(piece.waste===""||piece.waste===undefined)
+    ? Number(client?.costs?.defaultWaste||0)
+    : Number(piece.waste||0);
+
+  const surface=((dev/1000)*long*qty)*(1+chute/100);
+  const matiere=surface*price;
+  const prixPlis=plis*qty*Number(client?.costs?.fold||0);
+  const prixCoupes=coupes*qty*Number(client?.costs?.cut||0);
+  const prixTemps=temps*(Number(client?.costs?.hourly||0)/60);
+  const ligne=matiere+prixPlis+prixCoupes+prixTemps;
+  return {dev,long,qty,plis,coupes,temps,surface,ligne};
+}
+
+function pliageQuoteLines(items,client,laborTime,thickness){
+  const price=Number(client?.prices?.[thickness]||0);
+  return items.reduceRight((lines,piece,index)=>{
+    const {dev,long,qty,ligne}=pliagePdfPiece(piece,client,laborTime,price);
+    if(Number.isFinite(ligne)&&dev>0&&long>0&&qty>0){
+      lines.push({number:index+1,dev,long,qty,cents:Math.round((ligne+Number.EPSILON)*100)});
+    }
+    return lines;
+  },[]);
+}
+
+function openSavedPliageQuote(saved){
+  const client=getPliageProfile(saved.clientId||saved.selectedClientId||saved.client?.id||"");
+  const laborTime=normalizeLaborTime(saved.laborTime);
+  const thickness=saved.thickness||saved.selectedThickness||"7/10";
+  const items=Array.isArray(saved.pieces)?saved.pieces:[];
+  const lines=pliageQuoteLines(items,client,laborTime,thickness);
+  const project=(saved.name||saved.projectName||"Projet sans nom").trim();
+  return openPliageQuote(client,project,lines,getOrderLabor(laborTime,client),saved);
+}
+
 function generatePdfDocument(type){
   const client=getCurrentClient();
   const laborTime=getLaborTime();
@@ -3147,6 +3196,9 @@ function generatePdfDocument(type){
   }
   const orderLabor=getOrderLabor(laborTime,client);
   const project=(projectName?.value || "Projet sans nom").trim();
+  if(type==="devis"){
+    return openPliageQuote(client,project,pliageQuoteLines(pieces,client,laborTime,selectedThickness.value),orderLabor);
+  }
   const today=new Date().toLocaleDateString("fr-FR");
 
   const showPrices = type==="devis" || type==="client";
@@ -3157,30 +3209,12 @@ function generatePdfDocument(type){
 
   let rows="";
   let total=orderLabor.cents/100;
-  const quoteLines=[];
+  const price=getCurrentPricePerM2();
 
   [...pieces].reverse().forEach((piece,i)=>{
-    const dev=Number(piece.developed||0);
-    const long=Number(piece.length||0);
-    const qty=Number(piece.qty||0);
-    const plis=Number(piece.folds||0);
-    const coupes=Number(piece.cuts||0);
-    const temps=laborTime.mode==="piece" ? Number(piece.time||0) : 0;
-    const chute=(piece.waste===""||piece.waste===undefined)
-      ? Number(client?.costs?.defaultWaste||0)
-      : Number(piece.waste||0);
-
-    const surface=((dev/1000)*long*qty)*(1+chute/100);
-    const matiere=surface*getCurrentPricePerM2();
-    const prixPlis=plis*qty*Number(client?.costs?.fold||0);
-    const prixCoupes=coupes*qty*Number(client?.costs?.cut||0);
-    const prixTemps=temps*(Number(client?.costs?.hourly||0)/60);
-    const ligne=matiere+prixPlis+prixCoupes+prixTemps;
+    const {dev,long,qty,plis,coupes,temps,surface,ligne}=pliagePdfPiece(piece,client,laborTime,price);
 
     total+=ligne;
-    if(type==="devis"&&Number.isFinite(ligne)&&dev>0&&long>0&&qty>0){
-      quoteLines.push({number:pieces.length-i,dev,long,qty,cents:Math.round((ligne+Number.EPSILON)*100)});
-    }
 
     const hemmedBends=(piece?.bendProfile?.profile?.hemmed||[])
       .map((value,bendIndex)=>value ? bendIndex+1 : null)
@@ -3205,10 +3239,6 @@ function generatePdfDocument(type){
     `;
   });
 
-  if(type==="devis"){
-    openPliageQuote(client,project,quoteLines,orderLabor);
-    return;
-  }
   if(laborTime.mode==="order"){
     rows+=`<tr><th scope="row" colspan="6">Temps total de la commande</th>
       <td>${orderLabor.minutes} min</td><td></td>
@@ -5001,8 +5031,10 @@ function loadProjects(){
           const actions=document.createElement("div");actions.className="project-actions";
           const del=document.createElement("button");del.type="button";del.className="delete-project";del.title="Supprimer";del.textContent="🗑";
           del.addEventListener("click",()=>{if(!confirm(`Supprimer définitivement ce projet ?\n\n${reference}`))return;projects=projects.filter(item=>item.id!==project.id);saveProjectsList();renderRows();});
-          const open=document.createElement("button");open.type="button";open.className="open-project";open.textContent="Ouvrir";open.addEventListener("click",()=>openSelectedProject(project));
-          actions.append(del,open);row.append(referenceCell,dateCell,actions);contents.appendChild(row);
+          const open=document.createElement("button");open.type="button";open.className="open-project";open.textContent="Modifier";open.addEventListener("click",()=>openSelectedProject(project));
+          const pdf=document.createElement("button");pdf.type="button";pdf.className="btn-secondary";pdf.textContent="Ouvrir en PDF";
+          pdf.addEventListener("click",()=>openSavedPliageQuote(project));
+          actions.append(del,open,pdf);row.append(referenceCell,dateCell,actions);contents.appendChild(row);
         });
       }
       section.append(toggle,contents);list.appendChild(section);
