@@ -237,6 +237,8 @@ tr:last-child td{border-bottom:none}.note{font-size:.86rem;color:var(--muted);ma
   background:#fecaca;
 }
 
+.project-category-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.project-category-filters button[aria-pressed="true"]{background:#123b5a;color:#fff}
 .project-category{margin-bottom:20px}
 .project-category h3{margin:0 0 9px;color:#17324a;font-size:1rem}
 .project-client-group{margin-bottom:10px;border:1px solid #dbe3ee;border-radius:15px;background:#fff;overflow:hidden}
@@ -4955,14 +4957,35 @@ function loadProjects(){
     return client?.name||project.client?.name||project.clientName||"Sans client";
   };
 
-  document.getElementById("projectsModal")?.remove();
+  const previousModal=document.getElementById("projectsModal");
   const modal=document.createElement("div");
   modal.id="projectsModal";modal.className="projects-modal";
+  modal.dataset.clientType=previousModal?.dataset.clientType||"";
+  previousModal?.remove();
   const box=document.createElement("div");box.className="projects-box";
   const header=document.createElement("div");header.className="projects-title";
   const title=document.createElement("h2");title.textContent="Mes devis";
   const closeTop=document.createElement("button");closeTop.type="button";closeTop.className="projects-close-top";closeTop.textContent="Fermer";closeTop.addEventListener("click",()=>modal.remove());
   header.append(title,closeTop);box.appendChild(header);
+
+  const filters=document.createElement("div");
+  filters.className="project-category-filters";
+  filters.setAttribute("role","group");
+  filters.setAttribute("aria-label","Type de client");
+  const categoryButtons=new Map();
+  if(pliageUsesErpClients()){
+    for(const [type,label] of [["professionnel","Professionnels"],["particulier","Particuliers"]]){
+      const button=document.createElement("button");
+      button.type="button";button.className="btn-light";button.textContent=label;
+      button.addEventListener("click",()=>{
+        modal.dataset.clientType=modal.dataset.clientType===type?"":type;
+        renderRows();
+      });
+      categoryButtons.set(type,button);
+      filters.appendChild(button);
+    }
+    box.appendChild(filters);
+  }
 
   const toolbar=document.createElement("div");toolbar.className="projects-toolbar";
   const search=document.createElement("input");search.type="search";search.placeholder="Rechercher un client ou un projet…";search.setAttribute("aria-label","Rechercher dans les projets");
@@ -5021,6 +5044,7 @@ function loadProjects(){
         return;
       }
       revealedProjectId=project.id;
+      if(modal.dataset.clientType&&modal.dataset.clientType!==target?.type)modal.dataset.clientType="";
       search.value="";
       dialog.close();
       renderRows();
@@ -5074,6 +5098,8 @@ function loadProjects(){
 
   const renderRows=()=>{
     list.innerHTML="";
+    const selectedType=modal.dataset.clientType;
+    for(const [type,button] of categoryButtons)button.setAttribute("aria-pressed",String(type===selectedType));
     const query=search.value.trim().toLocaleLowerCase("fr-FR");
     const groups=new Map();
     clients.forEach(client=>{
@@ -5103,6 +5129,8 @@ function loadProjects(){
     if(!pliageUsesErpClients())categories.get("aClasser").label="Clients";
     let visibleGroups=0;
     sortedGroups.forEach(group=>{
+      const categoryKey=pliageProjectCategory(group,erpTypes);
+      if(selectedType&&selectedType!==categoryKey)return;
       group.projects.sort((a,b)=>String(a.name||a.projectName||"").localeCompare(String(b.name||b.projectName||""),"fr",{sensitivity:"base",numeric:true}));
       const clientMatches=!query||group.name.toLocaleLowerCase("fr-FR").includes(query);
       const matchingProjects=group.projects.filter(project=>{
@@ -5152,7 +5180,7 @@ function loadProjects(){
         });
       }
       section.append(toggle,contents);
-      const category=categories.get(pliageProjectCategory(group,erpTypes));
+      const category=categories.get(categoryKey);
       if(!category.element){
         category.element=document.createElement("section");
         category.element.className="project-category";
