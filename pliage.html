@@ -4936,8 +4936,10 @@ function moveSavedPliageProject(projectId,target){
 
 function pliageProjectCategory(group,erpTypes){
   if(!group.clientId&&group.name==="Sans client")return "sansClient";
+  const directType=erpTypes.get(String(group.clientId));
+  if(directType)return directType;
   const client=getPliageProfile(group.clientId);
-  return erpTypes.get(String(client?.erpClientId||group.clientId))||"aClasser";
+  return erpTypes.get(String(client?.erpClientId||""))||"aClasser";
 }
 
 function groupPliageProjects(projects,erpDirectory){
