@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.3">
+<meta name="rml-app-version" content="48.4">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.3</title>
+<title>RML ERP — V48.4</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -792,7 +792,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.3.</p>
+    <p>Connexion sécurisée à RML ERP — V48.4.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -809,7 +809,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.3</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.4</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.8</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -4816,7 +4816,11 @@ async function rmlRestoreLastModule(saved){
  if(!document.getElementById(saved.view)?.classList.contains('active'))go(saved.view);
 }
 
-function go(view,{loadPortal=true}={}){
+function go(view,{loadPortal=true,remember=true}={}){
+ if(rmlOfficeStartup){
+  rmlOfficeStartup.module=view==='dashboard'?null:{view};
+  if(view!=='dashboard')return;
+ }
  const mapDialog=document.getElementById('rmlTourMapDialog');
  if(view!=='rmlTour' && mapDialog?.open)mapDialog.close();
  const returnMap=document.getElementById('rmlReturnTourMap');
@@ -4835,7 +4839,7 @@ if(view==='rmlTour'&&!rmlCanTourMap())view='dashboard';
 if(view==='rmlTour')requestAnimationFrame(()=>window.rmlOpenTourMap?.());
 if(view==='atelierPliage8'&&!rmlCanAtelier8())view=isEmployeeUser()?'employeePortal':'dashboard';
 if(view==='atelierPliage8')setTimeout(rmlLoadAtelier8,0);if(view==='preparation')setTimeout(()=>{loadPreparationApp();if(currentPrepJobId)loadJobDocumentsPanel(currentPrepJobId);},0);if(view==='stock'&&!hasPerm('stock'))view='dashboard';if(view==='equipes'&&!hasPerm('utilisateurs'))view='dashboard';if(view==='clients'&&!hasPerm('clients'))view='dashboard';if(view==='chantiers'&&!hasPerm('chantiers'))view='dashboard';if(view==='users'&&!hasPerm('utilisateurs'))view='dashboard';if(view==='suivi'&&!hasPerm('suivi'))view='dashboard';if(view==='atelier'&&!hasPerm('pliage'))view='dashboard';if(view==='heures'&&!hasPerm('heures'))view='dashboard';if(view==='planning'&&!hasPerm('planning'))view='dashboard';if(view==='maintenance'&&!hasPerm('materiel'))view='dashboard';if(view==='documents'&&!hasPerm('documents'))view='dashboard';if(view==='analyse'&&!hasPerm('analyse'))view='dashboard';if(view==='sous-traitants'&&!hasPerm('sous_traitants'))view='dashboard';if(view==='security'&&currentAccess?.role!=='administrateur')view='dashboard';document.body.classList.toggle('rml-commandes-workspace',view==='commandes');document.body.classList.toggle('rml-pliage-workspace',view==='atelier');document.body.classList.toggle('rml-module-workspace',!['dashboard','subPortal','employeePortal'].includes(view));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===view));document.querySelectorAll('#mainNav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));if(view==='clients')renderClients();if(view==='stock')loadStock();if(view==='chantiers')renderJobs();if(view==='atelier')loadAtelier();if(view==='heures')loadHours();if(view==='planning')loadPlanning();if(view==='equipes')loadTeamsAdmin();if(view==='maintenance')loadMaintenance();if(view==='documents')loadDocuments();if(view==='analyse')initAnalysis();if(view==='sous-traitants')loadSubcontractors();if(loadPortal&&view==='subPortal')loadSubcontractorPortal();if(loadPortal&&view==='employeePortal')loadEmployeePortal();if(view==='users')renderUsers();if(view==='security'){renderResetStats();rmlMonitorRefresh();setTimeout(v37Init,0);}if(view==='page-forecast')renderMonthlyForecast();
-rmlRememberModule(view);
+if(remember)rmlRememberModule(view);
 // V27 mobile : afficher immédiatement le module sélectionné sous l'en-tête.
 // Aucun changement de navigation ou de données sur ordinateur.
 if(view!=='atelier'&&window.matchMedia('(max-width: 760px)').matches){
@@ -5070,6 +5074,63 @@ async function loadCurrentAccess(){
   return {error:lastError};
 }
 async function fetchAllRows(table,orderCol,ascending=true){const pageSize=1000;let from=0,all=[];while(true){let q=sb.from(table).select('*').order(orderCol,{ascending}).range(from,from+pageSize-1);const {data,error}=await q;if(error)throw error;const rows=data||[];all.push(...rows);if(rows.length<pageSize)break;from+=pageSize}return all}
+async function fetchStartupRows(table,orderCol,ascending=true){
+ const readPage=async(start,end,withCount=false)=>{
+  const source=sb.from(table);
+  const query=withCount?source.select('*',{count:'exact'}):source.select('*');
+  const {data,count,error}=await query.order(orderCol,{ascending}).order('id').range(start,end);
+  if(error)throw error;
+  return {rows:data||[],count};
+ };
+ const first=await readPage(0,999,true);
+ if(!Number.isInteger(first.count))return fetchAllRows(table,orderCol,ascending);
+ const pageSize=first.rows.length;
+ if(!pageSize||pageSize>=first.count)return first.rows;
+ const rows=first.rows.slice();
+ for(let offset=pageSize;offset<first.count;offset+=pageSize*3){
+  const pages=[];
+  for(let start=offset;start<Math.min(offset+pageSize*3,first.count);start+=pageSize){
+   pages.push(readPage(start,start+pageSize-1));
+  }
+  for(const page of await Promise.all(pages))rows.push(...page.rows);
+ }
+ return rows;
+}
+
+let rmlOfficeStartup=null;
+async function startRmlOffice(resumeModule){
+ const startup={userId:currentUser.id,module:resumeModule};
+ go('dashboard',{remember:false});
+ rmlOfficeStartup=startup;
+ for(const metric of [mClients,mChantiers,mArchives])metric.textContent='—';
+ setSync(false,'Supabase : chargement des données…');
+
+ try{
+  const [clients,chantiers,users]=await Promise.all([
+   fetchStartupRows('erp_clients','nom'),
+   fetchStartupRows('erp_chantiers','updated_at',false),
+   hasPerm('utilisateurs')?fetchStartupRows('erp_user_access','email'):[]
+  ]);
+  if(rmlOfficeStartup!==startup||currentUser?.id!==startup.userId)return false;
+  db={clients,chantiers,users};
+  rmlOfficeStartup=null;
+  renderDashboard();
+  setSync(true,'Supabase : synchronisé');
+  requestAnimationFrame(()=>setTimeout(()=>{
+   if(currentUser?.id===startup.userId)loadHomeAlerts();
+  },0));
+  await rmlRestoreLastModule(startup.module);
+  return true;
+ }catch(error){
+  if(currentUser?.id!==startup.userId)return false;
+  if(rmlOfficeStartup===startup)rmlOfficeStartup=null;
+  console.error(error);
+  setSync(false,'Supabase : erreur de synchronisation');
+  alert('Erreur Supabase : '+error.message);
+  return false;
+ }
+}
+
 async function refreshData(returnView='dashboard'){setSync(false,'Supabase : synchronisation…');try{if(isSubcontractorUser()){db={clients:[],chantiers:[],users:[]};renderAll();applyAccessUI();go('subPortal',{loadPortal:false});await loadSubcontractorPortal();setSync(true,'Supabase : espace sous-traitant synchronisé');return true}if(isEmployeeUser()){db={clients:[],chantiers:[],users:[]};let directoryError=null;if(hasPerm('clients')){try{db.clients=await fetchAllRows('erp_clients','nom',true)}catch(err){directoryError=err}}renderAll();applyAccessUI();go(returnView==='clients'&&hasPerm('clients')?'clients':'employeePortal',{loadPortal:false});await loadEmployeePortal();if(directoryError){clientsTable.innerHTML='<div class="notice">Répertoire clients indisponible : '+esc(directoryError.message)+'. Vérifiez les autorisations Supabase de ce compte.</div>';setSync(false,'Supabase : répertoire clients indisponible')}else{setSync(true,'Supabase : espace salarié synchronisé')}return true}const promises=[fetchAllRows('erp_clients','nom',true),fetchAllRows('erp_chantiers','updated_at',false)];if(hasPerm('utilisateurs'))promises.push(fetchAllRows('erp_user_access','email',true));const results=await Promise.all(promises);db.clients=results[0]||[];db.chantiers=results[1]||[];db.users=results[2]||[];renderAll();applyAccessUI();go(returnView);loadHomeAlerts();setSync(true,`Supabase : synchronisé`);return true}catch(err){console.error(err);setSync(false,'Supabase : erreur de synchronisation');alert('Erreur Supabase : '+err.message);return false}}
 let passwordRecoveryMode=false;
 function showPasswordRecovery(){
@@ -5162,11 +5223,12 @@ async function onSignedIn(){
   userPill.textContent='Utilisateur : '+(currentUser?.email||'connecté')+' · '+roleLabel(currentAccess.role);
   applyAccessUI();
   const resumeModule=rmlReadLastModule();
+  if(!isSubcontractorUser()&&!isEmployeeUser())return startRmlOffice(resumeModule);
   const refreshed=await refreshData(resumeModule?.view==='preparation'?'dashboard':(resumeModule?.view||'dashboard'));
   if(refreshed)await rmlRestoreLastModule(resumeModule);
   return true;
 }
-logoutBtn.onclick=async()=>{employeeAccount=null;employeeAssignments=[];rmlUpdateEmployeeTourAccess();await sb.auth.signOut();currentUser=null;currentAccess=null;db={clients:[],chantiers:[],users:[]};renderAll();userPill.textContent='Utilisateur : —';setSync(false,'Supabase : déconnecté');loginOverlay.classList.remove('hidden');loginPassword.value=''};
+logoutBtn.onclick=async()=>{rmlOfficeStartup=null;employeeAccount=null;employeeAssignments=[];rmlUpdateEmployeeTourAccess();await sb.auth.signOut();currentUser=null;currentAccess=null;db={clients:[],chantiers:[],users:[]};renderAll();userPill.textContent='Utilisateur : —';setSync(false,'Supabase : déconnecté');loginOverlay.classList.remove('hidden');loginPassword.value=''};
 async function resetClientForm({deferCode=false}={}){clientForm.reset();rmlSetClientType('professionnel');rmlContactLoad('');clientId.value='';clientModalTitle.textContent='Nouveau client';clientCode.value='';if(window.clientSiren)clientSiren.value='';if(window.clientSiret)clientSiret.value='';if(!deferCode){try{[clientCode.value]=await generateClientCodes(1)}catch(err){console.error(err)}};if(window.clientEditNav)clientEditNav.style.display='none';if(window.clientEditTools){clientEditTools.style.display='flex';}if(window.clientDeleteFromEditBtn)clientDeleteFromEditBtn.style.display='none';if(window.clientSaveBatchBtn)clientSaveBatchBtn.style.display='none';const submit=clientForm.querySelector('button[type=submit]');if(submit)submit.textContent='Créer le client';window.rmlClientNewSnapshot=JSON.stringify(readClientForm());updateClientDraftStatus()}
 newClientBtn.onclick=async()=>{
  if(!hasPerm('clients'))return;
@@ -9794,7 +9856,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.3';
+const RML_ERP_VERSION='V48.4';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
