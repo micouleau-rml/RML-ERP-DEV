@@ -237,6 +237,8 @@ tr:last-child td{border-bottom:none}.note{font-size:.86rem;color:var(--muted);ma
   background:#fecaca;
 }
 
+.project-category{margin-bottom:20px}
+.project-category h3{margin:0 0 9px;color:#17324a;font-size:1rem}
 .project-client-group{margin-bottom:10px;border:1px solid #dbe3ee;border-radius:15px;background:#fff;overflow:hidden}
 .project-client-toggle{width:100%;min-height:52px;padding:12px 15px;border:0;border-radius:0;background:#eef5ff;color:#17324a;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
 .project-client-toggle:hover{background:#e2edff}
@@ -2408,7 +2410,7 @@ function refreshPliageErpClients(){
   if(pliageErpDirectoryReady&&directory.length===pliageErpDirectory.length&&directory.every((client,index)=>{
     const previous=pliageErpDirectory[index];
     return client.id===previous.id&&client.name===previous.name&&client.code===previous.code
-      &&client.actif===previous.actif&&client.tarifs===previous.tarifs;
+      &&client.actif===previous.actif&&client.type===previous.type&&client.tarifs===previous.tarifs;
   }))return;
 
   pliageErpDirectory=directory;
@@ -4930,7 +4932,14 @@ function moveSavedPliageProject(projectId,target){
   return projects.filter(project=>project&&typeof project==="object"&&!Array.isArray(project));
 }
 
+function pliageProjectCategory(group,erpTypes){
+  if(!group.clientId&&group.name==="Sans client")return "sansClient";
+  const client=getPliageProfile(group.clientId);
+  return erpTypes.get(String(client?.erpClientId||group.clientId))||"aClasser";
+}
+
 function loadProjects(){
+  if(pliageUsesErpClients())refreshPliageErpClients();
   let projects=[];
   let storageError=false;
   try{
@@ -5084,6 +5093,14 @@ function loadProjects(){
     });
 
     const sortedGroups=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,"fr",{sensitivity:"base",numeric:true}));
+    const erpTypes=new Map(pliageErpDirectory.map(client=>[String(client.id),client.type]));
+    const categories=new Map([
+      ["professionnel",{label:"Professionnels"}],
+      ["particulier",{label:"Particuliers"}],
+      ["sansClient",{label:"Sans client"}],
+      ["aClasser",{label:"Clients à classer"}]
+    ]);
+    if(!pliageUsesErpClients())categories.get("aClasser").label="Clients";
     let visibleGroups=0;
     sortedGroups.forEach(group=>{
       group.projects.sort((a,b)=>String(a.name||a.projectName||"").localeCompare(String(b.name||b.projectName||""),"fr",{sensitivity:"base",numeric:true}));
@@ -5134,8 +5151,18 @@ function loadProjects(){
           });
         });
       }
-      section.append(toggle,contents);list.appendChild(section);
+      section.append(toggle,contents);
+      const category=categories.get(pliageProjectCategory(group,erpTypes));
+      if(!category.element){
+        category.element=document.createElement("section");
+        category.element.className="project-category";
+        const heading=document.createElement("h3");
+        heading.textContent=category.label;
+        category.element.appendChild(heading);
+      }
+      category.element.appendChild(section);
     });
+    for(const category of categories.values())if(category.element)list.appendChild(category.element);
     if(!visibleGroups){const empty=document.createElement("div");empty.className="projects-empty";empty.textContent="Aucun client ou projet ne correspond à la recherche.";list.appendChild(empty);}
   };
 
