@@ -1931,7 +1931,7 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
         <div class="field col-4">
           <label for="globalPriceDisplay">Tarif matière €/m²</label>
           <input id="globalPriceDisplay" type="text" readonly />
-          <button type="button" class="btn-light" id="editQuoteMaterialPrice">Modifier le tarif de ce devis</button>
+          <button type="button" class="btn-light" id="editQuoteTarifs">Modifier les tarifs de ce devis</button>
         </div>
         
         <div class="field col-4">
@@ -2337,6 +2337,21 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
     </div>
   </div>
 </div>
+
+<dialog id="quoteTarifDialog" class="move-project-dialog" aria-labelledby="quoteTarifTitle">
+  <form>
+    <h3 id="quoteTarifTitle">Tarifs de ce devis</h3>
+    <div class="field"><label for="quoteMaterialPrice">Matière (€/m²)</label><input id="quoteMaterialPrice" name="material" type="number" min="0" step="0.01" required></div>
+    <div class="field"><label for="quoteFoldPrice">Prix du pli (€ / pli)</label><input id="quoteFoldPrice" name="fold" type="number" min="0" step="0.01" required></div>
+    <div class="field"><label for="quoteCutPrice">Prix de la coupe (€ / coupe)</label><input id="quoteCutPrice" name="cut" type="number" min="0" step="0.01" required></div>
+    <div class="field"><label for="quoteHourlyPrice">Main-d’œuvre (€ / h)</label><input id="quoteHourlyPrice" name="hourly" type="number" min="0" step="0.01" required></div>
+    <div class="actions">
+      <button type="button" class="btn-light" id="cancelQuoteTarifs">Annuler</button>
+      <button type="submit" class="btn-primary">Appliquer au devis</button>
+    </div>
+    <p class="danger-text" role="alert"></p>
+  </form>
+</dialog>
 
 <dialog id="projectCloseDialog" aria-labelledby="projectCloseTitle" style="box-sizing:border-box;width:min(460px,calc(100% - 24px));border:1px solid #cbd5e1;border-radius:14px;padding:20px">
   <form method="dialog">
@@ -2752,20 +2767,40 @@ function freezePliageClientQuotes(clientId){
   }
 }
 
-function editCurrentPliageMaterialPrice(){
+function editCurrentPliageTarifs(){
+  const dialog=document.getElementById("quoteTarifDialog");
+  const form=dialog.querySelector("form");
+  const error=form.querySelector('[role="alert"]');
   const thickness=selectedThickness.value;
-  const entered=window.prompt(`Tarif matière de ce devis pour l’alu ${thickness} (€/m²)`,String(getCurrentPricePerM2()));
-  if(entered===null)return;
-  const amount=entered.trim().replace(",",".");
-  if(!/^\d+(?:\.\d{1,2})?$/.test(amount)||!Number.isSafeInteger(Math.round(Number(amount)*100))){
-    alert("Saisissez un tarif positif ou nul, avec deux décimales au maximum.");
-    return;
-  }
   const base=projectTarif||capturePliageTarif(getCurrentClient());
-  projectTarif={prices:{...base?.prices,[thickness]:Number(amount)},costs:{...base?.costs}};
-  updatePriceDisplay();
-  saveCurrentProjectState();
-  setStatus("Tarif appliqué à ce devis.");
+  const fields=form.elements;
+  const initial={
+    material:getCurrentPricePerM2(),
+    fold:Number(base?.costs?.fold||0),
+    cut:Number(base?.costs?.cut||0),
+    hourly:Number(base?.costs?.hourly||0)
+  };
+  document.querySelector('label[for="quoteMaterialPrice"]').textContent=`Matière alu ${thickness} (€/m²)`;
+  error.textContent="";
+  for(const [name,value] of Object.entries(initial))fields[name].value=value.toFixed(2);
+  document.getElementById("cancelQuoteTarifs").onclick=()=>dialog.close();
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const values=Object.fromEntries(Object.keys(initial).map(name=>[name,fields[name].valueAsNumber]));
+    if(Object.values(values).some(value=>!Number.isSafeInteger(Math.round(value*100))||value<0)){
+      error.textContent="Vérifiez les tarifs saisis.";
+      return;
+    }
+    const {material,fold,cut,hourly}=values;
+    if(Object.keys(initial).some(name=>values[name]!==initial[name])){
+      projectTarif={prices:{...base?.prices,[thickness]:material},costs:{...base?.costs,fold,cut,hourly}};
+      updatePriceDisplay();
+      saveCurrentProjectState();
+      document.getElementById("projectSaveStatus").textContent="";
+    }
+    dialog.close();
+  };
+  dialog.showModal();
 }
 
 function renderSettingsClientChoices(selected=settingsClientSelect.value){
@@ -4528,7 +4563,7 @@ selectedClient.addEventListener("change",()=>{
   renderClientForm();
   updatePriceDisplay();
 });
-document.getElementById("editQuoteMaterialPrice").addEventListener("click",editCurrentPliageMaterialPrice);
+document.getElementById("editQuoteTarifs").addEventListener("click",editCurrentPliageTarifs);
 selectedThickness.addEventListener("change",updatePriceDisplay);
 
 document.getElementById("exportJsonBtn").addEventListener("click",exportClients);
