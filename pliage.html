@@ -2337,6 +2337,18 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
   </div>
 </div>
 
+<dialog id="projectCloseDialog" aria-labelledby="projectCloseTitle" style="box-sizing:border-box;width:min(460px,calc(100% - 24px));border:1px solid #cbd5e1;border-radius:14px;padding:20px">
+  <form method="dialog">
+    <h2 id="projectCloseTitle">Voulez-vous enregistrer ce projet avant la fermeture ?</h2>
+    <p id="projectCloseError" class="danger-text" role="status"></p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button value="save" class="btn-primary">Enregistrer et fermer</button>
+      <button value="close" class="btn-light">Fermer</button>
+      <button value="cancel" class="btn-light" autofocus>Annuler</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
 /* V118 corrigée : bandeau de mise à jour désactivé ; fonctions métier conservées. */
 const STORAGE_KEY_CLIENTS="pliage_clients_v7";
@@ -4843,18 +4855,58 @@ function persistCurrentProjectRecord({createIfMissing=true}={}){
   return projectData;
 }
 
+let projectCloseBaseline=null;
+
+function projectCloseSnapshot(){
+  return JSON.stringify([
+    projectNameInput.value,selectedClient.value,selectedThickness.value,projectColor.value,
+    projectTransport.value,projectDiscount.value,projectPayment.value,projectPaymentReference.value,
+    getMaterialFormat(),getLaborTime(),pieces
+  ]);
+}
+
+function pliageProjectHasChanges(){
+  return projectCloseBaseline!==null&&projectCloseBaseline!==projectCloseSnapshot();
+}
+
+window.rmlConfirmPliageClose=function(){
+  if(!pliageProjectHasChanges())return true;
+  const dialog=document.getElementById("projectCloseDialog");
+  if(dialog.open)return false;
+  const error=document.getElementById("projectCloseError");
+  const form=dialog.querySelector("form");
+  error.textContent="";
+  dialog.returnValue="cancel";
+  return new Promise(resolve=>{
+    form.onsubmit=event=>{
+      if(event.submitter?.value!=="save")return;
+      if(saveCurrentProject())return;
+      event.preventDefault();
+      error.textContent=document.getElementById("projectSaveStatus").textContent;
+    };
+    dialog.addEventListener("close",()=>{
+      form.onsubmit=null;
+      resolve(dialog.returnValue==="save"||dialog.returnValue==="close");
+    },{once:true});
+    dialog.showModal();
+  });
+};
+
 function saveCurrentProject(){
   const status=document.getElementById("projectSaveStatus");
   try{
     const saved=persistCurrentProjectRecord();
     status.className="success-text";
     status.textContent=`Projet « ${saved.name} » enregistré sur cet appareil.`;
+    projectCloseBaseline=projectCloseSnapshot();
+    return true;
   }catch(error){
     console.error("Échec de l’enregistrement du projet Pliage",error);
     status.className="danger-text";
     status.textContent=error?.name==="QuotaExceededError"
       ? "Projet non enregistré : le stockage du navigateur est plein."
       : "Projet non enregistré : impossible d’écrire dans le stockage du navigateur.";
+    return false;
   }
 }
 
@@ -4909,6 +4961,7 @@ function newProject(clientId=""){
   savePieces();
   saveCurrentProjectState();
 
+  projectCloseBaseline=projectCloseSnapshot();
   if(!clientId)alert("Nouveau devis prêt.");
 }
 function moveSavedPliageProject(projectId,target){
@@ -5117,7 +5170,7 @@ function loadProjects(){
     projectDiscount.value=selected.discountHt??"";
     projectPayment.value=selected.paymentMethod??"";
     projectPaymentReference.value=selected.paymentReference??"";
-    saveCurrentProjectState();modal.remove();alert("Projet chargé : "+projectReference);
+    saveCurrentProjectState();projectCloseBaseline=projectCloseSnapshot();modal.remove();alert("Projet chargé : "+projectReference);
   };
 
   const renderRows=()=>{
@@ -5399,7 +5452,13 @@ materialModeProjectField?.addEventListener("change",()=>{updateMaterialFormatUI(
 [materialWidthProjectField,materialLengthProjectField].forEach(field=>field?.addEventListener("input",()=>{updateMaterialFormatUI();saveCurrentProjectState();}));
 updateMaterialFormatUI();
 
-window.addEventListener("beforeunload",saveCurrentProjectState);
+window.addEventListener("beforeunload",event=>{
+  if(pliageProjectHasChanges()&&(parent===window||frameElement?.closest(".view.active"))){
+    event.preventDefault();
+    event.returnValue="";
+  }
+  saveCurrentProjectState();
+});
 
 const sheetFormat=document.getElementById("sheetFormat");
 const oldPdfBtn=document.getElementById("pdfBtn");
@@ -7940,6 +7999,7 @@ if(quotePdfBtn){
   calculate();
 })();
 
+projectCloseBaseline=projectCloseSnapshot();
 </script>
 <!-- ===== V26 : CORRECTIF AFFICHAGE DES COTES APRÈS TERMINER LE DESSIN ===== -->
 <style>
@@ -10022,6 +10082,7 @@ create policy "RML Pliage modification" on public.${TABLE}
   removeLegacyCurrentStateSyncQueue();
   restorePiecesFromSavedProject();
   renderPieces();
+  projectCloseBaseline=projectCloseSnapshot();
   Object.keys(SYNC_KEYS).forEach(key=>snapshots[key]=localStorage.getItem(key));
   lockSupabaseSettings();
   loadConfigForm();
