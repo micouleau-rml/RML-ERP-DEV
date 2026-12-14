@@ -1931,6 +1931,7 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
         <div class="field col-4">
           <label for="globalPriceDisplay">Tarif matière €/m²</label>
           <input id="globalPriceDisplay" type="text" readonly />
+          <button type="button" class="btn-light" id="editQuoteMaterialPrice">Modifier le tarif de ce devis</button>
         </div>
         
         <div class="field col-4">
@@ -2369,6 +2370,7 @@ let pieces=loadPieces();
 const selectedClient=document.getElementById("selectedClient");
 const selectedThickness=document.getElementById("selectedThickness");
 const globalPriceDisplay=document.getElementById("globalPriceDisplay");
+let projectTarif=null;
 const projectName=document.getElementById("projectName");
 const projectColor=document.getElementById("projectColor");
 const projectTransport=document.getElementById("projectTransport");
@@ -2451,6 +2453,7 @@ async function saveErpPliageClient(clientId){
   };
   settingsModal.inert=true;
   try{
+    freezePliageClientQuotes(clientId);
     const client=await parent.savePliageErpProfile(clientId,tarif);
     refreshPliageErpClients();
     const profile=getPliageProfile(client.id);
@@ -2637,6 +2640,7 @@ function saveCurrentProjectState(){
   const state={
     projectId:typeof currentLoadedProjectId!=="undefined" ? currentLoadedProjectId : "",
     clientId:selectedClient.value || "",
+    tarif:projectTarif,
     transportHt:projectTransport.value,
     discountHt:projectDiscount.value,
     laborTime:getLaborTime(),
@@ -2672,6 +2676,9 @@ function restoreCurrentProjectState(){
       currentLoadedProjectId=state.projectId;
     }
 
+    const saved=state.projectId?JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]")
+      .find(project=>project.id===state.projectId):null;
+    projectTarif=saved?.tarif||state.tarif||null;
     selectPliageProfile(state.clientId||"");
 
     if(state.thickness){
@@ -2706,7 +2713,60 @@ function restoreCurrentProjectState(){
 function getCurrentClient(){
   return getPliageProfile(selectedClient.value)||null;
 }
-function getCurrentPricePerM2(){const c=getCurrentClient();return Number(c?.prices?.[selectedThickness.value]||0)}
+function capturePliageTarif(client){
+  return client?{prices:{...client.prices},costs:{...client.costs}}:null;
+}
+function savedPliageClientId(project){
+  return String(project.clientId||project.selectedClientId||project.client?.id||"");
+}
+function pliageQuoteClient(client,tarif){
+  return tarif?{...client,prices:tarif.prices,costs:tarif.costs}:client;
+}
+function getCurrentPliageQuoteClient(){
+  return pliageQuoteClient(getCurrentClient(),projectTarif);
+}
+function getCurrentPricePerM2(){
+  return Number(getCurrentPliageQuoteClient()?.prices?.[selectedThickness.value]||0);
+}
+
+function freezePliageClientQuotes(clientId){
+  const projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]");
+  let updated=false;
+  let activeTarif=null;
+  for(const project of projects){
+    if(!project||project.tarif)continue;
+    const profile=getPliageProfile(savedPliageClientId(project));
+    if(!profile||(profile.id!==clientId&&profile.erpClientId!==clientId))continue;
+    project.tarif=capturePliageTarif(profile);
+    if(project.id===currentLoadedProjectId)activeTarif=project.tarif;
+    updated=true;
+  }
+  if(updated)localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));
+  if(activeTarif&&!projectTarif){
+    projectTarif=activeTarif;
+    if(projectCloseBaseline){
+      const baseline=JSON.parse(projectCloseBaseline);
+      baseline[baseline.length-1]=projectTarif;
+      projectCloseBaseline=JSON.stringify(baseline);
+    }
+  }
+}
+
+function editCurrentPliageMaterialPrice(){
+  const thickness=selectedThickness.value;
+  const entered=window.prompt(`Tarif matière de ce devis pour l’alu ${thickness} (€/m²)`,String(getCurrentPricePerM2()));
+  if(entered===null)return;
+  const amount=entered.trim().replace(",",".");
+  if(!/^\d+(?:\.\d{1,2})?$/.test(amount)||!Number.isSafeInteger(Math.round(Number(amount)*100))){
+    alert("Saisissez un tarif positif ou nul, avec deux décimales au maximum.");
+    return;
+  }
+  const base=projectTarif||capturePliageTarif(getCurrentClient());
+  projectTarif={prices:{...base?.prices,[thickness]:Number(amount)},costs:{...base?.costs}};
+  updatePriceDisplay();
+  saveCurrentProjectState();
+  setStatus("Tarif appliqué à ce devis.");
+}
 
 function renderSettingsClientChoices(selected=settingsClientSelect.value){
   const profiles=pliageUsesErpClients()?pliageErpProfiles:clients;
@@ -2832,7 +2892,7 @@ function renderPieces(){
 const PLIAGE_MINIMUM_HT=45;
 function recalcAll(){
   const pricePerM2=getCurrentPricePerM2();
-  const client=getCurrentClient();
+  const client=getCurrentPliageQuoteClient();
   const foldUnit=Number(client?.costs?.fold||0);
   const cutUnit=Number(client?.costs?.cut||0);
   const hourly=Number(client?.costs?.hourly||0);
@@ -2906,6 +2966,7 @@ async function saveOrUpdateClient(){
     setStatus("Créez d’abord la fiche dans le module Clients de l’ERP.",false);
     return;
   }
+  if(existing)freezePliageClientQuotes(existing.id);
   const previousClients=clients;
   clients=existing?clients.map(client=>client.id===existing.id?{...client,...payload}:client):[...clients,payload];
   try{
@@ -2976,7 +3037,7 @@ function exportFullBackup(){
     bendLibrary:JSON.parse(localStorage.getItem(STORAGE_KEY_BEND_LIBRARY)||"[]"),
 
     projectName:document.getElementById("projectName")?.value || "",
-
+    tarif:projectTarif,
     transportHt:projectTransport.value,
     discountHt:projectDiscount.value,
     laborTime:getLaborTime(),
@@ -3003,6 +3064,7 @@ function exportProjectBackup(){
     app:"RML Pliage - sauvegarde projet",
     version:8,
     exportedAt:new Date().toISOString(),
+    tarif:projectTarif||capturePliageTarif(client),
     projectName:project,
     transportHt:projectTransport.value,
     discountHt:projectDiscount.value,
@@ -3052,6 +3114,7 @@ if(typeof projectColor !== "undefined" && projectColor){
   saveClients();
 renderClientSelect();
 
+projectTarif=parsed.tarif||null;
 selectPliageProfile(parsed.selectedClientId||"");
 
 if(
@@ -3088,7 +3151,7 @@ alert("Restauration terminée.");
 }
 async function openPliageQuote(client,project,lines,orderLabor,saved=null){
   const fromList=saved!==null;
-  if(!client){alert("Sélectionne un client pour établir le devis.");return;}
+  if(!client?.name){alert("Sélectionne un client pour établir le devis.");return;}
   if(!lines.length){alert("Ajoute au moins une pièce avec ses dimensions et sa quantité.");return;}
   const escape=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const subtotal=lines.reduce((sum,line)=>sum+line.cents,orderLabor.cents);
@@ -3195,7 +3258,7 @@ function pliageQuoteLines(items,client,laborTime,thickness){
 }
 
 function openSavedPliageQuote(saved){
-  const client=getPliageProfile(saved.clientId||saved.selectedClientId||saved.client?.id||"");
+  const client=pliageQuoteClient(getPliageProfile(savedPliageClientId(saved))||saved.client,saved.tarif);
   const laborTime=normalizeLaborTime(saved.laborTime);
   const thickness=saved.thickness||saved.selectedThickness||"7/10";
   const items=Array.isArray(saved.pieces)?saved.pieces:[];
@@ -3205,7 +3268,7 @@ function openSavedPliageQuote(saved){
 }
 
 function generatePdfDocument(type){
-  const client=getCurrentClient();
+  const client=getCurrentPliageQuoteClient();
   const laborTime=getLaborTime();
   if(laborTime.mode==="order" && (!orderTimeMinutes.validity.valid ||
     (orderTimeMinutes.value && !Number.isSafeInteger(orderTimeMinutes.valueAsNumber)))){
@@ -4460,7 +4523,12 @@ function confirmProjectClientChange(event){
 }
 
 selectedClient.addEventListener("change",confirmProjectClientChange,true);
-selectedClient.addEventListener("change",()=>{renderClientForm(); updatePriceDisplay();});
+selectedClient.addEventListener("change",()=>{
+  if(!currentLoadedProjectId)projectTarif=null;
+  renderClientForm();
+  updatePriceDisplay();
+});
+document.getElementById("editQuoteMaterialPrice").addEventListener("click",editCurrentPliageMaterialPrice);
 selectedThickness.addEventListener("change",updatePriceDisplay);
 
 document.getElementById("exportJsonBtn").addEventListener("click",exportClients);
@@ -4547,6 +4615,7 @@ document.getElementById("importJsonFile").addEventListener("change",async e=>{
       }
 
       currentLoadedProjectId="";
+      projectTarif=data.tarif||null;
       renderClientForm();
       renderPieces();
       updatePriceDisplay();
@@ -4595,6 +4664,7 @@ document.getElementById("importJsonFile").addEventListener("change",async e=>{
         paymentMethod:data.paymentMethod??"",
         paymentReference:data.paymentReference??"",
         clientId:data.clientId || data.selectedClientId || data.client?.id || "",
+        tarif:data.tarif||capturePliageTarif(data.client),
         thickness:data.thickness || data.selectedThickness || "7/10",
         sheetFormat:data.sheetFormat || data.selectedSheetFormat || "1500x3000",
         materialMode:data.materialMode || "sheet",
@@ -4617,6 +4687,7 @@ document.getElementById("importJsonFile").addEventListener("change",async e=>{
       }
 
       currentLoadedProjectId=importedProject.id;
+      projectTarif=importedProject.tarif;
       renderClientSelect();
       selectPliageProfile(importedProject.clientId||"");
       selectedThickness.value=importedProject.thickness;
@@ -4813,6 +4884,7 @@ function persistCurrentProjectRecord({createIfMissing=true}={}){
   const projectData={
     ...(existing||{}),
     id:existing?.id || currentLoadedProjectId || crypto.randomUUID(),
+    tarif:projectTarif||existing?.tarif||capturePliageTarif(getCurrentClient()),
     name,
     transportHt:projectTransport.value,
     discountHt:projectDiscount.value,
@@ -4852,6 +4924,7 @@ function persistCurrentProjectRecord({createIfMissing=true}={}){
     console.warn("Projet enregistré localement, mise en file de synchronisation incomplète.",error);
   }
   currentLoadedProjectId=projectData.id;
+  projectTarif=projectData.tarif;
   return projectData;
 }
 
@@ -4861,7 +4934,7 @@ function projectCloseSnapshot(){
   return JSON.stringify([
     projectNameInput.value,selectedClient.value,selectedThickness.value,projectColor.value,
     projectTransport.value,projectDiscount.value,projectPayment.value,projectPaymentReference.value,
-    getMaterialFormat(),getLaborTime(),pieces
+    getMaterialFormat(),getLaborTime(),pieces,projectTarif
   ]);
 }
 
@@ -4921,6 +4994,7 @@ function newProject(clientId="",{silent=false}={}){
 
   clearTimeout(projectAutosaveTimer);
   currentLoadedProjectId="";
+  projectTarif=null;
   window.RML_ACTIVE_BEND_PIECE_INDEX=0;
 
   // Nom et couleur du projet
@@ -4981,11 +5055,13 @@ function moveSavedPliageProject(projectId,target){
   const {client,selectedClientId,...saved}=projects[index];
   projects[index]={
     ...saved,clientId:target?.id||"",clientName:target?.name||"",
+    tarif:saved.tarif||capturePliageTarif(getPliageProfile(savedPliageClientId(projects[index]))||client),
     folderId:"",modifiedAt:new Date().toISOString()
   };
   localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));
   if(active){
     clearTimeout(projectAutosaveTimer);
+    projectTarif=projects[index].tarif;
     selectPliageProfile(target?.id||"");
     renderClientForm();
     document.getElementById("summaryClient").textContent=target?.name||"—";
@@ -5159,6 +5235,8 @@ function loadProjects(){
     if(!selected)return alert("Projet invalide.");
     document.getElementById("projectSaveStatus").textContent="";
     currentLoadedProjectId=selected.id||"";
+    projectTarif=selected.tarif||capturePliageTarif(getPliageProfile(savedPliageClientId(selected))||selected.client);
+    if(projectTarif)selected.tarif=projectTarif;
     const projectReference=selected.name||selected.projectName||"Projet sans référence";
     projectNameInput.value=selected.name||selected.projectName||"";
     renderClientSelect();
