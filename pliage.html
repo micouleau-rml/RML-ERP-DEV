@@ -4870,7 +4870,10 @@ function pliageProjectHasChanges(){
 }
 
 window.rmlConfirmPliageClose=function(){
-  if(!pliageProjectHasChanges())return true;
+  if(!pliageProjectHasChanges()){
+    newProject("",{silent:true});
+    return true;
+  }
   const dialog=document.getElementById("projectCloseDialog");
   if(dialog.open)return false;
   const error=document.getElementById("projectCloseError");
@@ -4886,7 +4889,9 @@ window.rmlConfirmPliageClose=function(){
     };
     dialog.addEventListener("close",()=>{
       form.onsubmit=null;
-      resolve(dialog.returnValue==="save"||dialog.returnValue==="close");
+      const confirmed=dialog.returnValue==="save"||dialog.returnValue==="close";
+      if(confirmed)newProject("",{silent:true});
+      resolve(confirmed);
     },{once:true});
     dialog.showModal();
   });
@@ -4910,7 +4915,7 @@ function saveCurrentProject(){
   }
 }
 
-function newProject(clientId=""){
+function newProject(clientId="",{silent=false}={}){
   document.getElementById("projectSaveStatus").textContent="";
   restoreLaborTime();
 
@@ -4958,11 +4963,14 @@ function newProject(clientId=""){
   renderClientForm();
   renderPieces();
   updatePriceDisplay();
-  savePieces();
-  saveCurrentProjectState();
-
   projectCloseBaseline=projectCloseSnapshot();
-  if(!clientId)alert("Nouveau devis prêt.");
+  try{
+    savePieces();
+    saveCurrentProjectState();
+  }catch(error){
+    console.warn("Impossible de mémoriser le devis vierge.",error);
+  }
+  if(!clientId&&!silent)alert("Nouveau devis prêt.");
 }
 function moveSavedPliageProject(projectId,target){
   const active=currentLoadedProjectId===projectId;
@@ -5392,7 +5400,6 @@ closeSettingsBtn.addEventListener("click",closeSettings);
 settingsModal.addEventListener("click",e=>{if(e.target===settingsModal) closeSettings();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape") closeSettings();});
 renderClientSelect();
-restoreCurrentProjectState();
 syncPieceLengthsFromBendProfiles();
 renderPieces();
 updatePriceDisplay();
@@ -7999,7 +8006,7 @@ if(quotePdfBtn){
   calculate();
 })();
 
-projectCloseBaseline=projectCloseSnapshot();
+newProject("",{silent:true});
 </script>
 <!-- ===== V26 : CORRECTIF AFFICHAGE DES COTES APRÈS TERMINER LE DESSIN ===== -->
 <style>
@@ -10080,9 +10087,6 @@ create policy "RML Pliage modification" on public.${TABLE}
   window.addEventListener("storage",event=>{if(SYNC_KEYS[event.key]){captureLocalChange(event.key,event.oldValue,event.newValue);}});
   // Synchronisation non destructive : les conflits ne sont jamais écrasés.
   removeLegacyCurrentStateSyncQueue();
-  restorePiecesFromSavedProject();
-  renderPieces();
-  projectCloseBaseline=projectCloseSnapshot();
   Object.keys(SYNC_KEYS).forEach(key=>snapshots[key]=localStorage.getItem(key));
   lockSupabaseSettings();
   loadConfigForm();
