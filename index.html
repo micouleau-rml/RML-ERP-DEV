@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.18">
+<meta name="rml-app-version" content="48.19">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.18</title>
+<title>RML ERP — V48.19</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -792,7 +792,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.18.</p>
+    <p>Connexion sécurisée à RML ERP — V48.19.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -809,10 +809,10 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.18</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.19</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
-<div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.10</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
+<div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.11</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
 <section id="rmlTour" class="view">
 <style>
 #rmlTour .tour-layout{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.6fr);gap:18px}
@@ -3795,7 +3795,7 @@ document.addEventListener(&#x27;DOMContentLoaded&#x27;,()=&gt;{
       <button class="btn secondary" type="button" onclick="go('dashboard')">← Retour accueil</button>
     </div>
     
-    <iframe id="commandesFrame" title="RML Commandes fournisseurs" src="commandes.html?v=42.86.10"></iframe>
+    <iframe id="commandesFrame" title="RML Commandes fournisseurs" src="commandes.html?v=42.86.11"></iframe>
   </div>
 </section>
 <section id="documents" class="view"><div class="panel"><div class="docs-head"><div><h2>Documents</h2><div class="muted">Documents classés par client et chantier. Fichiers stockés dans Supabase Storage ERP DEV.</div></div><button class="btn secondary" onclick="loadDocuments()">Actualiser</button></div><div class="upload-box"><strong>Ajouter un document</strong><div class="field" style="margin-top:10px"><label>Rechercher un client ou un chantier</label><input id="docAddContextSearch" type="search" placeholder="Nom du client, chantier ou adresse…" oninput="searchAddDocumentContext()"></div><div class="upload-grid" style="margin-top:10px"><div class="field"><label>Client</label><select id="docClient"></select></div><div class="field"><label>Chantier</label><select id="docJob"></select></div><div class="field"><label>Catégorie</label><select id="docCategory"><option>Plan</option><option>Photo</option><option>PPSPS</option><option>Attestation</option><option>Bon</option><option>Rapport</option><option>Technique</option><option>Administratif</option><option>Autre</option></select></div></div><div class="field"><label>Fichier</label><input id="docFile" type="file"></div><div class="field"><label>Note</label><input id="docNote" placeholder="Description facultative"></div><div class="field"><label><input id="docEmployeeVisible" type="checkbox"> Mettre également ce document à disposition des salariés affectés au chantier</label></div><div class="field"><label>Mettre ce document à disposition de</label><div id="docSubRecipients" class="sub-contract" style="padding:10px;margin-top:4px"><span class="muted">Sélectionnez d’abord un chantier.</span></div></div><button class="btn" onclick="uploadDocument()">Ajouter le document</button></div><div class="docs-filters" style="margin-top:16px"><select id="docFilterClient" onchange="docFilterClientChanged()"></select><select id="docFilterJob" onchange="renderDocuments()"></select><select id="docFilterCategory" onchange="renderDocuments()"><option value="">Toutes les catégories</option><option>Plan</option><option>Photo</option><option>PPSPS</option><option>Attestation</option><option>Bon</option><option>Rapport</option><option>Technique</option><option>Administratif</option><option>Autre</option></select></div><div id="documentsStatus" class="notice">Chargement…</div><div id="documentsList" class="doc-list" style="margin-top:12px"></div></div></section>
@@ -4167,6 +4167,68 @@ function esc(v=''){return String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt
 function clientName(id){return db.clients.find(c=>c.id===id)?.nom||'Client inconnu'}
 function setSync(ok,text){syncPill.textContent=text;syncPill.className='pill '+(ok?'ok':'danger')}
 function hasPerm(key){return !!currentAccess?.active && (!!currentAccess?.permissions?.[key] || currentAccess?.role==='administrateur')}
+window.rmlSupplierDraftRequest = async function(frame, action, draft = {}){
+ if(frame !== document.getElementById('commandesFrame')?.contentWindow || !currentUser || !hasPerm('commandes')){
+  throw new Error('Connecte-toi à l’ERP avec un compte autorisé à gérer les commandes.');
+ }
+ const owner = currentUser.id;
+ if(draft.ownerId && draft.ownerId !== owner) throw new Error('Ce brouillon appartient à un autre compte ERP.');
+ const table = () => sb.from('erp_supplier_order_drafts');
+ const fields = 'owner_id,id,name,draft,revision,updated_at';
+ let result;
+ if(action === 'list'){
+  result = await table().select('id,name,updated_at').eq('owner_id',owner).order('updated_at',{ascending:false});
+ }else if(action === 'read'){
+  result = await table().select(fields).eq('owner_id',owner).eq('id',draft.id).maybeSingle();
+ }else if(action === 'save' || action === 'import'){
+  const payload = {
+   name: draft.name,
+   draft: {state:draft.state, orders:draft.orders, orderUser:draft.orderUser, orderMessage:draft.orderMessage},
+   revision: draft.revision + 1,
+   updated_at: new Date().toISOString()
+  };
+  if(draft.revision === 0){
+   result = await table().upsert({...payload, owner_id:owner, id:draft.id},{
+    onConflict:'owner_id,id', ignoreDuplicates:true
+   }).select(fields).maybeSingle();
+   if(!result.error && !result.data){
+    const existing = await table().select(fields).eq('owner_id',owner).eq('id',draft.id).maybeSingle();
+    if(action === 'import') result = existing;
+    else if(existing.data?.revision === 1 && existing.data.name === payload.name &&
+      rmlSameDraftData(existing.data.draft,payload.draft)) result = existing;
+    else if(existing.error) result = existing;
+   }
+  }else{
+   result = await table().update(payload).eq('owner_id',owner).eq('id',draft.id)
+    .eq('revision',draft.revision).select(fields).maybeSingle();
+  }
+ }else if(action === 'finish'){
+  result = await table().delete().eq('owner_id',owner).eq('id',draft.id)
+   .eq('revision',draft.revision).select('id').maybeSingle();
+ }else{
+  throw new Error('Action brouillon inconnue.');
+ }
+ if(currentUser?.id !== owner || !hasPerm('commandes')) throw new Error('La session ERP a changé.');
+ if(result.error){
+  if(['42P01','PGRST205'].includes(result.error.code)) throw new Error('Applique la migration Brouillons dans le SQL Editor de Supabase.');
+  throw new Error(result.error.message || 'Connexion Supabase indisponible.');
+ }
+ if(!result.data) throw new Error('Le brouillon a été modifié ou retiré sur un autre appareil. Consulte de nouveau le dossier Brouillons.');
+ return result.data;
+};
+
+function rmlSameDraftData(left,right){
+ // Les objets JSONB peuvent revenir avec les clés dans un ordre différent.
+ function ordered(value){
+  if(Array.isArray(value)) return value.map(ordered);
+  if(value && typeof value === 'object'){
+   return Object.fromEntries(Object.keys(value).sort().map(key=>[key,ordered(value[key])]));
+  }
+  return value;
+ }
+ return JSON.stringify(ordered(left)) === JSON.stringify(ordered(right));
+}
+
 const PREP_COLORS=['NEUTRE','BLANC','IVOIRE','MIEL','MARRON','ARDOISE','ROUGE TUILE','BEIGE ROSÉ','ROUGE BORDEAUX','VERT MOUSSE','ROUGE CARMIN','JAUNE COLZA','BLEU AZUR','NOIR','GRIS MÉTAL','VERT OLIVE','OCRE','VERT RÉSÉDA','BLEU GENTIANE','VERT SAPIN','CUIVRE FRANÇAIS','BRONZE','BLEU PIGEON','IMITATION ZINC','SABLE','BEIGE CENDRÉ','TITANE','NOIR SABLÉ','CRÈME','GRIS CLAIR','BLEU 5008','ZINC PATINA','GRIS 2900','GRIS GALET 7035','GRIS 9007'];
 const PREP_CATALOG={gouttieres:['GF300','GF380','GFDR300','GFT330','GFC300','GFC380'],accessoires_gouttieres:['FOND GAUCHE','FOND DROIT','FOND STANDARD','ANGLE INTÉRIEUR','ANGLE EXTÉRIEUR','NAISSANCE Ø70','NAISSANCE Ø80','NAISSANCE Ø90','NAISSANCE Ø100','MANCHON DE NAISSANCE Ø80','MANCHON DE NAISSANCE Ø100','GRILLE PARE-FEUILLES GRILLAGÉE 300','GRILLE PARE-FEUILLES GRILLAGÉE 380','GRILLE PARE-FEUILLES PERFORÉE 300','GRILLE PARE-FEUILLES PERFORÉE 380'],descentes_formes:['RONDE','RECTANGLE'],descentes_rondes:['Ø80','Ø100','Ø120','Ø140','Ø160','Ø180','Ø200'],descentes_rectangles:['60×80','60X80 LISSE','70×110'],accessoires_descentes:['COUDE RECTANGLE 60×80','COUDE RECTANGLE 70×110','COUDE ROND Ø80','COUDE ROND Ø100','COUDE ROND Ø120','COUDE ROND Ø140','COUDE ROND Ø160','COUDE ROND Ø180','COUDE ROND Ø200','JAMBON Ø80','JAMBON Ø100','DAUPHIN ALU Ø80','DAUPHIN ALU Ø100','DAUPHIN FONTE Ø80','DAUPHIN FONTE Ø100','BOÎTE À EAU STANDARD 20×20×20','BOÎTE À EAU SUR MESURE','RÉCUPÉRATEUR EP ROND','RÉCUPÉRATEUR EP RECTANGLE'],couvertines:['340','360','380','400','420','440','460','480','500','520','540','560','580','600'],crochets:['AVEC PENTE','SANS PENTE'],accessoires_couvertines:['ANGLE','FOND STANDARD','CHAPEAU DE POTEAU'],bandeaux:['LAMBREQUIN ALUMINIUM TYPE ORNON','BANDEAU ALU 10/10','BANDEAU ALU 15/10'],sous_faces:['ALUMINIUM','PVC'],pliage:[],zinguerie:[],unites_personnalisees:['U','ML','M²','ENS']};
 // V31.6 — catalogue central administrateur, sauvegardé dans une table Supabase dédiée.
@@ -5235,7 +5297,7 @@ async function onSignedIn(){
   if(refreshed)await rmlRestoreLastModule(resumeModule);
   return true;
 }
-logoutBtn.onclick=async()=>{rmlOfficeStartup=null;employeeAccount=null;employeeAssignments=[];rmlUpdateEmployeeTourAccess();await sb.auth.signOut();currentUser=null;currentAccess=null;db={clients:[],chantiers:[],users:[]};renderAll();userPill.textContent='Utilisateur : —';setSync(false,'Supabase : déconnecté');loginOverlay.classList.remove('hidden');loginPassword.value=''};
+logoutBtn.onclick=async()=>{rmlOfficeStartup=null;employeeAccount=null;employeeAssignments=[];rmlUpdateEmployeeTourAccess();await sb.auth.signOut();currentUser=null;currentAccess=null;document.getElementById('commandesFrame')?.contentWindow?.location.reload();db={clients:[],chantiers:[],users:[]};renderAll();userPill.textContent='Utilisateur : —';setSync(false,'Supabase : déconnecté');loginOverlay.classList.remove('hidden');loginPassword.value=''};
 async function resetClientForm({deferCode=false}={}){clientForm.reset();rmlSetClientType('professionnel');rmlContactLoad('');clientId.value='';clientModalTitle.textContent='Nouveau client';clientCode.value='';if(window.clientSiren)clientSiren.value='';if(window.clientSiret)clientSiret.value='';if(!deferCode){try{[clientCode.value]=await generateClientCodes(1)}catch(err){console.error(err)}};if(window.clientEditNav)clientEditNav.style.display='none';if(window.clientEditTools){clientEditTools.style.display='flex';}if(window.clientDeleteFromEditBtn)clientDeleteFromEditBtn.style.display='none';if(window.clientSaveBatchBtn)clientSaveBatchBtn.style.display='none';const submit=clientForm.querySelector('button[type=submit]');if(submit)submit.textContent='Créer le client';window.rmlClientNewSnapshot=JSON.stringify(readClientForm());updateClientDraftStatus()}
 newClientBtn.onclick=async()=>{
  if(!hasPerm('clients'))return;
@@ -9949,7 +10011,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.18';
+const RML_ERP_VERSION='V48.19';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
