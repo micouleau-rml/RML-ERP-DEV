@@ -1163,6 +1163,7 @@ if(!silent) alert("Commande supprimée définitivement du récapitulatif et sync
     });
   });
 
+  clearOrderMessage();
   save();
   const idx = getSuppliers().findIndex(s => s.name === cleanName);
   if(idx >= 0) openSupplier(idx);
@@ -1558,6 +1559,13 @@ function setOrderMessage(value){
   try{
     localStorage.setItem("order_message", orderMessage);
   }catch(e){}
+}
+
+function clearOrderMessage(){
+  setOrderMessage("");
+  const input=document.querySelector('[data-order-message-input]') || document.querySelector('textarea[oninput="setOrderMessage(this.value)"]');
+  if(input)input.value="";
+  saveMetaBackup();
 }
 
 function syncOrderMessageFromDom(){
@@ -4830,8 +4838,7 @@ async function importCurrentOrderJson(event){
  function resetAll(){
   sessionStorage.removeItem(HISTORY_EDIT_KEY);
   state = {};
-  orderMessage = "";
-  try{ localStorage.removeItem("order_message"); }catch(e){};
+  clearOrderMessage();
   try{
     localStorage.setItem(STORAGE_KEY, "{}");
     localStorage.removeItem(STORAGE_KEY);
@@ -8492,6 +8499,7 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeCo
     const matching=Object.keys(orders).filter(k=>upper(k)===upper(requested));
     matching.forEach(k=>{ try{markValidatedOrderDeleted(k,orders[k])}catch(e){}; delete orders[k]; });
     saveValidatedSupplierOrders(orders);
+    if(matching.length)clearOrderMessage();
     try{
       const supplier=getSuppliers().find(s=>upper(s&&s.name)===upper(requested));
       if(supplier) (supplier.families||[]).forEach(obj=>{
