@@ -11816,10 +11816,11 @@ body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{displa
  @media screen{.rml-order-sheet + .rml-order-sheet{margin-top:24px;border-top:1px solid #dfe8ee}}
  @media print{
  html,body{margin:0;padding:0;height:auto;overflow:visible}
- .rml-print-page{display:block;min-height:0;height:auto;overflow:visible}
+ .rml-print-page{display:block;box-sizing:border-box;max-width:178mm;min-height:0;height:auto;overflow:visible}
  /* Le cadre en flex avec hauteur minimale est repoussé en bloc par iPadOS. */
- .rml-products-frame{display:block;min-height:0;height:auto;overflow:visible;margin-top:12px;break-before:auto;page-break-before:auto;break-inside:auto;page-break-inside:auto}
+ .rml-products-frame{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:0;height:auto;overflow:visible;border:1pt solid #53697c;margin-top:12px;break-before:auto;page-break-before:auto;break-inside:auto;page-break-inside:auto}
  .rml-products-table{display:table;width:100%;height:auto;break-inside:auto;page-break-inside:auto}
+ .rml-products-table th,.rml-products-table td{overflow-wrap:anywhere}
  .rml-products-table thead{display:table-header-group}
  .rml-products-table tbody{display:table-row-group;break-inside:auto;page-break-inside:auto}
  .rml-products-bottom{display:block;margin-top:12px;padding:7px;break-inside:avoid;page-break-inside:avoid}
