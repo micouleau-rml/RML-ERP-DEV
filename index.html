@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.16">
+<meta name="rml-app-version" content="48.17">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.16</title>
+<title>RML ERP — V48.17</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -792,7 +792,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.16.</p>
+    <p>Connexion sécurisée à RML ERP — V48.17.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -809,7 +809,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.16</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.17</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.8</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -9949,7 +9949,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.16';
+const RML_ERP_VERSION='V48.17';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
@@ -10634,6 +10634,10 @@ v373RenderTab=function(){v377OldRender();const read=document.getElementById('v37
 #rmlV42Layer .v42notes{background:#f6f1fc;border-color:#d8c9e9}
 #rmlV42Layer .v42client-create{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 #rmlV42Layer .v42client-create button{background:#087f70}
+#rmlTradeClientSearchDialog{box-sizing:border-box;width:min(620px,calc(100% - 24px));margin:0;border:1px solid #b7ddcc;border-radius:14px;padding:18px;color:#14263d;background:#fff}
+#rmlTradeClientSearchDialog::backdrop{background:rgba(15,35,52,.52)}
+#rmlTradeClientSearchDialog h3{margin:0}
+
 #rmlV42Layer .v42hint{font-size:12px;color:#50667c;margin:5px 0 12px}
 #rmlV42Layer #rmlTradeClientSuggestions{max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid #9ec9bb;border-radius:9px;background:white;margin:4px 0 10px}
 #rmlV42Layer #rmlTradeClientSuggestions[hidden]{display:none}
@@ -10658,13 +10662,21 @@ v373RenderTab=function(){v377OldRender();const read=document.getElementById('v37
 <div class="v42editor-title"><h3 id="rmlTradeTitle">Bon de commande fournisseur</h3><span id="rmlTradeMode">Nouveau bon</span></div>
 <section class="v42section v42addresses"><h3>1 · Destinataire et livraison</h3><div class="v42grid">
 <div><label>Date</label><input type="date" id="v42Date"></div><div><label>Statut</label><select id="v42State"><option value="brouillon">Brouillon</option><option value="emis">Émis</option><option value="livre">Livré</option></select></div>
-<div><div id="rmlTradeCreateClient" class="v42client-create"><strong>Client absent du répertoire ?</strong><button type="button" onclick="rmlTradeNewClient()">+ Créer un nouveau client</button></div><label id="v42PartyLabel">Fournisseur</label><input id="v42Party" placeholder="Nom du destinataire"><div id="rmlTradePaymentBox" hidden><label for="rmlTradePayment">Moyen de paiement du devis</label><select id="rmlTradePayment"><option value="">Non renseigné</option><option>Virement</option><option>Chèque</option><option>Espèces</option></select></div><div id="v427SupplierBox" style="margin-top:8px">
+<div><label id="v42PartyLabel" for="v42Party">Fournisseur</label><input id="v42Party" placeholder="Nom du destinataire"><div id="rmlTradePaymentBox" hidden><label for="rmlTradePayment">Moyen de paiement du devis</label><select id="rmlTradePayment"><option value="">Non renseigné</option><option>Virement</option><option>Chèque</option><option>Espèces</option></select></div><div id="v427SupplierBox" style="margin-top:8px">
 <label for="v427SupplierSelect">Fournisseurs enregistrés dans Clients</label>
 <select id="v427SupplierSelect" onchange="rmlV427Pick()"><option value="">— Choisir un fournisseur —</option></select>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">
 <button id="rmlTradeCreateSupplier" type="button" onclick="rmlTradeNewClient(true)">+ Créer une fiche fournisseur</button>
 </div><small>Les fiches classées « Fournisseur » ou « Fournisseur MP » dans le module Clients sont proposées ici.</small>
-</div><div id="v421ClientBox" style="display:none;margin-top:7px"><label>Choisir dans les fiches clients enregistrées</label><p id="rmlTradeClientsStatus" role="status" class="v42hint"></p><button type="button" class="v42gray" onclick="rmlTradeLoadClients()">Actualiser les clients</button><label for="v421ClientSearch">Rechercher par nom d’entreprise ou de client</label><input id="v421ClientSearch" placeholder="Tapez le nom de l’entreprise ou du client…" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="rmlTradeClientSuggestions" aria-expanded="false" oninput="rmlV421Clients()" onfocus="rmlV421Clients()" onkeydown="rmlTradeClientSearchKey(event)"><div id="rmlTradeClientMatchesHint" class="v42hint" role="status" aria-live="polite">Tapez le nom de l’entreprise ou du client pour afficher les propositions.</div><div id="rmlTradeClientSuggestions" role="listbox" aria-label="Clients proposés" hidden></div><select id="v421ClientSelect" hidden onchange="rmlV421PickClient()"><option value="">— Choisir un client —</option></select></div></div>
+</div><div id="v421ClientBox" style="display:none;margin-top:7px"><button id="rmlTradeSearchClientBtn" type="button" aria-haspopup="dialog" onclick="rmlTradeOpenClientSearch()">Rechercher un client ERP</button>
+<dialog id="rmlTradeClientSearchDialog" aria-labelledby="rmlTradeClientSearchTitle">
+ <div class="v42client-create"><h3 id="rmlTradeClientSearchTitle">Rechercher un client ERP</h3><button type="button" class="v42gray" onclick="this.closest('dialog').close()">Fermer</button></div>
+ <p id="rmlTradeClientsStatus" role="status" class="v42hint"></p><label for="v421ClientSearch">Rechercher par nom d’entreprise ou de client</label><input id="v421ClientSearch" placeholder="Tapez le nom de l’entreprise ou du client…" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="rmlTradeClientSuggestions" aria-expanded="false" oninput="rmlV421Clients()" onfocus="rmlV421Clients()" onkeydown="rmlTradeClientSearchKey(event)"><div id="rmlTradeClientMatchesHint" class="v42hint" role="status" aria-live="polite">Tapez le nom de l’entreprise ou du client pour afficher les propositions.</div><div id="rmlTradeClientSuggestions" role="listbox" aria-label="Clients proposés" hidden></div><select id="v421ClientSelect" hidden onchange="rmlV421PickClient()"><option value="">— Choisir un client —</option></select>
+ <div class="v42client-create">
+  <button type="button" class="v42gray" onclick="rmlTradeLoadClients()">Actualiser les clients</button>
+  <div id="rmlTradeCreateClient"><button type="button" onclick="rmlTradeNewClient()">+ Créer un nouveau client</button></div>
+ </div>
+</dialog></div></div>
 <div><label>Adresse postale du destinataire</label><textarea id="v42Address" rows="2"></textarea></div>
 <div><label for="v42Job">Dossier chantier (facultatif)</label><select id="v42Job" onchange="rmlV42JobChanged()"></select></div>
 <div><label>Adresse de livraison</label><p class="v42hint">Adresse de livraison du client, ou son adresse postale par défaut. Vous pouvez la modifier pour ce bon.</p><textarea id="v42Delivery" rows="2"></textarea></div>
@@ -10698,6 +10710,14 @@ const v42E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 const v42N=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 
 window.rmlTradeClientContext=false;
+function rmlTradeOpenClientSearch(){
+ const dialog=v42$('rmlTradeClientSearchDialog'),input=v42$('v421ClientSearch');
+ if(dialog.open)return;
+ input.value='';
+ dialog.showModal();
+ input.focus();
+}
+
 async function rmlTradeNewClient(supplier=false){
  if(!hasPerm('clients')){alert('Vous n’avez pas le droit de créer un client.');return}
  const modal=document.getElementById('clientModal');
@@ -10713,6 +10733,8 @@ async function rmlTradeNewClient(supplier=false){
    clientNom.value=v42$('v42Party').value.trim();
    clientAdresse.value=v42$('v42Address').value.trim();
   }
+  const searchDialog=v42$('rmlTradeClientSearchDialog');
+  if(searchDialog.open)searchDialog.close();
   v42$('rmlV42Layer').style.display='none';
   openModal('clientModal');
   const submit=clientForm.querySelector('button[type=submit]');
@@ -10982,6 +11004,7 @@ function rmlTradeChooseClient(id){
  const client=(db.clients||[]).find(c=>String(c.id)===String(id));if(!client)return;
  v42$('v421ClientSearch').value=client.nom||'';
  rmlV421Clients();v42$('v421ClientSelect').value=String(client.id);rmlV421PickClient();
+ const dialog=v42$('rmlTradeClientSearchDialog');if(dialog.open)dialog.close();
 }
 function rmlTradeShowClientSuggestions(clients){
  const input=v42$('v421ClientSearch'),list=v42$('rmlTradeClientSuggestions'),hint=v42$('rmlTradeClientMatchesHint');if(!input||!list||!hint)return;
