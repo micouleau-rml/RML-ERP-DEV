@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.19">
+<meta name="rml-app-version" content="48.20">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.19</title>
+<title>RML ERP — V48.20</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -792,7 +792,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.19.</p>
+    <p>Connexion sécurisée à RML ERP — V48.20.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -809,7 +809,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.19</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.20</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.11</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -947,7 +947,7 @@ body.rml-preparation-preview-open{overflow:hidden}
   </div>
 </section>
 
-<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe loading="lazy" id="pliageAppFrame" class="full-module-frame" allowfullscreen src="pliage.html?v=44.15.26" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
+<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe loading="lazy" id="pliageAppFrame" class="full-module-frame" allowfullscreen src="pliage.html?v=44.15.27" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
 <section id="atelierPliage8" class="view"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Fabrication pliage — ATELIER RML</h2><p class="muted">Commandes envoyées depuis RML Pliage · fabrication et suivi des quantités.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" type="button" onclick="rmlShowAtelierSheetImport()">Récupérer une fiche Atelier</button><button class="btn" type="button" onclick="rmlShowDocumentOrder()">+ Nouvelle commande sur document</button><button class="btn secondary" type="button" onclick="rmlLoadAtelier8()">Actualiser</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><label><input type="checkbox" id="rmlAtelier8Archives" onchange="rmlLoadAtelier8()"> Afficher les fabrications terminées</label><input id="rmlAtelier8Search" placeholder="Rechercher client, référence, pièce…" oninput="rmlRenderAtelier8()" style="flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:9px"></div><label style="display:inline-flex;gap:8px;align-items:center;margin-bottom:10px">Trier par <select id="rmlAtelier8Sort" onchange="rmlRenderAtelier8()"><option value="publication">Publication (récentes d’abord)</option><option value="disponibilite">Mise à disposition (plus proche)</option><option value="modification">Dernière modification</option></select></label><div id="rmlAtelier8Status" class="notice">Chargement…</div><div id="rmlAtelier8List"></div></div></section>
 <section id="heures" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Heures & Absences</h2><div class="muted">Application RML Heures de référence ouverte directement dans l’ERP DEV.</div></div></div><iframe class="full-module-frame" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;fr&quot;&gt;
@@ -10011,7 +10011,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.19';
+const RML_ERP_VERSION='V48.20';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
@@ -11704,18 +11704,80 @@ const rmlQuoteTermsDefaults={
  reverseCharge:'Auto-liquidation régime de la sous-traitance (CGI Ann.II art 242 Nonies A.I.I.3°)',
  business:false
 };
-function rmlQuoteTerms(){
+let rmlSharedQuoteIban = { userId: null, value: null };
+
+function rmlLocalQuoteTerms(){
  try{return {...rmlQuoteTermsDefaults,...JSON.parse(localStorage.getItem(rmlQuoteTermsKey)||'{}')};}
  catch{return {...rmlQuoteTermsDefaults};}
 }
-function rmlEditQuoteTerms(){
- const current=rmlQuoteTerms();
+
+function rmlQuoteTerms(){
+ const terms = rmlLocalQuoteTerms();
+ if(rmlSharedQuoteIban.userId === currentUser?.id && rmlSharedQuoteIban.value){
+  terms.iban = rmlSharedQuoteIban.value.match(/.{1,4}/g).join(' ');
+ }
+ return terms;
+}
+
+async function rmlRefreshQuoteIban(){
+ const userId = currentUser?.id;
+ if(!userId || !(hasPerm('pliage') || rmlTradeAllowedKind('DEVIS'))){
+  throw new Error('Connecte-toi avec un compte autorisé à accéder aux devis.');
+ }
+ const {data,error} = await sb.from('erp_quote_bank_details').select('iban').eq('id',1).maybeSingle();
+ if(error) throw rmlQuoteIbanError(error);
+ if(userId !== currentUser?.id) throw new Error('La session ERP a changé.');
+ rmlSharedQuoteIban = {userId,value:data?.iban || null};
+ return rmlSharedQuoteIban.value;
+}
+
+function rmlQuoteIbanError(error){
+ return new Error(['42P01','PGRST205'].includes(error?.code)
+  ? 'Applique la migration IBAN dans Supabase.'
+  : 'La synchronisation de l’IBAN est indisponible. Réessaie après avoir vérifié la connexion.');
+}
+
+function rmlNormalizeQuoteIban(value){
+ const iban = String(value || '').replace(/\s/g,'').toUpperCase();
+ if(!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(iban)) throw new Error('Vérifie le format de l’IBAN.');
+ let remainder = 0;
+ for(const char of iban.slice(4) + iban.slice(0,4)){
+  const digits = char >= 'A' ? String(char.charCodeAt(0)-55) : char;
+  remainder = (remainder * (digits.length === 2 ? 100 : 10) + Number(digits)) % 97;
+ }
+ if(remainder !== 1) throw new Error('Vérifie la clé de contrôle de l’IBAN.');
+ return iban;
+}
+
+async function rmlPublishQuoteIban(value,expected){
+ if(currentAccess?.role !== 'administrateur' || !hasPerm('devis')) throw new Error('La publication de l’IBAN est réservée à l’administrateur.');
+ const iban = rmlNormalizeQuoteIban(value);
+ if(iban === expected) return;
+ const userId = currentUser.id;
+ const table = sb.from('erp_quote_bank_details');
+ const write = expected
+  ? table.update({iban}).eq('id',1).eq('iban',expected)
+  : table.upsert({id:1,iban},{onConflict:'id',ignoreDuplicates:true});
+ const {data,error} = await write.select('iban').maybeSingle();
+ if(error) throw rmlQuoteIbanError(error);
+ if(userId !== currentUser?.id) throw new Error('La session ERP a changé.');
+ if(!data) throw new Error('L’IBAN a été modifié sur un autre appareil. Rouvre les réglages pour le vérifier.');
+ rmlSharedQuoteIban = {userId,value:data.iban};
+}
+
+async function rmlEditQuoteTerms(){
+ let shared = null;
+ let syncError = '';
+ try{shared = await rmlRefreshQuoteIban();}
+ catch(error){syncError = error.message;}
+ const canPublish = currentAccess?.role === 'administrateur' && hasPerm('devis') && !syncError;
+ const current = rmlQuoteTerms();
  const dialog=document.createElement('dialog');
  dialog.style.cssText='width:min(640px,90vw);max-height:85vh;overflow:auto;border:1px solid #8298a8;border-radius:12px;padding:20px;color:#17263c';
  dialog.innerHTML=`<form>
   <h2>IBAN et mentions des devis</h2>
-  <p>Réglages communs aux devis Gouttière et Pliage sur cet appareil.</p>
-  ${[['bank','Établissement bancaire'],['iban','IBAN'],['bic','BIC'],['insurance','Assurance professionnelle'],['reverseCharge','Mention pour les devis en autoliquidation'],['late','Pénalités de retard'],['recovery','Indemnité de recouvrement']].map(([key,label])=>`<label style="display:block;margin:12px 0">${label}<textarea name="${key}" rows="${key==='iban'?1:2}" style="display:block;box-sizing:border-box;width:100%">${v42E(current[key])}</textarea></label>`).join('')}
+  <p data-iban-status>${v42E(syncError || (shared ? 'IBAN synchronisé via Supabase.' : canPublish && current.iban ? 'Clique sur Enregistrer pour synchroniser cet IBAN déjà saisi.' : 'Aucun IBAN partagé dans Supabase.'))}</p>
+  ${[['bank','Établissement bancaire'],['iban','IBAN'],['bic','BIC'],['insurance','Assurance professionnelle'],['reverseCharge','Mention pour les devis en autoliquidation'],['late','Pénalités de retard'],['recovery','Indemnité de recouvrement']].map(([key,label])=>`<label style="display:block;margin:12px 0">${label}<textarea name="${key}" ${key==='iban'&&!canPublish?'readonly':''} rows="${key==='iban'?1:2}" style="display:block;box-sizing:border-box;width:100%">${v42E(current[key])}</textarea></label>`).join('')}
   <label><input type="checkbox" name="business" ${current.business?'checked':''}> Afficher les pénalités et l’indemnité sur les devis professionnels</label>
   <p>Active cette option pour un devis professionnel et désactive-la pour un particulier. Vérifie le taux applicable avant utilisation.</p>
   <p role="alert" data-error></p>
@@ -11723,13 +11785,26 @@ function rmlEditQuoteTerms(){
  </form>`;
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
- dialog.querySelector('form').onsubmit=event=>{
+ dialog.querySelector('form').onsubmit=async event=>{
   event.preventDefault();
-  const fields=new FormData(event.currentTarget);
+  const form=event.currentTarget;
+  const submit=form.querySelector('button[type="submit"]');
+  if(submit.disabled)return;
+  const fields=new FormData(form);
   const terms=Object.fromEntries([...fields].map(([key,value])=>[key,String(value).trim()]));
   terms.business=fields.has('business');
-  try{localStorage.setItem(rmlQuoteTermsKey,JSON.stringify(terms));dialog.close();}
-  catch{dialog.querySelector('[data-error]').textContent='Enregistrement des réglages impossible dans ce navigateur.';}
+  submit.disabled=true;
+  const status=dialog.querySelector('[data-error]');
+  status.textContent='';
+  try{
+   if(canPublish && shared && !terms.iban) throw new Error('Renseigne l’IBAN pour remplacer la valeur partagée.');
+   if(canPublish && terms.iban) await rmlPublishQuoteIban(terms.iban, shared);
+   // Le réglage partagé prime, et la valeur locale reste disponible pour la première publication.
+   terms.iban = canPublish && terms.iban ? rmlQuoteTerms().iban : current.iban;
+   localStorage.setItem(rmlQuoteTermsKey,JSON.stringify(terms));
+   dialog.close();
+  }catch(error){status.textContent=error.message || 'Impossible d’enregistrer les réglages.';}
+  finally{submit.disabled=false;}
  };
  document.body.append(dialog);
  dialog.showModal();
@@ -11981,11 +12056,15 @@ function rmlPaginatePurchaseOrder(doc){
  notes.before(space);
  source.remove();
 }
-function rmlV42Print(noSignature=false){
+async function rmlV42Print(noSignature=false){
  if(!rmlTradeAllowedKind(v42$('v42Type').value))return;
  const d=rmlV42Read();
  const number=v42Current?rmlV42Number(v42Current):'BROUILLON NON ENREGISTRÉ';
  const quote=d.kind==='DEVIS';
+ if(quote && (!d.payment || d.payment==='Virement')){
+  try{await rmlRefreshQuoteIban();}
+  catch(error){rmlV42Msg(error.message,true);return;}
+ }
  if(quote&&d.payment==='Virement'&&!rmlQuoteTerms().iban?.trim()){rmlEditQuoteTerms();return;}
  if(quote&&!rmlTradeDiscountValid(d.discountCents,d.lines)){rmlV42Msg('Vérifie le montant de la remise HT.',true);return;}
  if(d.priced&&(!v42$('rmlBLTransport').validity.valid||!Number.isSafeInteger(Math.round(d.transport*100))||d.lines.some(line=>line.price<0))){

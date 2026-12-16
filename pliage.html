@@ -3213,11 +3213,6 @@ async function openPliageQuote(client,project,lines,orderLabor,saved=null){
   const payment=fromList?saved.paymentMethod||"":projectPayment.value;
   const reference=fromList?saved.paymentReference:projectPaymentReference.value;
   const paymentReference=payment==="Virement"?String(reference||"").trim():"";
-  if(payment==="Virement"&&parent!==window&&!parent.rmlQuoteTerms?.().iban?.trim()){
-    alert("Renseigne l’IBAN dans « IBAN et mentions des devis » avant de générer un devis par virement.");
-    parent.rmlEditQuoteTerms?.();
-    return;
-  }
   const ht=baseHt-discountCents+transportCents;
   const vat=Math.round(ht*20/100);
   const thickness=fromList?saved.thickness||saved.selectedThickness||"7/10":selectedThickness.value;
@@ -3228,6 +3223,12 @@ async function openPliageQuote(client,project,lines,orderLabor,saved=null){
   try{
     if(parent===window || typeof parent.rmlIssuePliageQuote!=="function"){
       throw new Error("Ouvre Devis pliage depuis RML ERP.");
+    }
+    if(!payment || payment==="Virement") await parent.rmlRefreshQuoteIban();
+    if(payment==="Virement"&&!parent.rmlQuoteTerms().iban?.trim()){
+      win.close();
+      parent.rmlEditQuoteTerms();
+      return;
     }
     issued=await parent.rmlIssuePliageQuote({
       client:client.name,clientId:client.id||null,project,
