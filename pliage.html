@@ -2554,19 +2554,31 @@ const settingsClientSuggestions=document.getElementById("settingsClientSuggestio
 const settingsClientResults=document.getElementById("settingsClientResults");
 const settingsClientResultStatus=document.getElementById("settingsClientResultStatus");
 const settingsClientPicker=document.getElementById("settingsClientPicker");
+const settingsClientCollator=new Intl.Collator("fr",{sensitivity:"base"});
+const settingsClientSuggestionLimit=50;
+let settingsClientDirectory=null;
+let settingsClientIndex=[];
 
 function closeSettingsClientSuggestions(){
   settingsClientSuggestions.hidden=true;
   settingsClientSearch.setAttribute("aria-expanded","false");
 }
 
-function renderSettingsClientSuggestions(matches){
-  if(!normalizePliageClientSearch(settingsClientSearch.value) ||
+function renderSettingsClientSuggestions(){
+  const query=normalizePliageClientSearch(settingsClientSearch.value);
+  if(!query ||
     !settingsClientPicker.contains(document.activeElement)){
     closeSettingsClientSuggestions();
     return;
   }
-  settingsClientResults.replaceChildren(...matches.slice(0,50).map(client=>{
+  const words=query.split(/\s+/);
+  const matches=[];
+  for(const client of settingsClientIndex){
+    if(!words.every(word=>client.searchName.includes(word)))continue;
+    matches.push(client);
+    if(matches.length>settingsClientSuggestionLimit)break;
+  }
+  settingsClientResults.replaceChildren(...matches.slice(0,settingsClientSuggestionLimit).map(client=>{
     const button=document.createElement("button");
     button.type="button";
     button.dataset.clientId=client.id;
@@ -2574,13 +2586,13 @@ function renderSettingsClientSuggestions(matches){
     return button;
   }));
   settingsClientResultStatus.textContent=!matches.length ? "Aucun client trouvé." :
-    matches.length>50 ? "Affinez la recherche pour afficher les autres clients." : "";
+    matches.length>settingsClientSuggestionLimit ? "Affinez la recherche pour afficher les autres clients." : "";
   settingsClientSuggestions.hidden=false;
   settingsClientSearch.setAttribute("aria-expanded","true");
 }
 
-settingsClientSearch.addEventListener("input",()=>renderSettingsClientChoices());
-settingsClientSearch.addEventListener("focus",()=>renderSettingsClientChoices());
+settingsClientSearch.addEventListener("input",renderSettingsClientSuggestions);
+settingsClientSearch.addEventListener("focus",renderSettingsClientSuggestions);
 settingsClientPicker.addEventListener("focusout",event=>{
   if(!settingsClientPicker.contains(event.relatedTarget))closeSettingsClientSuggestions();
 });
@@ -2590,7 +2602,8 @@ settingsClientResults.addEventListener("click",event=>{
   if(!button)return;
   settingsClientSearch.value="";
   settingsClientSearch.focus();
-  renderSettingsClientChoices(button.dataset.clientId);
+  settingsClientSelect.value=button.dataset.clientId;
+  closeSettingsClientSuggestions();
   settingsClientSelect.dispatchEvent(new Event("change",{bubbles:true}));
 });
 settingsClientPicker.addEventListener("keydown",event=>{
@@ -3015,24 +3028,23 @@ function editCurrentPliageTarifs(){
 }
 
 function renderSettingsClientChoices(selected=settingsClientSelect.value){
-  const profiles=pliageUsesErpClients()?pliageErpProfiles:clients;
-  const words=normalizePliageClientSearch(settingsClientSearch.value).split(/\s+/).filter(Boolean);
-  const matches=profiles.filter(client=>{
-    const name=normalizePliageClientSearch(client.name);
-    return words.every(word=>name.includes(word));
-  }).sort((a,b)=>a.name.localeCompare(b.name,"fr",{sensitivity:"base"}));
-  const options=matches.map(client=>new Option(client.name,client.id));
-  const current=profiles.find(client=>client.id===selected);
-  if(current&&!matches.includes(current))options.unshift(new Option(current.name+" (sélectionné)",current.id));
-  if(!matches.length){
-    const empty=new Option("Aucun client trouvé","");
-    empty.disabled=true;
-    options.push(empty);
+  const erp=pliageUsesErpClients();
+  const profiles=erp?pliageErpProfiles:clients;
+  if(!erp || settingsClientDirectory!==profiles){
+    settingsClientIndex=profiles.map(({id,name})=>({id,name,searchName:normalizePliageClientSearch(name)}))
+      .sort((a,b)=>settingsClientCollator.compare(a.name,b.name));
+    const options=settingsClientIndex.map(client=>new Option(client.name,client.id));
+    if(!options.length){
+      const empty=new Option("Aucun client disponible","");
+      empty.disabled=true;
+      options.push(empty);
+    }
+    settingsClientSelect.replaceChildren(...options);
+    settingsClientDirectory=erp?profiles:null;
   }
-  settingsClientSelect.replaceChildren(...options);
-  settingsClientSelect.selectedIndex=current?options.findIndex(option=>option.value===selected):-1;
-  if(!current&&!matches.length)settingsClientSelect.selectedIndex=options.length-1;
-  renderSettingsClientSuggestions(matches);
+  settingsClientSelect.value=selected;
+  if(!settingsClientIndex.length)settingsClientSelect.selectedIndex=0;
+  renderSettingsClientSuggestions();
 }
 function renderClientSelect(){
   const previous=selectedClient.value;
@@ -3063,7 +3075,6 @@ function renderClientForm(c=getCurrentClient()){
   if(!c){settingsClientSelect.selectedIndex=-1;return;}
   const id=erp?(c.erpClientId||""):c.id;
   settingsClientSelect.value=id;
-  if(settingsClientSelect.value!==id&&settingsClientSearch.value)renderSettingsClientChoices(id);
   clientName.readOnly=erp&&Boolean(settingsClientSelect.value);
   clientName.value=c.name||"";
   price710.value=c.prices?.["7/10"]??"";
