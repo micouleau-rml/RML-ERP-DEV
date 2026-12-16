@@ -511,6 +511,223 @@ function loadStateFromStorage(){
 function loadMetaBackup(){
   return safeJsonParse(localStorage.getItem(META_BACKUP_KEY) || "{}", {});
 }
+const ORDER_DRAFTS_KEY = "local_commandes_brouillons_v1";
+let activeOrderDraft = null;
+
+function readOrderDrafts(){
+  const raw = localStorage.getItem(ORDER_DRAFTS_KEY);
+  const drafts = raw ? JSON.parse(raw) : [];
+  if(!Array.isArray(drafts)) throw new Error("Liste des brouillons illisible.");
+  return drafts;
+}
+
+function orderDraftSnapshot(){
+  return {
+    ...activeOrderDraft,
+    state,
+    orderUser,
+    orderMessage,
+    updatedAt: new Date().toISOString()
+  };
+}
+
+let orderDraftBusy = false;
+let newOrderDraftId;
+
+function orderDraftCloud(action, draft){
+  if(window.parent === window || typeof window.parent.rmlSupplierDraftRequest !== "function"){
+    throw new Error("Ouvre Commandes fournisseurs depuis ton ERP connecté.");
+  }
+  return window.parent.rmlSupplierDraftRequest(window, action, draft);
+}
+
+function decodeOrderDraft(row){
+  return {...JSON.parse(JSON.stringify(row.draft)),
+    id:row.id, ownerId:row.owner_id, name:row.name, revision:row.revision, updatedAt:row.updated_at};
+}
+
+async function saveOrderDraft(){
+  if(orderDraftBusy) return false;
+  syncVisibleInputs();
+  const previous = activeOrderDraft;
+  let draft = orderDraftSnapshot();
+  if(!previous){
+    if(!Object.values(state).some(line => Number(line?.qty) > 0)){
+      alert("Ajoute au moins un produit avant d’enregistrer un brouillon.");
+      return false;
+    }
+    const suppliers = getSuppliers().filter(supplier => buildGroupsForSupplierName(supplier.name).length);
+    const name = prompt("Nom du brouillon", suppliers.map(supplier => supplier.name).join(" / ") || "Commande");
+    if(!name?.trim()) return false;
+    newOrderDraftId ||= crypto.randomUUID();
+    draft = {...draft, id:newOrderDraftId, name:name.trim(), revision:0, orders:getValidatedSupplierOrders()};
+  }
+  orderDraftBusy = true;
+  try{
+    const snapshot = JSON.parse(JSON.stringify(draft));
+    const saved = decodeOrderDraft(await orderDraftCloud("save", snapshot));
+    if(!previous) newOrderDraftId = null;
+    syncVisibleInputs();
+    if(JSON.stringify({state,orderUser,orderMessage}) !== JSON.stringify({
+      state:snapshot.state,orderUser:snapshot.orderUser,orderMessage:snapshot.orderMessage
+    })){
+      if(previous) activeOrderDraft.revision = saved.revision;
+      alert("La version envoyée est enregistrée. Des modifications ont été faites pendant l’enregistrement. La commande reste ouverte.");
+      return false;
+    }
+    if(!previous){
+      document.getElementById("items")?.replaceChildren();
+      state = {};
+      quickMessage("");
+      save();
+      saveValidatedSupplierOrders({});
+      sessionStorage.removeItem(HISTORY_EDIT_KEY);
+    }
+    returnToRegularOrder();
+    goRecap(true);
+    return true;
+  }catch(error){
+    alert("Enregistrement du brouillon impossible. " + error.message);
+    return false;
+  }finally{
+    orderDraftBusy = false;
+  }
+}
+
+async function leaveOrderDraft(){
+  if(orderDraftBusy) return false;
+  if(!activeOrderDraft) return true;
+  return saveOrderDraft();
+}
+
+function returnToRegularOrder(){
+  activeOrderDraft = null;
+  document.getElementById("items")?.replaceChildren();
+  state = loadStateFromStorage();
+  hydrateStateShape();
+  const meta = loadMetaBackup();
+  orderUser = localStorage.getItem("order_user") || meta.orderUser || "";
+  orderMessage = localStorage.getItem("order_message") || meta.orderMessage || "";
+  return true;
+}
+
+async function openOrderDraft(id){
+  if(activeOrderDraft?.id === id || !await leaveOrderDraft() || orderDraftBusy) return;
+  orderDraftBusy = true;
+  try{
+    const draft = decodeOrderDraft(await orderDraftCloud("read", {id}));
+    sessionStorage.removeItem(HISTORY_EDIT_KEY);
+    document.getElementById("items")?.replaceChildren();
+    activeOrderDraft = draft;
+    state = draft.state;
+    hydrateStateShape();
+    orderUser = draft.orderUser;
+    orderMessage = draft.orderMessage;
+    goHome();
+  }catch(error){
+    alert(error.message);
+  }finally{
+    orderDraftBusy = false;
+  }
+}
+
+function orderDraftControls(){
+  const hasLines = Object.values(state).some(line => Number(line?.qty) > 0);
+  if(!hasLines && !activeOrderDraft) return "";
+  return `
+    <div class="summary">
+      <p class="title">${activeOrderDraft ? "Brouillon · " + esc(activeOrderDraft.name) : "Commande en cours"}</p>
+      <div class="toolbar">
+        <button class="btn neutral" onclick="saveOrderDraft()">${activeOrderDraft ? "Enregistrer les modifications et fermer" : "Enregistrer en brouillon"}</button>
+        ${activeOrderDraft ? '<button class="btn neutral" onclick="closeOrderDraft()">Revenir à la commande en cours</button>' : ""}
+      </div>
+    </div>`;
+}
+
+async function closeOrderDraft(){
+  if(await leaveOrderDraft()) goRecap(true);
+}
+
+async function refreshOrderDraftFolder(){
+  const panel = document.getElementById("orderDraftFolderContent");
+  if(!panel) return;
+  panel.textContent = "Chargement des brouillons…";
+  try{
+    const drafts = await orderDraftCloud("list");
+    const localDrafts = readOrderDrafts();
+    panel.innerHTML = drafts.length ? drafts.map(draft => `
+      <button class="btn neutral" data-order-draft="${esc(draft.id)}" onclick="openOrderDraft(this.dataset.orderDraft)" ${draft.id === activeOrderDraft?.id ? "disabled" : ""}>
+        Reprendre ${esc(draft.name)} <small>${esc(new Date(draft.updated_at).toLocaleString("fr-FR"))}</small>
+      </button>`).join("") : '<p class="meta">Aucun brouillon synchronisé.</p>';
+    if(localDrafts.length){
+      panel.insertAdjacentHTML("beforeend", '<button class="btn neutral" onclick="importLocalOrderDrafts()">Synchroniser les anciens brouillons de cet appareil</button>');
+    }
+  }catch(error){
+    panel.textContent = error.message;
+  }
+}
+
+async function importLocalOrderDrafts(){
+  if(orderDraftBusy) return;
+  orderDraftBusy = true;
+  try{
+    for(const draft of readOrderDrafts()){
+      await orderDraftCloud("import", {...draft, revision:0});
+      localStorage.setItem(ORDER_DRAFTS_KEY, JSON.stringify(readOrderDrafts().filter(entry => entry.id !== draft.id)));
+    }
+  }catch(error){
+    alert("Import interrompu. " + error.message);
+  }finally{
+    orderDraftBusy = false;
+    await refreshOrderDraftFolder();
+  }
+}
+
+function toggleOrderDraftFolder(open){
+  const folder = document.getElementById("orderDraftFolder");
+  const button = document.getElementById("orderDraftFolderButton");
+  if(!folder || !button) return;
+  folder.hidden = !open;
+  document.getElementById("orderRecapContent").hidden = open;
+  button.setAttribute("aria-expanded", String(open));
+  if(open) refreshOrderDraftFolder();
+}
+
+async function finishOrderDraft(){
+  if(!activeOrderDraft || orderDraftBusy) return;
+  syncVisibleInputs();
+  const orders = getValidatedSupplierOrders();
+  const suppliers = getSuppliers().filter(supplier => buildGroupsForSupplierName(supplier.name).length);
+  if(!suppliers.length || suppliers.some(supplier =>
+    JSON.stringify(orders[supplier.name]?.groups) !== JSON.stringify(buildGroupsForSupplierName(supplier.name))
+  )){
+    alert("Valide les dernières modifications de chaque fournisseur avant de terminer le brouillon.");
+    return;
+  }
+  if(!confirm("As-tu envoyé la commande à chaque fournisseur ? Confirmer archive les bons et retire ce brouillon de la liste.")) return;
+  const draft = activeOrderDraft;
+  orderDraftBusy = true;
+  try{
+    for(const supplier of suppliers){
+      const order = orders[supplier.name];
+      const archived = getHistory().some(entry =>
+        entry.orderNumber === order.orderNumber &&
+        (entry.validatedAt || entry.createdAt) === order.validatedAt &&
+        normalizeSupplierName(entry.supplier) === normalizeSupplierName(supplier.name) &&
+        !historyEntryWasDeleted(entry, rmlGetHistoryTombstones())
+      );
+      if(!archived && !await saveValidatedOrderToHistory(supplier.name)) return;
+    }
+    await orderDraftCloud("finish", draft);
+    returnToRegularOrder();
+    goRecap(true);
+  }catch(error){
+    alert("Le brouillon est conservé. " + error.message);
+  }finally{
+    orderDraftBusy = false;
+  }
+}
+
 let state = loadStateFromStorage();
 hydrateStateShape();
 const metaBackup = loadMetaBackup();
@@ -933,7 +1150,7 @@ function deleteSupplier(name){
   // Supprime aussi les commandes validées et quantités encore rattachées au fournisseur.
   try{
     const orders = getValidatedSupplierOrders();
-    markValidatedOrderDeleted(clean, orders[clean]);
+    if(!activeOrderDraft) markValidatedOrderDeleted(clean, orders[clean]);
     delete orders[clean];
     saveValidatedSupplierOrders(orders);
   }catch(e){}
@@ -982,6 +1199,7 @@ function markValidatedOrderDeleted(supplierName, order){
 }
 
 function getValidatedSupplierOrders(){
+  if(activeOrderDraft) return {...activeOrderDraft.orders};
   try{
     const raw = JSON.parse(localStorage.getItem(VALIDATED_SUPPLIER_ORDERS_KEY) || "{}");
     if(!raw || typeof raw !== "object") return {};
@@ -996,6 +1214,10 @@ function getValidatedSupplierOrders(){
   }
 }
 function saveValidatedSupplierOrders(map){
+  if(activeOrderDraft){
+    activeOrderDraft.orders = map;
+    return;
+  }
   try{ localStorage.setItem(VALIDATED_SUPPLIER_ORDERS_KEY, JSON.stringify(map || {})); }catch(e){}
 }
 function buildGroupsForSupplierName(supplierName){
@@ -1077,7 +1299,7 @@ save();
   // V66.14 : protège cette nouvelle commande jusqu'à confirmation de son envoi.
   // Un ancien paquet Supabase ne peut plus vider le récapitulatif entre-temps.
   try{
-    localStorage.setItem("v61_order_lock_v6613", JSON.stringify({
+    if(!activeOrderDraft) localStorage.setItem("v61_order_lock_v6613", JSON.stringify({
       supplier:supplierName,
       validatedAt:validatedOrder.validatedAt,
       createdAt:new Date().toISOString()
@@ -1108,7 +1330,7 @@ function deleteValidatedSupplierOrder(supplierName, silent){
   syncInputs();
   
   const orders = getValidatedSupplierOrders();
-  markValidatedOrderDeleted(clean, orders[clean]);
+  if(!activeOrderDraft) markValidatedOrderDeleted(clean, orders[clean]);
   delete orders[clean];
   saveValidatedSupplierOrders(orders);
 
@@ -1311,12 +1533,14 @@ function getOrderNumber(){
 }
 
 function saveMetaBackup(){
+  if(activeOrderDraft) return;
   try{
     const payload = { orderUser: orderUser || "", orderMessage: orderMessage || "", savedAt: new Date().toISOString() };
     localStorage.setItem(META_BACKUP_KEY, JSON.stringify(payload));
   }catch(e){}
 }
 function save(){
+  if(activeOrderDraft) return;
   try{
     const payload = JSON.stringify(state || {});
     localStorage.setItem(STORAGE_KEY, payload);
@@ -1415,6 +1639,7 @@ function syncOrderMetaInputs(){
     if(userInput) orderUser = String(userInput.value || "").trim();
   }catch(e){}
   syncOrderMessageFromDom();
+  if(activeOrderDraft) return;
   if(orderUser) localStorage.setItem("order_user", orderUser); else localStorage.removeItem("order_user");
   if(orderMessage) localStorage.setItem("order_message", orderMessage); else localStorage.removeItem("order_message");
   saveMetaBackup();
@@ -1550,14 +1775,14 @@ return n
 }
   function quickMessage(text){
   orderMessage = text;
-  localStorage.setItem("order_message", orderMessage);
+  if(!activeOrderDraft) localStorage.setItem("order_message", orderMessage);
   const ta = document.querySelector('textarea[oninput="setOrderMessage(this.value)"]');
   if(ta){ ta.value = text; }
 }
 function setOrderMessage(value){
   orderMessage = value || "";
   try{
-    localStorage.setItem("order_message", orderMessage);
+    if(!activeOrderDraft) localStorage.setItem("order_message", orderMessage);
   }catch(e){}
 }
 
@@ -1573,7 +1798,7 @@ function syncOrderMessageFromDom(){
     const ta = document.querySelector('[data-order-message-input]') || document.querySelector('textarea[oninput="setOrderMessage(this.value)"]');
     if(ta){
       orderMessage = String(ta.value || "");
-      localStorage.setItem("order_message", orderMessage);
+      if(!activeOrderDraft) localStorage.setItem("order_message", orderMessage);
     }
   }catch(e){}
 }
@@ -2592,8 +2817,10 @@ function syncVisibleInputs(){
 
 function setUser(name){
   orderUser = name || "";
-  if(orderUser) localStorage.setItem("order_user", orderUser);
-  else localStorage.removeItem("order_user");
+  if(!activeOrderDraft){
+    if(orderUser) localStorage.setItem("order_user", orderUser);
+    else localStorage.removeItem("order_user");
+  }
   updateUserDisplay();
   updateFloatingSaveBar();
 }
@@ -3378,8 +3605,8 @@ async function sharePdfForValidatedSupplier(supplierName){
       }
     }
 
-    alert("Le partage PDF n'est pas disponible sur cet appareil.");
-    return false;
+    await downloadPdfFile(blob, fileName);
+    return true;
   }, supplierName);
 }
 
@@ -4337,7 +4564,7 @@ async function historyCopy(index){
   }
 }
 
-function historyRestore(index){
+async function historyRestore(index){
   const history = getHistory();
   const entry = history[index];
 
@@ -4350,6 +4577,7 @@ function historyRestore(index){
     return;
   }
 
+  if(!await leaveOrderDraft()) return;
   let restoredState = null;
 
   // Les nouvelles sauvegardes contiennent directement l'état complet.
@@ -4562,7 +4790,9 @@ function clearPdfHistory(){
 }
 
 
-function newOrder(){
+
+async function newOrder(){
+  if(!await leaveOrderDraft()) return;
   sessionStorage.removeItem(HISTORY_EDIT_KEY);
   // Les champs de la commande précédente peuvent encore être présents dans les vues masquées.
   document.getElementById("items")?.replaceChildren();
@@ -4582,7 +4812,7 @@ function updateFloatingSaveBar(){
   return;
 }
 
-function goRecap(){
+function goRecap(openDraftFolder = false){
   syncVisibleInputs();
   save();  
   
@@ -4657,14 +4887,24 @@ function goRecap(){
       <button class="btn neutral" onclick="goHome()">← Accueil</button>
       <button class="btn neutral" onclick="newOrder()">Nouvelle commande</button>
       <button class="btn neutral" onclick="showHistory()">Historique des commandes</button>
+      <button class="btn neutral" id="orderDraftFolderButton" aria-controls="orderDraftFolder" aria-expanded="false" onclick="toggleOrderDraftFolder(this.getAttribute('aria-expanded') === 'false')">Brouillons</button>
       <button class="btn neutral" onclick="document.getElementById('currentOrderImportInput').click()">Importer une commande JSON</button>
       <button class="btn neutral" onclick="togglePriceDisplay()">
         ${showPrices ? 'Masquer les prix' : 'Afficher les prix'}
       </button>
     </div>
+    <section id="orderDraftFolder" hidden aria-labelledby="orderDraftFolderTitle">
+      <div class="section-title" id="orderDraftFolderTitle">Brouillons de commandes</div>
+      <div id="orderDraftFolderContent" aria-live="polite"></div>
+    </section>
+    <div id="orderRecapContent">
+    ${orderDraftControls()}
     <div class="section-title">Récapitulatif</div>
     ${cards}
+    ${activeOrderDraft && validatedOrders.length ? '<button class="btn neutral" onclick="finishOrderDraft()">Confirmer l’envoi et terminer le brouillon</button>' : ""}
+    </div>
     <div class="footer-space"></div>`;
+  if(openDraftFolder === true) toggleOrderDraftFolder(true);
 }
 
 function buildCurrentOrderTransferPayload(supplierName){
@@ -4804,6 +5044,7 @@ async function importCurrentOrderJson(event){
       return;
     }
 
+    if(!await leaveOrderDraft()) return;
     sessionStorage.removeItem(HISTORY_EDIT_KEY);
     state = JSON.parse(JSON.stringify(payload.state));
     orderUser = String(payload.orderUser || "");
@@ -7032,6 +7273,7 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeCo
     const supplierNameBefore = String(currentSupplierName || "");
     const familyBefore = currentFamily;
 
+    if(activeOrderDraft) return;
     try{ state = loadStateFromStorage(); hydrateStateShape(); }catch(e){}
     try{ orderUser = localStorage.getItem("order_user") || ""; }catch(e){}
     try{ orderMessage = localStorage.getItem("order_message") || ""; }catch(e){}
