@@ -35,18 +35,16 @@ h1{margin:0;font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.05}
 .field input,.field select,.field textarea,button{font:inherit}
 .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;color:var(--text);min-height:46px}
 .field textarea{min-height:90px;resize:vertical}
-#selectedClient:invalid{
-  color:#9ca3af;
-}
-
-#selectedClient option{
-  color:#17202a;
-}
-
-#selectedClient option[value=""]{
-  color:#9ca3af;
-}
-  
+#selectedClient[hidden],.pliage-client-menu[hidden]{display:none}
+.pliage-client-picker{position:relative}
+#pliageClientQuery{padding-right:44px}
+#pliageClientToggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;color:inherit;padding:8px 12px}
+.pliage-client-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:white;border:1px solid #c1d1e0;border-radius:10px;box-shadow:0 6px 18px #17263c24;overflow:hidden}
+.pliage-client-menu ul{list-style:none;padding:0;margin:0;max-height:min(42vh,300px);overflow:auto}
+.pliage-client-menu li{padding:10px 12px;cursor:pointer}
+.pliage-client-menu li:hover,.pliage-client-menu li[aria-selected="true"]{background:#e8f1ff}
+#pliageClientStatus{margin:0;padding:8px 12px;color:#526373}
+#pliageClientStatus:empty{display:none}
 .filebox{border:1px dashed var(--line);border-radius:14px;padding:12px;background:#fafcff;margin-top:10px}
 .sync-main-box{margin-top:10px;padding:12px;border:1px solid #bfdbfe;border-radius:14px;background:#f0f7ff}
 .sync-main-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -1896,8 +1894,18 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
       <h2 class="section-title" id="rmlPieceSetupTitle">1. Saisie des pièces</h2>
       <div class="row">
         <div class="field col-12">
-          <label for="selectedClient">Client / mémo tarifaire</label>
-          <select id="selectedClient" required></select>
+          <label for="pliageClientQuery">Client</label>
+          <div class="pliage-client-picker">
+            <input id="pliageClientQuery" type="text" role="combobox" autocomplete="off"
+              aria-autocomplete="list" aria-expanded="false" aria-controls="pliageClientOptions"
+              placeholder="Rechercher ou choisir un client…">
+            <button type="button" id="pliageClientToggle" tabindex="-1" aria-label="Afficher les clients">▾</button>
+            <div class="pliage-client-menu" id="pliageClientMenu" hidden>
+              <ul id="pliageClientOptions" role="listbox" aria-label="Clients"></ul>
+              <p id="pliageClientStatus" role="status"></p>
+            </div>
+          </div>
+          <select id="selectedClient" hidden></select>
        </div>
     </div>       
         
@@ -2383,6 +2391,136 @@ let clients=loadClients();
 let pieces=loadPieces();
 
 const selectedClient=document.getElementById("selectedClient");
+const pliageClientQuery = document.getElementById("pliageClientQuery");
+const pliageClientOptions = document.getElementById("pliageClientOptions");
+const pliageClientMenu = document.getElementById("pliageClientMenu");
+const pliageClientToggle = document.getElementById("pliageClientToggle");
+const pliageClientStatus = document.getElementById("pliageClientStatus");
+let pliageClientMatches = [];
+let pliageClientHighlight = -1;
+let pliageClientFilter = "";
+let pliagePickerSelection = "";
+
+function normalizePliageClientSearch(value){
+  return String(value || "").normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("fr").trim();
+}
+
+function syncPliageClientPicker(){
+  if(!pliageClientMenu.hidden && pliagePickerSelection === selectedClient.value) return;
+  pliagePickerSelection = selectedClient.value;
+  pliageClientQuery.value = selectedClient.value ? selectedClient.selectedOptions[0]?.textContent || "" : "";
+  if(!pliageClientMenu.hidden) closePliageClientPicker();
+}
+
+function closePliageClientPicker(){
+  pliageClientMenu.hidden = true;
+  pliageClientQuery.setAttribute("aria-expanded","false");
+  pliageClientQuery.removeAttribute("aria-activedescendant");
+  pliageClientHighlight = -1;
+  syncPliageClientPicker();
+}
+
+function renderPliageClientPicker(){
+  const words = normalizePliageClientSearch(pliageClientFilter).split(/\s+/).filter(Boolean);
+  const matches = Array.from(selectedClient.options).filter(option =>
+    option.value && !option.disabled && !option.hidden &&
+    words.every(word => normalizePliageClientSearch(option.textContent).includes(word))
+  );
+  pliageClientMatches = matches.slice(0,50);
+  pliageClientOptions.replaceChildren(...pliageClientMatches.map((option,index)=>{
+    const row = document.createElement("li");
+    row.id = "pliageClientChoice-" + index;
+    row.dataset.index = String(index);
+    row.setAttribute("role","option");
+    row.setAttribute("aria-selected","false");
+    row.textContent = option.textContent;
+    return row;
+  }));
+  pliageClientStatus.textContent = !matches.length ? "Aucun client trouvé." :
+    matches.length > 50 ? "Affinez la recherche pour afficher les autres clients." : "";
+  pliageClientHighlight = -1;
+  pliageClientQuery.removeAttribute("aria-activedescendant");
+  pliageClientMenu.hidden = false;
+  pliageClientQuery.setAttribute("aria-expanded","true");
+}
+
+function highlightPliageClient(index){
+  const row = pliageClientOptions.children[index];
+  if(!row)return;
+  pliageClientOptions.children[pliageClientHighlight]?.setAttribute("aria-selected","false");
+  pliageClientHighlight = index;
+  row.setAttribute("aria-selected","true");
+  pliageClientQuery.setAttribute("aria-activedescendant",row.id);
+  row.scrollIntoView({block:"nearest"});
+}
+
+function choosePliageClient(index){
+  const option = pliageClientMatches[index];
+  if(!option)return;
+  const previous = selectedClient.value;
+  closePliageClientPicker();
+  if(option.value !== previous){
+    selectedClient.value = option.value;
+    selectedClient.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+  syncPliageClientPicker();
+}
+
+pliageClientQuery.addEventListener("focus",()=>{
+  pliageClientFilter = "";
+  renderPliageClientPicker();
+  pliageClientQuery.select();
+});
+pliageClientQuery.addEventListener("click",()=>{
+  if(pliageClientMenu.hidden){
+    pliageClientFilter = "";
+    renderPliageClientPicker();
+    pliageClientQuery.select();
+  }
+});
+pliageClientQuery.addEventListener("input",()=>{
+  pliageClientFilter = pliageClientQuery.value;
+  renderPliageClientPicker();
+});
+pliageClientQuery.addEventListener("blur",closePliageClientPicker);
+pliageClientQuery.addEventListener("keydown",event=>{
+  if(event.isComposing)return;
+  if(event.key === "Escape" && !pliageClientMenu.hidden){
+    event.preventDefault();
+    event.stopPropagation();
+    closePliageClientPicker();
+  }else if(event.key === "ArrowDown" || event.key === "ArrowUp"){
+    event.preventDefault();
+    if(pliageClientMenu.hidden){
+      pliageClientFilter = "";
+      renderPliageClientPicker();
+    }
+    const last = pliageClientMatches.length - 1;
+    const next = event.key === "ArrowDown" ? Math.min(last,pliageClientHighlight+1) :
+      pliageClientHighlight < 0 ? last : Math.max(0,pliageClientHighlight-1);
+    highlightPliageClient(next);
+  }else if(event.key === "Enter" && !pliageClientMenu.hidden){
+    event.preventDefault();
+    choosePliageClient(pliageClientHighlight < 0 && pliageClientMatches.length === 1 ? 0 : pliageClientHighlight);
+  }
+});
+pliageClientToggle.addEventListener("mousedown",event=>event.preventDefault());
+pliageClientToggle.addEventListener("click",()=>{
+  if(!pliageClientMenu.hidden){closePliageClientPicker();return;}
+  if(document.activeElement !== pliageClientQuery){pliageClientQuery.focus();return;}
+  pliageClientFilter = "";
+  renderPliageClientPicker();
+  pliageClientQuery.select();
+});
+pliageClientOptions.addEventListener("mousedown",event=>event.preventDefault());
+pliageClientOptions.addEventListener("click",event=>{
+  const row = event.target.closest("[data-index]");
+  if(row)choosePliageClient(Number(row.dataset.index));
+});
+new MutationObserver(()=>{
+  if(!pliageClientMenu.hidden)renderPliageClientPicker();
+}).observe(selectedClient,{childList:true});
+
 const selectedThickness=document.getElementById("selectedThickness");
 const globalPriceDisplay=document.getElementById("globalPriceDisplay");
 let projectTarif=null;
@@ -2864,6 +3002,7 @@ function renderClientForm(c=getCurrentClient()){
   document.getElementById("summaryClient").textContent=getCurrentClient()?.name||"—";
 }
 function updatePriceDisplay(){
+  syncPliageClientPicker();
   const p=getCurrentPricePerM2();
   globalPriceDisplay.value=fmtNumber(p,2);
   document.getElementById("summaryThickness").textContent=selectedThickness.value||"—";
