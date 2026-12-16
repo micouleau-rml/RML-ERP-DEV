@@ -44,7 +44,11 @@ h1{margin:0;font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.05}
 .pliage-client-menu li{padding:10px 12px;cursor:pointer}
 .pliage-client-menu li:hover,.pliage-client-menu li[aria-selected="true"]{background:#e8f1ff}
 #pliageClientStatus{margin:0;padding:8px 12px;color:#526373}
-#pliageClientStatus:empty{display:none}
+#pliageClientStatus:empty,#settingsClientResultStatus:empty{display:none}
+#settingsClientResults{max-height:min(35vh,250px);overflow:auto}
+#settingsClientResults button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:0;background:white;color:#17202a}
+#settingsClientResults button:hover,#settingsClientResults button:focus-visible{background:#e8f1ff;outline-offset:-2px}
+#settingsClientResultStatus{margin:0;padding:8px 12px;color:#526373}
 .filebox{border:1px dashed var(--line);border-radius:14px;padding:12px;background:#fafcff;margin-top:10px}
 .sync-main-box{margin-top:10px;padding:12px;border:1px solid #bfdbfe;border-radius:14px;background:#f0f7ff}
 .sync-main-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -2102,7 +2106,14 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
     <div class="row">
       <div class="field col-12">
   <label for="settingsClientSearch">Rechercher un client</label>
-  <input id="settingsClientSearch" type="search" placeholder="Nom du client" autocomplete="off" aria-controls="settingsClientSelect">
+  <div class="pliage-client-picker" id="settingsClientPicker">
+    <input id="settingsClientSearch" type="search" placeholder="Nom du client" autocomplete="off"
+      aria-controls="settingsClientSuggestions" aria-expanded="false">
+    <div class="pliage-client-menu" id="settingsClientSuggestions" hidden>
+      <div id="settingsClientResults" role="group" aria-label="Clients correspondants"></div>
+      <p id="settingsClientResultStatus" role="status"></p>
+    </div>
+  </div>
 </div>
       <div class="field col-12">
   <label for="settingsClientSelect">Client</label>
@@ -2539,6 +2550,68 @@ const statusEl=document.getElementById("status");
 const clientName=document.getElementById("clientName");
 const settingsClientSelect=document.getElementById("settingsClientSelect");
 const settingsClientSearch=document.getElementById("settingsClientSearch");
+const settingsClientSuggestions=document.getElementById("settingsClientSuggestions");
+const settingsClientResults=document.getElementById("settingsClientResults");
+const settingsClientResultStatus=document.getElementById("settingsClientResultStatus");
+const settingsClientPicker=document.getElementById("settingsClientPicker");
+
+function closeSettingsClientSuggestions(){
+  settingsClientSuggestions.hidden=true;
+  settingsClientSearch.setAttribute("aria-expanded","false");
+}
+
+function renderSettingsClientSuggestions(matches){
+  if(!normalizePliageClientSearch(settingsClientSearch.value) ||
+    !settingsClientPicker.contains(document.activeElement)){
+    closeSettingsClientSuggestions();
+    return;
+  }
+  settingsClientResults.replaceChildren(...matches.slice(0,50).map(client=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.dataset.clientId=client.id;
+    button.textContent=client.name;
+    return button;
+  }));
+  settingsClientResultStatus.textContent=!matches.length ? "Aucun client trouvé." :
+    matches.length>50 ? "Affinez la recherche pour afficher les autres clients." : "";
+  settingsClientSuggestions.hidden=false;
+  settingsClientSearch.setAttribute("aria-expanded","true");
+}
+
+settingsClientSearch.addEventListener("input",()=>renderSettingsClientChoices());
+settingsClientSearch.addEventListener("focus",()=>renderSettingsClientChoices());
+settingsClientPicker.addEventListener("focusout",event=>{
+  if(!settingsClientPicker.contains(event.relatedTarget))closeSettingsClientSuggestions();
+});
+settingsClientResults.addEventListener("mousedown",event=>event.preventDefault());
+settingsClientResults.addEventListener("click",event=>{
+  const button=event.target.closest("[data-client-id]");
+  if(!button)return;
+  settingsClientSearch.value="";
+  settingsClientSearch.focus();
+  renderSettingsClientChoices(button.dataset.clientId);
+  settingsClientSelect.dispatchEvent(new Event("change",{bubbles:true}));
+});
+settingsClientPicker.addEventListener("keydown",event=>{
+  if(settingsClientSuggestions.hidden || event.isComposing)return;
+  const buttons=Array.from(settingsClientResults.querySelectorAll("button"));
+  if(event.key==="Escape"){
+    event.preventDefault();
+    event.stopPropagation();
+    settingsClientSearch.focus();
+    closeSettingsClientSuggestions();
+  }else if(event.key==="ArrowDown" || event.key==="ArrowUp"){
+    event.preventDefault();
+    const index=buttons.indexOf(document.activeElement);
+    const next=event.key==="ArrowDown" ? Math.min(index+1,buttons.length-1) : index-1;
+    (buttons[next] || settingsClientSearch).focus();
+  }else if(event.key==="Enter" && event.target===settingsClientSearch && buttons.length){
+    event.preventDefault();
+    buttons[0].click();
+  }
+});
+
 const price710=document.getElementById("price710");
 const price1010=document.getElementById("price1010");
 const price1510=document.getElementById("price1510");
@@ -2943,10 +3016,11 @@ function editCurrentPliageTarifs(){
 
 function renderSettingsClientChoices(selected=settingsClientSelect.value){
   const profiles=pliageUsesErpClients()?pliageErpProfiles:clients;
-  const key=value=>String(value??"").trim().normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("fr");
-  const query=key(settingsClientSearch.value);
-  const matches=profiles.filter(client=>key(client.name).includes(query))
-    .sort((a,b)=>a.name.localeCompare(b.name,"fr",{sensitivity:"base"}));
+  const words=normalizePliageClientSearch(settingsClientSearch.value).split(/\s+/).filter(Boolean);
+  const matches=profiles.filter(client=>{
+    const name=normalizePliageClientSearch(client.name);
+    return words.every(word=>name.includes(word));
+  }).sort((a,b)=>a.name.localeCompare(b.name,"fr",{sensitivity:"base"}));
   const options=matches.map(client=>new Option(client.name,client.id));
   const current=profiles.find(client=>client.id===selected);
   if(current&&!matches.includes(current))options.unshift(new Option(current.name+" (sélectionné)",current.id));
@@ -2958,6 +3032,7 @@ function renderSettingsClientChoices(selected=settingsClientSelect.value){
   settingsClientSelect.replaceChildren(...options);
   settingsClientSelect.selectedIndex=current?options.findIndex(option=>option.value===selected):-1;
   if(!current&&!matches.length)settingsClientSelect.selectedIndex=options.length-1;
+  renderSettingsClientSuggestions(matches);
 }
 function renderClientSelect(){
   const previous=selectedClient.value;
@@ -5574,8 +5649,6 @@ function renderPliageErpMatches(){
   if(matches.some(client=>client.id===previous))erpPliageClient.value=previous;
 }
 erpPliageSearch.addEventListener("input",renderPliageErpMatches);
-settingsClientSearch.addEventListener("input",()=>renderSettingsClientChoices());
-
 function openSettings(){
   settingsClientSearch.value="";
   renderSettingsClientChoices();
