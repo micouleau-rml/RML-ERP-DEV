@@ -9845,7 +9845,7 @@ function rmlAtelierAvailabilityMail(orderId){
  }
  const reference=String(order.payload?.reference||order.project_name||'').trim();
  const subject='Disponibilité des pièces fabriquées'+(reference?' — '+reference:'');
- const body=['Bonjour,','','Les pièces fabriquées ci-dessous sont disponibles'+(reference?' pour la commande « '+reference+' »':'')+'.','',...available,'','Cordialement,','Atelier RML'].join('\n');
+ const body=['Bonjour,','','Les pièces fabriquées ci-dessous sont disponibles'+(reference?' pour la commande « '+reference+' »':'')+'.','',...available,'','Cordialement,','Atelier RML Pliage'].join('\n');
  window.location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
 }
 
