@@ -531,7 +531,9 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
 .bend-workspace{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(330px,.8fr);gap:16px;align-items:start}
 .bend-canvas-card,.bend-data-card{border:1px solid var(--line);border-radius:16px;background:#f8fafc;padding:12px}
 .bend-end-folds{margin:10px 0 14px;padding:12px;border:1px solid #b9d8e8;border-radius:12px;background:#eef8fc}
-.bend-end-folds-title{font-weight:800;color:#17324a;margin-bottom:9px}
+.bend-end-fold-settings{flex:0 0 auto;min-width:0;margin-bottom:10px;border:1px solid #b9d8e8;border-radius:12px;background:#eef8fc}
+.bend-end-fold-settings>summary{cursor:pointer;padding:12px;font-weight:800;color:#17324a}
+.bend-end-fold-settings>.bend-end-folds{max-height:32dvh;overflow:auto;margin:0;border:0;border-top:1px solid #b9d8e8;border-radius:0 0 12px 12px}
 .bend-end-fold-grid{display:grid;gap:8px}
 .bend-end-fold-row{display:grid;grid-template-columns:minmax(210px,1.5fr) repeat(3,minmax(115px,1fr));gap:8px;align-items:center;padding:8px;border-radius:9px;background:#fff}
 .bend-end-fold-row label{display:flex;gap:6px;align-items:center;font-size:.82rem;color:#334155}
@@ -2220,7 +2222,6 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
 .bend-settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .bend-settings-head h3{margin:0}
 #bendSettingsDialog .bend-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
-#bendSettingsDialog .bend-piece-length-field{margin:0 0 12px}
 #bendDesignerModal .modal-head h2{margin:0}
 @media(min-width:900px){#bendShowTableBtn{display:none!important}}
 @media(max-width:899px){
@@ -2270,31 +2271,6 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
       <div class="field"><label for="bendRound">Arrondi atelier</label><select id="bendRound"><option value="0.01">0,01 mm</option><option value="0.1" selected>0,1 mm</option><option value="0.5">0,5 mm</option><option value="1">1 mm</option></select></div>
     </div>
 
-        <div class="bend-piece-length-field">
-          <label for="bend3DLength">Longueur finie entre les plis en bout</label>
-          <div><input id="bend3DLength" type="number" min="10" step="10" value="1000"><span>mm</span></div>
-        </div>
-        <div class="bend-end-folds" id="bendEndFolds">
-          <div class="bend-end-folds-title">Plis transversaux en bout</div>
-          <div class="bend-end-fold-grid">
-            <div class="bend-end-fold-row">
-              <label class="bend-end-toggle"><input id="bendEndLeftEnabled" type="checkbox"> <strong>Bout gauche (0 mm)</strong></label>
-              <label>Relevé <input id="bendEndLeftHeight" type="number" min="1" step="1" value="30"> mm</label>
-              <label>Angle <input id="bendEndLeftAngle" type="number" min="1" max="179" step="1" value="90"> °</label>
-              <label>Sens <select id="bendEndLeftDirection"><option value="haut">Haut</option><option value="bas">Bas</option></select></label>
-              <label><input id="bendEndLeftLip" type="checkbox"> Repli intérieur 12 mm à 55°</label>
-            </div>
-            <div class="bend-end-fold-row">
-              <label class="bend-end-toggle"><input id="bendEndRightEnabled" type="checkbox"> <strong>Bout droit (longueur finie)</strong></label>
-              <label>Relevé <input id="bendEndRightHeight" type="number" min="1" step="1" value="30"> mm</label>
-              <label>Angle <input id="bendEndRightAngle" type="number" min="1" max="179" step="1" value="90"> °</label>
-              <label>Sens <select id="bendEndRightDirection"><option value="haut">Haut</option><option value="bas">Bas</option></select></label>
-              <label><input id="bendEndRightLip" type="checkbox"> Repli intérieur 12 mm à 55°</label>
-            </div>
-          </div>
-          <div class="bend-end-fold-preview" id="bendEndFoldPreview" aria-label="Vue de dessus des plis en bout"></div>
-          <div class="note" id="bendEndFoldSummary">Aucun pli en bout. La longueur de débit reste identique à la longueur finie.</div>
-        </div>
     </dialog>
 
     <div class="bend-workspace">
@@ -2340,6 +2316,33 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
       <div class="bend-data-card" id="bendDataCard">
         <div id="bendEditBanner" class="bend-edit-banner" hidden>Modification de la pièce</div>
         <h3 style="margin:0 0 10px">Tableau des cotes extérieures</h3>
+        <div class="bend-piece-length-field">
+          <label for="bend3DLength">Longueur finie de la pièce</label>
+          <div><input id="bend3DLength" type="number" min="10" step="any" inputmode="decimal" value="1000"><span>mm</span></div>
+        </div>
+        <details class="bend-end-fold-settings">
+          <summary>Relevés et replis en bout</summary>
+        <div class="bend-end-folds" id="bendEndFolds">
+          <div class="bend-end-fold-grid">
+            <div class="bend-end-fold-row">
+              <label class="bend-end-toggle"><input id="bendEndLeftEnabled" type="checkbox"> <strong>Bout gauche (0 mm)</strong></label>
+              <label>Relevé <input id="bendEndLeftHeight" type="number" min="1" step="1" value="30"> mm</label>
+              <label>Angle <input id="bendEndLeftAngle" type="number" min="1" max="179" step="1" value="90"> °</label>
+              <label>Sens <select id="bendEndLeftDirection"><option value="haut">Haut</option><option value="bas">Bas</option></select></label>
+              <label><input id="bendEndLeftLip" type="checkbox"> Repli intérieur 12 mm à 55°</label>
+            </div>
+            <div class="bend-end-fold-row">
+              <label class="bend-end-toggle"><input id="bendEndRightEnabled" type="checkbox"> <strong>Bout droit (longueur finie)</strong></label>
+              <label>Relevé <input id="bendEndRightHeight" type="number" min="1" step="1" value="30"> mm</label>
+              <label>Angle <input id="bendEndRightAngle" type="number" min="1" max="179" step="1" value="90"> °</label>
+              <label>Sens <select id="bendEndRightDirection"><option value="haut">Haut</option><option value="bas">Bas</option></select></label>
+              <label><input id="bendEndRightLip" type="checkbox"> Repli intérieur 12 mm à 55°</label>
+            </div>
+          </div>
+          <div class="bend-end-fold-preview" id="bendEndFoldPreview" aria-label="Vue de dessus des plis en bout"></div>
+          <div class="note" id="bendEndFoldSummary">Aucun pli en bout. La longueur de débit reste identique à la longueur finie.</div>
+        </div>
+        </details>
         <div class="bend-table-wrap">
           <table class="bend-table">
             <thead><tr><th>N°</th><th>Cote ext. (mm)</th><th>Angle intérieur suivant</th><th>Pli écrasé</th><th>Déduction</th><th></th></tr></thead>

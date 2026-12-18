@@ -947,7 +947,7 @@ body.rml-preparation-preview-open{overflow:hidden}
   </div>
 </section>
 
-<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe loading="lazy" id="pliageAppFrame" class="full-module-frame" allowfullscreen src="pliage.html?v=44.15.31" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
+<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe loading="lazy" id="pliageAppFrame" class="full-module-frame" allowfullscreen src="pliage.html?v=44.15.33" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
 <section id="atelierPliage8" class="view"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Fabrication pliage — ATELIER RML</h2><p class="muted">Commandes envoyées depuis RML Pliage · fabrication et suivi des quantités.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" type="button" onclick="rmlShowAtelierSheetImport()">Récupérer une fiche Atelier</button><button class="btn" type="button" onclick="rmlShowDocumentOrder()">+ Nouvelle commande sur document</button><button class="btn secondary" type="button" onclick="rmlLoadAtelier8()">Actualiser</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><label><input type="checkbox" id="rmlAtelier8Archives" onchange="rmlLoadAtelier8()"> Afficher les fabrications terminées</label><input id="rmlAtelier8Search" placeholder="Rechercher client, référence, pièce…" oninput="rmlRenderAtelier8()" style="flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:9px"></div><label style="display:inline-flex;gap:8px;align-items:center;margin-bottom:10px">Trier par <select id="rmlAtelier8Sort" onchange="rmlRenderAtelier8()"><option value="publication">Publication (récentes d’abord)</option><option value="disponibilite">Mise à disposition (plus proche)</option><option value="modification">Dernière modification</option></select></label><div id="rmlAtelier8Status" class="notice">Chargement…</div><div id="rmlAtelier8List"></div></div></section>
 <section id="heures" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Heures & Absences</h2><div class="muted">Application RML Heures de référence ouverte directement dans l’ERP DEV.</div></div></div><iframe class="full-module-frame" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;fr&quot;&gt;
@@ -6893,7 +6893,7 @@ function rmlClarifyPliageFoldControls(){
    if(!wrap.querySelector('#bendSegmentsBody')||wrap.parentElement?.querySelector('.rml-profile-fold-help'))return;
    const help=d.createElement('div');help.className='rml-profile-fold-help';
    const strong=d.createElement('strong');strong.textContent='Plis du profil · pli écrasé';
-   const text=d.createElement('div');text.textContent='La colonne « Pli écrasé » s’applique au pli suivant la cote de la ligne. Les relevés et replis en bout se règlent dans les cadres ci-dessus.';help.append(strong,text);wrap.before(help);
+   const text=d.createElement('div');text.textContent='La colonne « Pli écrasé » s’applique au pli suivant la cote de la ligne. Les relevés et replis transversaux se règlent dans « Relevés et replis en bout ».';help.append(strong,text);wrap.before(help);
   });
  };
  apply();new w.MutationObserver(apply).observe(d.body,{childList:true,subtree:true});
@@ -6966,12 +6966,12 @@ function rmlCollapsePliageUpperSettings(){
    let details=card.querySelector('.rml-bend-upper-settings');
    if(!details){
     details=d.createElement('details');details.className='rml-bend-upper-settings';
-    const summary=d.createElement('summary');summary.textContent='Réglages de la pièce · longueur, relevés et replis en bout';
+    const summary=d.createElement('summary');summary.textContent='Aide sur les plis du profil';
     const content=d.createElement('div');content.className='rml-bend-upper-content';
     details.append(summary,content);table.before(details);
    }
    const content=details.querySelector('.rml-bend-upper-content');
-   card.querySelectorAll('.bend-piece-length-field,.bend-end-folds,.rml-profile-fold-help').forEach(block=>{if(block.parentElement===card)content.appendChild(block)});
+   card.querySelectorAll('.rml-profile-fold-help').forEach(block=>{if(block.parentElement===card)content.appendChild(block)});
   });
  };
  apply();new w.MutationObserver(apply).observe(d.body,{childList:true,subtree:true});
