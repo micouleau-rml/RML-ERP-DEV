@@ -2311,6 +2311,7 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
             <button type="button" class="btn-light" id="bend3DResetBtn">Réinitialiser la vue</button>
             <button type="button" class="btn-light" id="bend3DFrontBtn">Vue avant</button>
             <button type="button" class="btn-light" id="bend3DIsoBtn">Vue isométrique</button>
+            <button type="button" class="btn-primary" id="bend3DPrintBtn">🖨 Imprimer la vue 3D</button>
           </div>
         </div>
         <div class="bend-3d-wrap">
@@ -7050,34 +7051,40 @@ if(quotePdfBtn){
     };
   }
 
-  function draw3D(){
-    if(!canvas3D || !ctx3D)return;
+  function draw3D(printContext=null){
+    const ctx=printContext||ctx3D;
+    if(!canvas3D || !ctx)return;
 
     const w=canvas3D.clientWidth;
     const h=canvas3D.clientHeight;
-    ctx3D.clearRect(0,0,w,h);
+    ctx.clearRect(0,0,w,h);
 
-    const gradient=ctx3D.createLinearGradient(0,0,0,h);
-    gradient.addColorStop(0,"#eaf6fb");
-    gradient.addColorStop(1,"#cce6f2");
-    ctx3D.fillStyle=gradient;
-    ctx3D.fillRect(0,0,w,h);
+    if(printContext){
+      ctx.fillStyle="#fff";
+      ctx.fillRect(0,0,w,h);
+    }else{
+      const gradient=ctx.createLinearGradient(0,0,0,h);
+      gradient.addColorStop(0,"#eaf6fb");
+      gradient.addColorStop(1,"#cce6f2");
+      ctx.fillStyle=gradient;
+      ctx.fillRect(0,0,w,h);
 
-    // Grille de fond discrète
-    ctx3D.strokeStyle="rgba(15,98,254,.08)";
-    ctx3D.lineWidth=1;
-    for(let x=0;x<w;x+=50){
-      ctx3D.beginPath();ctx3D.moveTo(x,0);ctx3D.lineTo(x,h);ctx3D.stroke();
-    }
-    for(let y=0;y<h;y+=50){
-      ctx3D.beginPath();ctx3D.moveTo(0,y);ctx3D.lineTo(w,y);ctx3D.stroke();
+      // Grille de fond discrète
+      ctx.strokeStyle="rgba(15,98,254,.08)";
+      ctx.lineWidth=1;
+      for(let x=0;x<w;x+=50){
+        ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();
+      }
+      for(let y=0;y<h;y+=50){
+        ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+      }
     }
 
     if(drawingMode || profile.lengths.length<1){
-      ctx3D.fillStyle="#425466";
-      ctx3D.font="700 17px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
-      ctx3D.textAlign="center";
-      ctx3D.fillText("Terminez le dessin pour afficher la pièce en 3D",w/2,h/2);
+      ctx.fillStyle="#425466";
+      ctx.font="700 17px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+      ctx.textAlign="center";
+      ctx.fillText("Terminez le dessin pour afficher la pièce en 3D",w/2,h/2);
       return;
     }
 
@@ -7199,20 +7206,20 @@ if(quotePdfBtn){
     // Faces latérales extrudées
     for(let i=0;i<frontRounded.length-1;i++){
       const f1=frontRounded[i],f2=frontRounded[i+1],b2=backRounded[i+1],b1=backRounded[i];
-      const faceGradient=ctx3D.createLinearGradient(f1.x,f1.y,b1.x,b1.y);
+      const faceGradient=ctx.createLinearGradient(f1.x,f1.y,b1.x,b1.y);
       faceGradient.addColorStop(0,"rgba(210,225,235,.96)");
       faceGradient.addColorStop(1,"rgba(121,157,181,.92)");
-      ctx3D.fillStyle=faceGradient;
-      ctx3D.strokeStyle="#29465b";
-      ctx3D.lineWidth=1.2;
-      ctx3D.beginPath();
-      ctx3D.moveTo(f1.x,f1.y);
-      ctx3D.lineTo(f2.x,f2.y);
-      ctx3D.lineTo(b2.x,b2.y);
-      ctx3D.lineTo(b1.x,b1.y);
-      ctx3D.closePath();
-      ctx3D.fill();
-      ctx3D.stroke();
+      ctx.fillStyle=faceGradient;
+      ctx.strokeStyle="#29465b";
+      ctx.lineWidth=1.2;
+      ctx.beginPath();
+      ctx.moveTo(f1.x,f1.y);
+      ctx.lineTo(f2.x,f2.y);
+      ctx.lineTo(b2.x,b2.y);
+      ctx.lineTo(b1.x,b1.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
 
     // Parois relevées aux deux extrémités. La ligne rouge matérialise la
@@ -7220,80 +7227,80 @@ if(quotePdfBtn){
     endWallModels.forEach((wall,index)=>{
       const projected=wall.points.map(p=>project3DPoint(p.x,p.y,p.z,scale,originX,originY));
       const isLeftWall=wall.label.endsWith("G");
-      const faceGradient=ctx3D.createLinearGradient(projected[0].x,projected[0].y,projected[3].x,projected[3].y);
+      const faceGradient=ctx.createLinearGradient(projected[0].x,projected[0].y,projected[3].x,projected[3].y);
       faceGradient.addColorStop(0,isLeftWall?"rgba(112,205,236,.94)":"rgba(139,214,238,.94)");
       faceGradient.addColorStop(1,"rgba(44,132,174,.90)");
-      ctx3D.fillStyle=faceGradient;
-      ctx3D.strokeStyle="#17324a";
-      ctx3D.lineWidth=1.6;
-      ctx3D.beginPath();
-      projected.forEach((p,i)=>i?ctx3D.lineTo(p.x,p.y):ctx3D.moveTo(p.x,p.y));
-      ctx3D.closePath();
-      ctx3D.fill();
-      ctx3D.stroke();
+      ctx.fillStyle=faceGradient;
+      ctx.strokeStyle="#17324a";
+      ctx.lineWidth=1.6;
+      ctx.beginPath();
+      projected.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-      ctx3D.save();
-      ctx3D.strokeStyle="#d62828";
-      ctx3D.lineWidth=3;
-      ctx3D.setLineDash([8,5]);
-      ctx3D.beginPath();
-      ctx3D.moveTo(projected[0].x,projected[0].y);
-      ctx3D.lineTo(projected[1].x,projected[1].y);
-      ctx3D.stroke();
-      ctx3D.restore();
+      ctx.save();
+      ctx.strokeStyle="#d62828";
+      ctx.lineWidth=3;
+      ctx.setLineDash([8,5]);
+      ctx.beginPath();
+      ctx.moveTo(projected[0].x,projected[0].y);
+      ctx.lineTo(projected[1].x,projected[1].y);
+      ctx.stroke();
+      ctx.restore();
 
       const topMid={x:(projected[2].x+projected[3].x)/2,y:(projected[2].y+projected[3].y)/2};
-      ctx3D.font="800 10px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
-      ctx3D.textAlign="center";
-      ctx3D.textBaseline="bottom";
-      ctx3D.lineWidth=3;
-      ctx3D.strokeStyle="rgba(255,255,255,.98)";
-      ctx3D.strokeText(wall.label,topMid.x,topMid.y-3);
-      ctx3D.fillStyle="#17324a";
-      ctx3D.fillText(wall.label,topMid.x,topMid.y-3);
+      ctx.font="800 10px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+      ctx.textAlign="center";
+      ctx.textBaseline="bottom";
+      ctx.lineWidth=3;
+      ctx.strokeStyle="rgba(255,255,255,.98)";
+      ctx.strokeText(wall.label,topMid.x,topMid.y-3);
+      ctx.fillStyle="#17324a";
+      ctx.fillText(wall.label,topMid.x,topMid.y-3);
     });
 
     // Arrière
-    ctx3D.strokeStyle="rgba(41,70,91,.72)";
-    ctx3D.lineWidth=2;
-    ctx3D.beginPath();
-    backRounded.forEach((p,i)=>i?ctx3D.lineTo(p.x,p.y):ctx3D.moveTo(p.x,p.y));
-    ctx3D.stroke();
+    ctx.strokeStyle="rgba(41,70,91,.72)";
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    backRounded.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+    ctx.stroke();
 
     // Avant
-    ctx3D.strokeStyle="#ffffff";
-    ctx3D.lineWidth=5;
-    ctx3D.lineJoin="round";
-    ctx3D.beginPath();
-    frontRounded.forEach((p,i)=>i?ctx3D.lineTo(p.x,p.y):ctx3D.moveTo(p.x,p.y));
-    ctx3D.stroke();
+    ctx.strokeStyle="#ffffff";
+    ctx.lineWidth=5;
+    ctx.lineJoin="round";
+    ctx.beginPath();
+    frontRounded.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+    ctx.stroke();
 
-    ctx3D.strokeStyle="#17324a";
-    ctx3D.lineWidth=1.5;
-    ctx3D.beginPath();
-    frontRounded.forEach((p,i)=>i?ctx3D.lineTo(p.x,p.y):ctx3D.moveTo(p.x,p.y));
-    ctx3D.stroke();
+    ctx.strokeStyle="#17324a";
+    ctx.lineWidth=1.5;
+    ctx.beginPath();
+    frontRounded.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+    ctx.stroke();
 
     // Lignes de raccord profondeur
-    ctx3D.strokeStyle="rgba(23,50,74,.65)";
-    ctx3D.lineWidth=1.2;
+    ctx.strokeStyle="rgba(23,50,74,.65)";
+    ctx.lineWidth=1.2;
     front.forEach((p,i)=>{
-      ctx3D.beginPath();
-      ctx3D.moveTo(p.x,p.y);
-      ctx3D.lineTo(back[i].x,back[i].y);
-      ctx3D.stroke();
+      ctx.beginPath();
+      ctx.moveTo(p.x,p.y);
+      ctx.lineTo(back[i].x,back[i].y);
+      ctx.stroke();
     });
 
     longitudinal.forEach(({index,color})=>{
-      ctx3D.save();
-      ctx3D.strokeStyle=color;
-      ctx3D.lineWidth=index===0?3:1.5;
+      ctx.save();
+      ctx.strokeStyle=color;
+      ctx.lineWidth=index===0?3:1.5;
       const a=front[index],b=back[index];
-      ctx3D.beginPath();
-      ctx3D.moveTo(a.x,a.y);
-      ctx3D.lineTo(b.x,b.y);
-      ctx3D.stroke();
-      ctx3D.restore();
+      ctx.beginPath();
+      ctx.moveTo(a.x,a.y);
+      ctx.lineTo(b.x,b.y);
+      ctx.stroke();
+      ctx.restore();
     });
 
     // V39 : suppression des points jaunes de repérage des plis en 3D.
@@ -7301,9 +7308,9 @@ if(quotePdfBtn){
     // ===== V45 : COTES EXTÉRIEURES SUR LE PLAN 3D =====
     // La position est calculée à l'opposé du centre visuel de la pièce :
     // les cotes CybTouch restent donc toujours du côté extérieur.
-    ctx3D.save();
-    ctx3D.textAlign="center";
-    ctx3D.textBaseline="middle";
+    ctx.save();
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
 
     const frontCenter={
       x:front.reduce((sum,p)=>sum+p.x,0)/Math.max(1,front.length),
@@ -7357,37 +7364,37 @@ if(quotePdfBtn){
         const cy=my+ny*coteOffset*exteriorSign;
         const dimensionText=`${end?end+" ":""}${fmtNumber(lengths[i],end?2:1)} mm`;
 
-        ctx3D.save();
-        ctx3D.translate(cx,cy);
-        ctx3D.rotate(coteRotation);
-        ctx3D.textBaseline="middle";
+        ctx.save();
+        ctx.translate(cx,cy);
+        ctx.rotate(coteRotation);
+        ctx.textBaseline="middle";
 
         const markerRadius=8;
         const markerGap=5;
-        ctx3D.font=`800 ${coteFontSize}px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif`;
-        const textWidth=ctx3D.measureText(dimensionText).width;
+        ctx.font=`800 ${coteFontSize}px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif`;
+        const textWidth=ctx.measureText(dimensionText).width;
         const totalWidth=markerRadius*2+markerGap+textWidth;
         const startX=-totalWidth/2;
         const markerX=startX+markerRadius;
         const textX=startX+markerRadius*2+markerGap;
 
-        ctx3D.fillStyle=end?color:"#111111";
-        ctx3D.beginPath();
-        ctx3D.arc(markerX,0,markerRadius,0,Math.PI*2);
-        ctx3D.fill();
-        ctx3D.fillStyle="#ffffff";
-        ctx3D.font="800 10px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
-        ctx3D.textAlign="center";
-        ctx3D.fillText(String(i+1),markerX,.5);
+        ctx.fillStyle=end?color:"#111111";
+        ctx.beginPath();
+        ctx.arc(markerX,0,markerRadius,0,Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle="#ffffff";
+        ctx.font="800 10px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+        ctx.textAlign="center";
+        ctx.fillText(String(i+1),markerX,.5);
 
-        ctx3D.font=`800 ${coteFontSize}px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif`;
-        ctx3D.textAlign="left";
-        ctx3D.lineWidth=Math.max(2.5,coteFontSize*.28);
-        ctx3D.strokeStyle="rgba(255,255,255,.98)";
-        ctx3D.strokeText(dimensionText,textX,0);
-        ctx3D.fillStyle=color;
-        ctx3D.fillText(dimensionText,textX,0);
-        ctx3D.restore();
+        ctx.font=`800 ${coteFontSize}px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif`;
+        ctx.textAlign="left";
+        ctx.lineWidth=Math.max(2.5,coteFontSize*.28);
+        ctx.strokeStyle="rgba(255,255,255,.98)";
+        ctx.strokeText(dimensionText,textX,0);
+        ctx.fillStyle=color;
+        ctx.fillText(dimensionText,textX,0);
+        ctx.restore();
       }
     }
 
@@ -7399,25 +7406,25 @@ if(quotePdfBtn){
       const fraction=.3+.4*(index+.5)/longitudinal.length;
       const px=a.x+(b.x-a.x)*fraction,py=a.y+(b.y-a.y)*fraction;
       const text=`${label} · ${formatTaperEdgeLength(length)} mm`;
-      ctx3D.save();
-      ctx3D.font="800 12px Arial,sans-serif";
-      ctx3D.textAlign="center";
-      ctx3D.textBaseline="middle";
-      const halfWidth=ctx3D.measureText(text).width/2+4;
+      ctx.save();
+      ctx.font="800 12px Arial,sans-serif";
+      ctx.textAlign="center";
+      ctx.textBaseline="middle";
+      const halfWidth=ctx.measureText(text).width/2+4;
       const tx=halfWidth*2<w?Math.max(halfWidth,Math.min(w-halfWidth,px)):w/2;
       const ty=Math.max(12,Math.min(h-12,py+(index%2===0?-1:1)*(18+7*Math.floor(index/2))));
-      ctx3D.strokeStyle=color;
-      ctx3D.lineWidth=1;
-      ctx3D.beginPath();
-      ctx3D.moveTo(px,py);
-      ctx3D.lineTo(tx,ty);
-      ctx3D.stroke();
-      ctx3D.strokeStyle="white";
-      ctx3D.lineWidth=3;
-      ctx3D.strokeText(text,tx,ty,w-8);
-      ctx3D.fillStyle=color;
-      ctx3D.fillText(text,tx,ty,w-8);
-      ctx3D.restore();
+      ctx.strokeStyle=color;
+      ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.moveTo(px,py);
+      ctx.lineTo(tx,ty);
+      ctx.stroke();
+      ctx.strokeStyle="white";
+      ctx.lineWidth=3;
+      ctx.strokeText(text,tx,ty,w-8);
+      ctx.fillStyle=color;
+      ctx.fillText(text,tx,ty,w-8);
+      ctx.restore();
     });
 
     // V41 : repères alphabétiques discrets sur le plan 3D + légende séparée.
@@ -7441,15 +7448,15 @@ if(quotePdfBtn){
       const inward=((frontCenter.x-p1.x)*bx+(frontCenter.y-p1.y)*by)>=0 ? 1 : -1;
       const markerX=p1.x+bx*18*inward;
       const markerY=p1.y+by*18*inward;
-      ctx3D.fillStyle="rgba(255,255,255,.96)";
-      ctx3D.strokeStyle="#0f62fe";
-      ctx3D.lineWidth=1.5;
-      ctx3D.beginPath();ctx3D.arc(markerX,markerY,8,0,Math.PI*2);ctx3D.fill();ctx3D.stroke();
-      ctx3D.fillStyle="#0f62fe";
-      ctx3D.font="800 10px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
-      ctx3D.fillText(letter,markerX,markerY+.5);
+      ctx.fillStyle="rgba(255,255,255,.96)";
+      ctx.strokeStyle="#0f62fe";
+      ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(markerX,markerY,8,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#0f62fe";
+      ctx.font="800 10px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+      ctx.fillText(letter,markerX,markerY+.5);
     }
-    ctx3D.restore();
+    ctx.restore();
 
     // V66 : second passage de visibilité. Les deux plis restent repérables,
     // y compris lorsque l'un des relevés est situé derrière la pièce.
@@ -7457,56 +7464,60 @@ if(quotePdfBtn){
       const projected=wall.points.map(p=>project3DPoint(p.x,p.y,p.z,scale,originX,originY));
       const isLeftWall=wall.label.endsWith("G");
       const accent=isLeftWall?"#d62828":"#7c3aed";
-      ctx3D.save();
-      ctx3D.fillStyle=isLeftWall?"rgba(214,40,40,.13)":"rgba(124,58,237,.13)";
-      ctx3D.strokeStyle=accent;
-      ctx3D.lineWidth=3;
-      ctx3D.setLineDash(isLeftWall?[9,4]:[3,4]);
-      ctx3D.beginPath();
-      projected.forEach((p,i)=>i?ctx3D.lineTo(p.x,p.y):ctx3D.moveTo(p.x,p.y));
-      ctx3D.closePath();ctx3D.fill();ctx3D.stroke();
-      ctx3D.setLineDash([]);
+      ctx.save();
+      ctx.fillStyle=isLeftWall?"rgba(214,40,40,.13)":"rgba(124,58,237,.13)";
+      ctx.strokeStyle=accent;
+      ctx.lineWidth=3;
+      ctx.setLineDash(isLeftWall?[9,4]:[3,4]);
+      ctx.beginPath();
+      projected.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.setLineDash([]);
       const labelPoint={
         x:(projected[2].x+projected[3].x)/2,
         y:(projected[2].y+projected[3].y)/2+(isLeftWall?-8:12)
       };
-      ctx3D.fillStyle="#fff";ctx3D.strokeStyle=accent;ctx3D.lineWidth=2;
-      ctx3D.beginPath();ctx3D.arc(labelPoint.x,labelPoint.y,11,0,Math.PI*2);ctx3D.fill();ctx3D.stroke();
-      ctx3D.fillStyle=accent;
-      ctx3D.font="900 10px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
-      ctx3D.textAlign="center";ctx3D.textBaseline="middle";
-      ctx3D.fillText(isLeftWall?"G":"D",labelPoint.x,labelPoint.y+.5);
-      ctx3D.restore();
+      ctx.fillStyle="#fff";ctx.strokeStyle=accent;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(labelPoint.x,labelPoint.y,11,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle=accent;
+      ctx.font="900 10px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(isLeftWall?"G":"D",labelPoint.x,labelPoint.y+.5);
+      ctx.restore();
     });
 
     // ===== V44 : ANGLES + LONGUEUR DANS UN SEUL ENCART =====
     // La cote graphique de longueur et ses lignes d’attache sont supprimées.
     // La longueur est désormais intégrée à l’encart des angles.
     {
-      ctx3D.save();
+      ctx.save();
       const pad=9;
       const lineH=17;
-      ctx3D.font="700 11px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+      ctx.font="700 11px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
       const legendLines=angleLegend3D.map(item=>`${item.letter}  ${item.value}`);
       legendLines.push(`Longueur  ${tapered?fmtNumber(Number(fields.length3D.value),2):Math.round(extrusion).toLocaleString("fr-FR")} mm`);
       const endFolds=getEndFoldsData();
       if(endFolds.left.enabled)legendLines.push(`BOUT G  ${fmtNumber(endFolds.left.height,0)} mm · ${fmtNumber(endFolds.left.angle,0)}° · ${endFolds.left.direction}`);
       if(endFolds.right.enabled)legendLines.push(`BOUT D  ${fmtNumber(endFolds.right.height,0)} mm · ${fmtNumber(endFolds.right.angle,0)}° · ${endFolds.right.direction}`);
       if(endFolds.count)legendLines.push(`Débit longueur  ${fmtNumber(endFolds.blankLength,1)} mm`);
-      const boxW=Math.max(132,...legendLines.map(line=>ctx3D.measureText(line).width+pad*2));
+      if(printContext){
+        ctx.restore();
+        return legendLines;
+      }
+      const boxW=Math.max(132,...legendLines.map(line=>ctx.measureText(line).width+pad*2));
       const boxH=25+legendLines.length*lineH+7;
       const boxX=14,boxY=14;
-      ctx3D.fillStyle="rgba(255,255,255,.94)";
-      ctx3D.strokeStyle="rgba(15,98,254,.75)";
-      ctx3D.lineWidth=1.2;
-      ctx3D.beginPath();ctx3D.roundRect(boxX,boxY,boxW,boxH,9);ctx3D.fill();ctx3D.stroke();
-      ctx3D.fillStyle="#17324a";
-      ctx3D.font="800 11px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
-      ctx3D.textAlign="left";ctx3D.textBaseline="middle";
-      ctx3D.fillText("ANGLES ET LONGUEUR",boxX+pad,boxY+14);
-      ctx3D.font="700 11px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
-      legendLines.forEach((line,index)=>ctx3D.fillText(line,boxX+pad,boxY+31+index*lineH));
-      ctx3D.restore();
+      ctx.fillStyle="rgba(255,255,255,.94)";
+      ctx.strokeStyle="rgba(15,98,254,.75)";
+      ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.roundRect(boxX,boxY,boxW,boxH,9);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#17324a";
+      ctx.font="800 11px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+      ctx.textAlign="left";ctx.textBaseline="middle";
+      ctx.fillText("ANGLES ET LONGUEUR",boxX+pad,boxY+14);
+      ctx.font="700 11px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+      legendLines.forEach((line,index)=>ctx.fillText(line,boxX+pad,boxY+31+index*lineH));
+      ctx.restore();
     }
   }
 
@@ -8111,6 +8122,89 @@ if(quotePdfBtn){
   document.getElementById("bend3DResetBtn")?.addEventListener("click",()=>reset3DView("iso"));
   document.getElementById("bend3DFrontBtn")?.addEventListener("click",()=>reset3DView("front"));
   document.getElementById("bend3DIsoBtn")?.addEventListener("click",()=>reset3DView("iso"));
+
+  const escape=value=>String(value).replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+
+  function capture3DForPrint(){
+    const width=canvas3D?.clientWidth,height=canvas3D?.clientHeight;
+    if(!width||!height)return null;
+    const clean=document.createElement("canvas");
+    const ratio=Math.max(2,window.devicePixelRatio||1);
+    clean.width=Math.round(width*ratio);
+    clean.height=Math.round(height*ratio);
+    const printContext=clean.getContext("2d",{willReadFrequently:true});
+    printContext.setTransform(ratio,0,0,ratio,0,0);
+    const legend=draw3D(printContext)||[];
+    const pixels=printContext.getImageData(0,0,clean.width,clean.height).data;
+    let left=clean.width,top=clean.height,right=-1,bottom=-1;
+    for(let y=0,offset=0;y<clean.height;y++){
+      for(let x=0;x<clean.width;x++,offset+=4){
+        if(pixels[offset]>=250&&pixels[offset+1]>=250&&pixels[offset+2]>=250)continue;
+        if(x<left)left=x;
+        if(x>right)right=x;
+        if(y<top)top=y;
+        bottom=y;
+      }
+    }
+    if(right<left)return {canvas:clean,legend};
+    const padding=Math.ceil(12*ratio);
+    left=Math.max(0,left-padding);
+    top=Math.max(0,top-padding);
+    right=Math.min(clean.width,right+padding+1);
+    bottom=Math.min(clean.height,bottom+padding+1);
+    const trimmed=document.createElement("canvas");
+    trimmed.width=right-left;
+    trimmed.height=bottom-top;
+    trimmed.getContext("2d").drawImage(clean,left,top,trimmed.width,trimmed.height,0,0,trimmed.width,trimmed.height);
+    return {canvas:trimmed,legend};
+  }
+
+  document.getElementById('bend3DPrintBtn')?.addEventListener('click',()=>{
+    const capture=capture3DForPrint();
+    if(!capture)return;
+    const {canvas,legend}=capture;
+    const {width,height}=canvas;
+    const image=canvas.toDataURL('image/png');
+    const client=document.getElementById('selectedClient')?.selectedOptions?.[0]?.textContent || '-';
+    const project=document.getElementById('projectName')?.value || 'Projet sans nom';
+    const thickness=document.getElementById('selectedThickness')?.value || '-';
+    const developed=document.getElementById('bendDeveloped')?.textContent || '-';
+    const win=window.open('','_blank');
+    if(!win)return alert('Autorisez les fenêtres surgissantes pour imprimer la vue 3D.');
+    win.document.open();
+    win.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Vue 3D - ${escape(project)}</title>
+      <style>
+        @page{size:A4 landscape;margin:7mm}
+        *{box-sizing:border-box}
+        body{font-family:Arial,sans-serif;margin:0;color:#111}
+        .page{display:grid;grid-template-rows:auto minmax(0,1fr);gap:3mm;width:100%;height:min(195mm,calc(100vh - 60px));padding:2mm}
+        .head{display:flex;justify-content:space-between;gap:4mm;border-bottom:2px solid #111;padding-bottom:2mm;overflow-wrap:anywhere}
+        .title{font-size:17px;font-weight:800}
+        .meta{font-size:11px;line-height:1.25}
+        .drawing{min-width:0;min-height:0}
+        .drawing img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+        .actions{text-align:center;margin:10px 0}
+        @media print{.page{width:283mm;height:195mm}.actions{display:none}}
+      </style></head><body>
+      <main class="page">
+        <header class="head"><div class="title">PLAN 3D COTÉ</div>
+          <div class="meta"><strong>Client :</strong> ${escape(client)}<br><strong>Projet :</strong> ${escape(project)}<br><strong>Épaisseur :</strong> ${escape(thickness)}<br><strong>Développé :</strong> ${escape(developed)}${legend.length?`<br><strong>Angles et longueur :</strong> ${escape(legend.join(" · "))}`:""}</div>
+        </header>
+        <div class="drawing"><img id="print3DImage" src="${image}" width="${width}" height="${height}" alt="Vue 3D cotée"></div>
+      </main>
+      <div class="actions"><button id="print3DAction" disabled>Imprimer / Enregistrer PDF</button><button id="print3DClose">Retour</button></div>
+      </body></html>`);
+    win.document.close();
+    const snapshot=win.document.getElementById('print3DImage');
+    const printAction=win.document.getElementById('print3DAction');
+    const enablePrint=()=>{printAction.disabled=false;};
+    if(snapshot.complete&&snapshot.naturalWidth)enablePrint();
+    else snapshot.addEventListener('load',enablePrint,{once:true});
+    printAction.addEventListener('click',()=>win.print());
+    win.document.getElementById('print3DClose').addEventListener('click',()=>win.close());
+  });
 
   function renderAll(rebuildTable=true){
     // Le tableau est reconstruit en premier pour qu'il reste visible même si le rendu 3D rencontre un problème.
@@ -8903,64 +8997,6 @@ newProject("",{silent:true});
 <script>
 (function(){
   const modal=document.getElementById('bendDesignerModal');
-  const printButton=document.createElement('button');
-  printButton.type='button';
-  printButton.id='bend3DPrintBtn';
-  printButton.className='btn-primary';
-  printButton.textContent='🖨 Imprimer la vue 3D';
-
-  const actions=document.querySelector('#bend3DCard .bend-3d-actions');
-  if(actions && !document.getElementById('bend3DPrintBtn')) actions.appendChild(printButton);
-
-  const escape=value=>String(value).replace(/[&<>"']/g,char=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[char]);
-
-  printButton.addEventListener('click',()=>{
-    const canvas=document.getElementById('bend3DCanvas');
-    if(!canvas?.width||!canvas.height)return;
-    const {width,height}=canvas;
-    // Imprimer les pixels de la vue courante, avec ses dimensions et son cadrage.
-    const image=canvas.toDataURL('image/png');
-    const client=document.getElementById('selectedClient')?.selectedOptions?.[0]?.textContent || '-';
-    const project=document.getElementById('projectName')?.value || 'Projet sans nom';
-    const thickness=document.getElementById('selectedThickness')?.value || '-';
-    const developed=document.getElementById('bendDeveloped')?.textContent || '-';
-    const win=window.open('','_blank');
-    if(!win)return alert('Autorisez les fenêtres surgissantes pour imprimer la vue 3D.');
-    win.document.open();
-    win.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Vue 3D - ${escape(project)}</title>
-      <style>
-        @page{size:A4 landscape;margin:10mm}
-        *{box-sizing:border-box}
-        body{font-family:Arial,sans-serif;margin:0;color:#111}
-        .page{display:grid;grid-template-rows:auto minmax(0,1fr);gap:3mm;width:100%;height:min(189mm,calc(100vh - 60px));padding:4mm}
-        .head{display:flex;justify-content:space-between;gap:4mm;border-bottom:2px solid #111;padding-bottom:2mm;overflow-wrap:anywhere}
-        .title{font-size:22px;font-weight:800}
-        .meta{font-size:12px;line-height:1.4}
-        .drawing{min-width:0;min-height:0}
-        .drawing img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
-        .actions{text-align:center;margin:10px 0}
-        @media print{.page{width:277mm;height:189mm}.actions{display:none}}
-      </style></head><body>
-      <main class="page">
-        <header class="head"><div class="title">PLAN 3D COTÉ</div>
-          <div class="meta"><strong>Client :</strong> ${escape(client)}<br><strong>Projet :</strong> ${escape(project)}<br><strong>Épaisseur :</strong> ${escape(thickness)}<br><strong>Développé :</strong> ${escape(developed)}</div>
-        </header>
-        <div class="drawing"><img id="print3DImage" src="${image}" width="${width}" height="${height}" alt="Vue 3D cotée"></div>
-      </main>
-      <div class="actions"><button id="print3DAction" disabled>Imprimer / Enregistrer PDF</button><button id="print3DClose">Retour</button></div>
-      </body></html>`);
-    win.document.close();
-    const snapshot=win.document.getElementById('print3DImage');
-    const printAction=win.document.getElementById('print3DAction');
-    const enablePrint=()=>{printAction.disabled=false;};
-    if(snapshot.complete&&snapshot.naturalWidth)enablePrint();
-    else snapshot.addEventListener('load',enablePrint,{once:true});
-    printAction.addEventListener('click',()=>win.print());
-    win.document.getElementById('print3DClose').addEventListener('click',()=>win.close());
-  });
-
   // Force le recalcul du canvas lors du passage en 3D pour exploiter tout l'espace.
   const observer=new MutationObserver(()=>{
     if(modal?.getAttribute('data-large-view')==='3d'){
