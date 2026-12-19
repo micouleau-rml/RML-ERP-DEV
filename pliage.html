@@ -3699,10 +3699,22 @@ function alignTaperFirstFold(front,back){
   return back.map(point=>({x:point.x+dx,y:point.y+dy}));
 }
 
-function getTaperFirstEdgeLength(profile,lengthMm){
-  const a=Number(profile.lengths?.[0]),b=Number(profile.endLengths?.[0]);
-  if(![a,b,lengthMm].every(value=>Number.isFinite(value)&&value>0))return null;
-  return Math.hypot(lengthMm,b-a);
+function getTaperLongitudinalEdges(front,back,lengthMm){
+  if(!Number.isFinite(lengthMm)||lengthMm<=0||front.length<2||front.length!==back.length)return [];
+  return front.map((point,index)=>{
+    const last=index===front.length-1;
+    const label=index===0?"Bord extérieur A1–B1"
+      :last?`Bord ${index===1?"opposé":"extérieur"} A${index}–B${index}`:`Pli ${index}`;
+    return {
+      index,label,
+      length:Math.hypot(lengthMm,back[index].x-point.x,back[index].y-point.y),
+      color:index===0?"#087457":last?"#17324a":"#675084"
+    };
+  });
+}
+
+function formatTaperEdgeLength(length){
+  return length.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
 }
 
 function getCalepinageTaper(part){
@@ -7068,7 +7080,7 @@ if(quotePdfBtn){
       && profile.endLengths.length===profile.lengths.length
       && profile.endLengths.every(length=>Number.isFinite(length)&&length>=.1);
     const endPoints=tapered?alignTaperFirstFold(points,getExactProfilePoints(profile.endLengths)):points;
-    const edgeLength=tapered?getTaperFirstEdgeLength(profile,Number(fields.length3D.value)):null;
+    const longitudinal=tapered?getTaperLongitudinalEdges(points,endPoints,Number(fields.length3D.value)):[];
     if(points.length<2)return;
 
     const extrusion=Math.max(10,Number(fields.length3D?.value)||1000);
@@ -7265,16 +7277,17 @@ if(quotePdfBtn){
       ctx3D.stroke();
     });
 
-    if(edgeLength!==null){
+    longitudinal.forEach(({index,color})=>{
       ctx3D.save();
-      ctx3D.strokeStyle="#087457";
-      ctx3D.lineWidth=3;
+      ctx3D.strokeStyle=color;
+      ctx3D.lineWidth=index===0?3:1.5;
+      const a=front[index],b=back[index];
       ctx3D.beginPath();
-      ctx3D.moveTo(front[0].x,front[0].y);
-      ctx3D.lineTo(back[0].x,back[0].y);
+      ctx3D.moveTo(a.x,a.y);
+      ctx3D.lineTo(b.x,b.y);
       ctx3D.stroke();
       ctx3D.restore();
-    }
+    });
 
     // V39 : suppression des points jaunes de repérage des plis en 3D.
 
@@ -7374,6 +7387,32 @@ if(quotePdfBtn){
     if(tapered)drawEndDimensions(back,profile.endLengths,"B","#9f281f");
     drawEndDimensions(front,profile.lengths,tapered?"A":"","#17324a");
 
+    longitudinal.forEach(({index,label,length,color})=>{
+      const a=front[index],b=back[index];
+      const fraction=.3+.4*(index+.5)/longitudinal.length;
+      const px=a.x+(b.x-a.x)*fraction,py=a.y+(b.y-a.y)*fraction;
+      const text=`${label} · ${formatTaperEdgeLength(length)} mm`;
+      ctx3D.save();
+      ctx3D.font="800 12px Arial,sans-serif";
+      ctx3D.textAlign="center";
+      ctx3D.textBaseline="middle";
+      const halfWidth=ctx3D.measureText(text).width/2+4;
+      const tx=halfWidth*2<w?Math.max(halfWidth,Math.min(w-halfWidth,px)):w/2;
+      const ty=Math.max(12,Math.min(h-12,py+(index%2===0?-1:1)*(18+7*Math.floor(index/2))));
+      ctx3D.strokeStyle=color;
+      ctx3D.lineWidth=1;
+      ctx3D.beginPath();
+      ctx3D.moveTo(px,py);
+      ctx3D.lineTo(tx,ty);
+      ctx3D.stroke();
+      ctx3D.strokeStyle="white";
+      ctx3D.lineWidth=3;
+      ctx3D.strokeText(text,tx,ty,w-8);
+      ctx3D.fillStyle=color;
+      ctx3D.fillText(text,tx,ty,w-8);
+      ctx3D.restore();
+    });
+
     // V41 : repères alphabétiques discrets sur le plan 3D + légende séparée.
     const angleLegend3D=[];
     for(let i=1;i<front.length-1;i++){
@@ -7443,7 +7482,6 @@ if(quotePdfBtn){
       ctx3D.font="700 11px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
       const legendLines=angleLegend3D.map(item=>`${item.letter}  ${item.value}`);
       legendLines.push(`Longueur  ${tapered?fmtNumber(Number(fields.length3D.value),2):Math.round(extrusion).toLocaleString("fr-FR")} mm`);
-      if(edgeLength!==null)legendLines.push(`Bord extérieur A1–B1  ${fmtNumber(edgeLength,2)} mm`);
       const endFolds=getEndFoldsData();
       if(endFolds.left.enabled)legendLines.push(`BOUT G  ${fmtNumber(endFolds.left.height,0)} mm · ${fmtNumber(endFolds.left.angle,0)}° · ${endFolds.left.direction}`);
       if(endFolds.right.enabled)legendLines.push(`BOUT D  ${fmtNumber(endFolds.right.height,0)} mm · ${fmtNumber(endFolds.right.angle,0)}° · ${endFolds.right.direction}`);
@@ -9812,8 +9850,10 @@ newProject("",{silent:true});
       `${label} : ${height.toLocaleString("fr-FR")} mm · ${angle.toLocaleString("fr-FR")}° · ${direction}${lip?" · repli intérieur 12 mm à 55°":""}`
     );
     const lengthExact=Number(piece.length||0)*1000||Number(bp.settings?.length3D||0);
-    const edgeLength=tapered?getTaperFirstEdgeLength(profile,lengthExact):null;
-    const sideViewHeight=tapered?Math.max(230,86+profile.lengths.length*22):170;
+    const longitudinal=tapered?getTaperLongitudinalEdges(raw,farRaw,lengthExact):[];
+    const projectionHeight=tapered?Math.max(155,30+profile.lengths.length*22):115;
+    const edgeRows=Math.ceil(longitudinal.length/3);
+    const sideViewHeight=tapered?41+projectionHeight+32+edgeRows*23:170;
     const depth=Math.max(1,lengthMm||profileW);
     const vertex=(p,z)=>({x:p.x,y:p.y,z});
     const ends=endReturns.map(ret=>{
@@ -9898,15 +9938,26 @@ newProject("",{silent:true});
       return projectedWalls.filter(wall=>wall.side==="right").map(wallSvg).join("")
         +panels.map(panel=>panel.svg).join("")
         +edge+projectedWalls.filter(wall=>wall.side==="left").map(wallSvg).join("")
-        +(edgeLength!==null?`<polyline points="${points([near[0],far[0]])}" fill="none" stroke="#087457" stroke-width="2.5"/>`:"")
+        +longitudinal.map(({index,label,length,color})=>{
+          const a=near[index],b=far[index];
+          const fraction=.25+.5*(index+.5)/longitudinal.length;
+          const target=screen({x:a.x+(b.x-a.x)*fraction,y:a.y+(b.y-a.y)*fraction});
+          const row=Math.floor(index/3),column=index%3;
+          const columns=Math.min(3,longitudinal.length-row*3);
+          const x=W*(column+.5)/columns;
+          const y=area.y+area.height+18+row*23;
+          return `<polyline points="${points([a,b])}" fill="none" stroke="${color}" stroke-width="${index===0?2.5:1.3}"/>
+            <path d="M ${x} ${y-15} L ${target.x} ${target.y}" fill="none" stroke="${color}" stroke-width="1" stroke-dasharray="3 2"/>
+            <circle cx="${target.x}" cy="${target.y}" r="2" fill="${color}"/>
+            <text x="${x}" y="${y}" text-anchor="middle" class="taper-3d-dimension" fill="${color}">${label} · ${formatTaperEdgeLength(length)} mm</text>`;
+        }).join("")
         +(tapered?endCotes(near,profile.lengths,"A")+endCotes(far,profile.endLengths,"B"):"");
     }
 
     const sideView=`<g aria-label="Vue 3D de la pièce">
       <text x="22" y="20" class="info-title">VUE 3D DE LA PIÈCE${endReturns.length?" — RETOURS EN BLEU":""}</text>
       ${tapered?`<text x="${W-22}" y="20" text-anchor="end" class="taper-3d-dimension" fill="#17324a">Longueur finie ${lengthMm.toLocaleString("fr-FR")} mm</text>`:""}
-      ${renderProjection({x:tapered?180:30,y:tapered?41:29,width:W-(tapered?360:60),height:sideViewHeight-(edgeLength!==null?79:55)})}
-      ${edgeLength!==null?`<text x="${W/2}" y="${sideViewHeight-33}" text-anchor="middle" class="taper-3d-dimension" fill="#087457">Bord extérieur A1–B1 · ${edgeLength.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})} mm</text>`:""}
+      ${renderProjection({x:tapered?180:30,y:tapered?41:29,width:W-(tapered?360:60),height:projectionHeight})}
       ${endFoldLines.map((line,i)=>`<text x="${22+i*W/2}" y="${sideViewHeight-15}" class="info">${esc(line)}</text>`).join("")}
       <line x1="22" y1="${sideViewHeight-6}" x2="${W-22}" y2="${sideViewHeight-6}" stroke="#c7d2dc"/>
     </g>`;
