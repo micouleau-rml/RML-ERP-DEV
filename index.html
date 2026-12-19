@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.56">
+<meta name="rml-app-version" content="48.57">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.56</title>
+<title>RML ERP — V48.57</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -362,6 +362,8 @@ nav button[onclick*="'security'"]{border-color:#d68ea3;background:#fff1f5}
 .v16-line input{width:100%;font-size:18px;padding:10px}.v16-line small{display:block;color:#64748b}
 .v16-report textarea{width:100%;min-height:100px;font-size:16px;padding:10px}
 </style><style>
+.rml-stock-pdf-drop{display:block;width:100%;margin-bottom:8px;min-height:64px;border:2px dashed #7ca4bf!important;background:#f2f8fc!important}
+.rml-stock-pdf-drop.drag-over,.rml-stock-pdf-drop:focus-visible{background:#dcecff!important;border-color:#0f62fe!important}
 dialog.rml-atelier-window{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;color:#17324a;background:#f1f5f8}
 dialog.rml-atelier-window[open]{inset:0;transform:none;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .rml-atelier-window header{position:static;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff;border-bottom:1px solid #c7d4e0}
@@ -828,7 +830,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.56.</p>
+    <p>Connexion sécurisée à RML ERP — V48.57.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -845,7 +847,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.56</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.57</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.13</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -957,16 +959,24 @@ body.rml-preparation-preview-open{overflow:hidden}
 </div>
 <div class="notice" id="rmlStockResetStatus" role="status" hidden></div>
 <div id="rml35Catalogue"><div class="panel" style="margin-bottom:14px;border:1px solid #d5e3ed;padding:14px"><h3>Catalogue des commandes fournisseurs</h3><div class="actions" style="flex-wrap:wrap"><button class="btn" type="button" onclick="rml35ImportSupplierCatalog(this)">Importer les références du catalogue fournisseurs</button><button class="btn secondary" type="button" onclick="rml35ImportSupplierCatalog(this,true)">Ajouter les dauphins 2 ML et 3 ML</button><button class="btn secondary" type="button" onclick="openStockProduct()">+ Ajouter un autre produit</button><button class="btn secondary" type="button" onclick="rml352ClearBadStock()">Supprimer les produits erronés (stock à zéro)</button></div><div id="rml351CatalogStatus" class="notice" aria-live="polite"></div></div><div class="toolbar"><input id="stockSearch" placeholder="Rechercher une référence, couleur ou désignation…" oninput="renderStock()"><select id="stockSupplierFilter" onchange="renderStock()"><option value="">Tous les fournisseurs</option></select><select id="stockStateFilter" onchange="renderStock()"><option value="">Tous les stocks</option><option value="low">Stock faible / rupture</option><option value="ok">Stock suffisant</option></select></div><div id="stockTable"></div><div class="actions" style="margin-top:12px"><button class="btn secondary" onclick="openStockProduct()">+ Créer une référence</button><button class="btn secondary" onclick="chooseStockExcel()">Importer Excel</button></div><input id="stockExcelFile" type="file" accept=".xlsx,.xls" hidden onchange="importStockExcelFile(this.files?.[0])"></div>
-<div id="rml35Reception" hidden><div class="grid2"><div class="field"><label>Fournisseur</label><select id="rml35Supplier" onchange="if(document.getElementById('rml35OrderArchive').open)rml35LoadOrderPdfs()"><option>GutterFrance</option><option>Gutti</option><option>Sodifab</option><option>Gutterkel</option></select></div><div class="field"><label>Bon de livraison / commentaire</label><input id="rml35DeliveryNote" placeholder="Numéro du BL"></div></div><p class="muted">Choisissez les produits et saisissez les quantités reçues. Les stocks ne sont modifiés qu'après confirmation.</p><div class="actions"><button type="button" class="btn secondary" id="rml35ImportDeliveryButton" onclick="document.getElementById('rml35DeliveryPdf').click()">Importer un bon de livraison PDF</button><input id="rml35DeliveryPdf" type="file" accept=".pdf,application/pdf" hidden onchange="rml35ImportDeliveryPdf(this)"></div><details id="rml35OrderArchive" class="panel" style="margin:12px 0;padding:12px" ontoggle="if(this.open)rml35LoadOrderPdfs()">
-<summary><strong>Commande fournisseur PDF</strong></summary>
+<div id="rml35Reception" hidden><div class="grid2"><div class="field"><label>Fournisseur</label><select id="rml35Supplier" onchange="if(document.getElementById('rml35OrderArchive').open)rml35LoadOrderPdfs()"><option>GutterFrance</option><option>Gutti</option><option>Sodifab</option><option>Gutterkel</option></select></div><div class="field"><label>Bon de livraison / commentaire</label><input id="rml35DeliveryNote" placeholder="Numéro du BL"></div></div><p class="muted">Choisissez les produits et saisissez les quantités reçues. Les stocks ne sont modifiés qu'après confirmation.</p><div class="actions"><button type="button" class="btn secondary" id="rml35ImportDeliveryButton" onclick="document.getElementById('rml35DeliveryPdf').click()">Importer un bon de livraison PDF</button><input id="rml35DeliveryPdf" type="file" accept=".pdf,application/pdf" hidden onchange="rml35ImportDeliveryPdf(this)"></div><div class="panel" style="margin:12px 0;padding:12px;border:1px solid #d5e3ed">
+<h3 style="margin:0 0 8px">Commande fournisseur PDF</h3>
 <form id="rml35OrderForm" onsubmit="rml35SaveOrderPdf(event)">
-<div class="field"><label for="rml35OrderPdf">Choisir ou déposer le PDF de la commande</label>
-<input id="rml35OrderPdf" name="commande" type="file" accept=".pdf,application/pdf" required></div>
-<button type="submit" class="btn">Enregistrer la commande PDF</button>
+<input id="rml35OrderPdf" name="commande" type="file" accept=".pdf,application/pdf" hidden onchange="rml35SelectOrderPdf(this.files)">
+<button type="button" class="btn secondary rml-stock-pdf-drop" id="rml35OrderDrop"
+ onclick="document.getElementById('rml35OrderPdf').click()"
+ ondragover="rml35DragOrderPdf(event)" ondragleave="this.classList.remove('drag-over')" ondrop="rml35DropOrderPdf(event)">
+ Glisser-déposer un PDF ici ou choisir un fichier
+</button>
+<p id="rml35OrderFileName" aria-live="polite" hidden></p>
+<button type="submit" class="btn" id="rml35OrderSave" disabled>Enregistrer la commande PDF</button>
 </form>
 <p id="rml35OrderStatus" role="status"></p>
+<details id="rml35OrderArchive" ontoggle="if(this.open)rml35LoadOrderPdfs()">
+<summary>Commandes PDF enregistrées</summary>
 <div id="rml35OrderFiles" aria-live="polite"></div>
-</details><div id="rml35ReceiptRows"></div><div class="actions"><button class="btn secondary" onclick="rml35AddReceipt()">+ Ajouter un produit</button><button class="btn ok" id="rml35ReceiptSave" onclick="rml35SaveReceipt()">Valider la réception</button></div><div id="rml35ReceiptStatus" class="notice" style="margin-top:10px"></div></div>
+</details>
+</div><div id="rml35ReceiptRows"></div><div class="actions"><button class="btn secondary" onclick="rml35AddReceipt()">+ Ajouter un produit</button><button class="btn ok" id="rml35ReceiptSave" onclick="rml35SaveReceipt()">Valider la réception</button></div><div id="rml35ReceiptStatus" class="notice" style="margin-top:10px"></div></div>
 <div id="rml35Chantiers" hidden><p class="muted">Un chantier terminé nécessite une validation des quantités réellement utilisées. Une référence non reconnue n'est jamais déduite automatiquement.</p><div class="field"><label>Chantier à contrôler</label><select id="rml35JobSelect" onchange="rml35LoadJobReview()"></select></div><div id="rml35JobReview"></div><div id="rml35JobStatus" class="notice" style="margin-top:10px"></div></div>
 <div id="rml35Inventaire" hidden><p class="muted">Correction de stock après comptage réel : les mouvements sont enregistrés dans l'historique.</p><div class="field"><label>Rechercher un produit</label><input id="rml35CountSearch" oninput="rml35RenderCount()" placeholder="Référence, désignation, couleur"></div><div id="rml35CountTable"></div></div>
 <div id="rml35Historique" hidden><div class="actions"><button class="btn secondary" onclick="rml35LoadHistory()">Actualiser l'historique</button></div><div id="rml35HistoryTable"></div></div>
@@ -10521,7 +10531,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.56';
+const RML_ERP_VERSION='V48.57';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
@@ -10914,6 +10924,34 @@ async function rmlSavEmail(){
 // RML ERP V35 — module de stock par catégories et mouvements contrôlés.
 const RML_STOCK_ORDER_PDFS='erp-stock-order-pdfs';
 let rml35OrderListRequest=0;
+let rml35PendingOrderPdf=null;
+let rml35OrderSaving=false;
+
+function rml35SelectOrderPdf(files){
+ if(rml35OrderSaving)return;
+ const file=files?.length===1?files[0]:null;
+ const status=document.getElementById('rml35OrderStatus');
+ rml35PendingOrderPdf=file&&/\.pdf$/i.test(file.name)?file:null;
+ const label=document.getElementById('rml35OrderFileName');
+ label.textContent=rml35PendingOrderPdf?.name||'';
+ label.hidden=!rml35PendingOrderPdf;
+ status.textContent=files?.length&&!rml35PendingOrderPdf?'Choisissez un seul fichier PDF.':'';
+ document.getElementById('rml35OrderSave').disabled=!rml35PendingOrderPdf;
+}
+
+function rml35DragOrderPdf(event){
+ event.preventDefault();
+ event.currentTarget.classList.toggle('drag-over',!rml35OrderSaving);
+}
+
+function rml35DropOrderPdf(event){
+ event.preventDefault();
+ event.currentTarget.classList.remove('drag-over');
+ if(rml35OrderSaving)return;
+ document.getElementById('rml35OrderPdf').value='';
+ rml35SelectOrderPdf(event.dataTransfer?.files);
+}
+
 
 function rml35OrderFileName(name){
  const base=String(name).replace(/\.pdf$/i,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -10928,13 +10966,16 @@ function rml35OrderFolder(){
 async function rml35SaveOrderPdf(event){
  event.preventDefault();
  if(!hasPerm('stock'))return;
- const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+ const button=document.getElementById('rml35OrderSave');
+ const drop=document.getElementById('rml35OrderDrop');
  const input=document.getElementById('rml35OrderPdf');
  const status=document.getElementById('rml35OrderStatus');
- const file=input.files?.[0],folder=rml35OrderFolder();
- if(button.disabled||!file||!folder)return;
+ const file=rml35PendingOrderPdf,folder=rml35OrderFolder();
+ if(rml35OrderSaving||!file||!folder)return;
+ rml35OrderSaving=true;
  button.disabled=true;
  input.disabled=true;
+ drop.disabled=true;
  status.textContent='Enregistrement du PDF…';
  try{
   if(!/\.pdf$/i.test(file.name)||!(await file.slice(0,1024).text()).includes('%PDF-')){
@@ -10944,13 +10985,21 @@ async function rml35SaveOrderPdf(event){
   const {error}=await sb.storage.from(RML_STOCK_ORDER_PDFS).upload(path,file,{contentType:'application/pdf',upsert:false});
   if(error)throw error;
   input.value='';
+  rml35PendingOrderPdf=null;
+  document.getElementById('rml35OrderFileName').hidden=true;
   status.textContent='Commande PDF enregistrée.';
-  if(folder===rml35OrderFolder())await rml35LoadOrderPdfs();
+  const archive=document.getElementById('rml35OrderArchive');
+  if(folder===rml35OrderFolder()){
+   if(archive.open)await rml35LoadOrderPdfs();
+   else archive.open=true;
+  }
  }catch(error){
   status.textContent='Enregistrement impossible. '+(error.message||'Réessayez.');
  }finally{
+  rml35OrderSaving=false;
   input.disabled=false;
-  button.disabled=false;
+  drop.disabled=false;
+  button.disabled=!rml35PendingOrderPdf;
  }
 }
 
