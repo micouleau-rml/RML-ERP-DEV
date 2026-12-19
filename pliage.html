@@ -3100,6 +3100,14 @@ function updatePriceDisplay(){
   document.getElementById("summaryPricePerM2").textContent=fmtEuro(p)+"/m²";
   recalcAll();
 }
+function applySheetCutCount(piece,format){
+ const lengthMm=Math.round(Number(piece.length)*1000);
+ const sheetLength=format.lengthMm;
+ if(format.mode!=="sheet"||(sheetLength!==3000&&sheetLength!==4000)||!(lengthMm>0)||lengthMm>sheetLength)return false;
+ piece.cuts=lengthMm===sheetLength?1:2;
+ return true;
+}
+
 function createPieceRow(piece,index){
   const wrap=document.createElement("div");
   wrap.className="piece";
@@ -3115,7 +3123,13 @@ function createPieceRow(piece,index){
   </div>`;
   wrap.querySelectorAll("input").forEach(input=>input.addEventListener("input",e=>{
     pieces[index][e.target.dataset.field]=e.target.value;
-    if(e.target.dataset.field==="length")syncPieceBendLengthFromEntry(pieces[index]);
+    if(e.target.dataset.field==="length"){
+      const row=pieces[index];
+      if(applySheetCutCount(row,getMaterialFormat())){
+        wrap.querySelector('[data-field="cuts"]').value=row.cuts;
+      }
+      syncPieceBendLengthFromEntry(row);
+    }
     savePieces();
     recalcAll();
   }));
@@ -8219,10 +8233,14 @@ if(quotePdfBtn){
 
   function applyBendCutLines(index,lines){
     const piece=pieces[index];
+    const format=getMaterialFormat();
     const updated=lines.map(({lengthMm,quantity},lineIndex)=>{
       const row=lineIndex===0?piece:{...cloneProfileData(piece),id:crypto.randomUUID()};
       row.qty=quantity;
-      if(lengthMm>0)row.length=String(Number((lengthMm/1000).toFixed(3)));
+      if(lengthMm>0){
+        row.length=String(Number((lengthMm/1000).toFixed(3)));
+        applySheetCutCount(row,format);
+      }
       syncPieceBendLengthFromEntry(row);
       return row;
     });
