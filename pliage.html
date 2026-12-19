@@ -7998,26 +7998,27 @@ if(quotePdfBtn){
     return -1;
   }
 
+  const pan3DButton=document.getElementById("bend3DPanBtn");
+
+  function set3DPan(enabled){
+    view3DPanEnabled=enabled;
+    pan3DButton?.setAttribute("aria-pressed",String(enabled));
+    if(canvas3D)canvas3D.dataset.pan=String(enabled);
+  }
+
   function reset3DView(mode="iso"){
-    if(mode==="front"){
-      view3DYaw=0;
-      view3DPitch=0;
-    }else{
-      view3DYaw=-0.65;
-      view3DPitch=0.42;
-    }
+    view3DYaw=mode==="front"?0:-0.65;
+    view3DPitch=mode==="front"?0:0.42;
     view3DZoom=1;
     view3DOffsetX=0;
     view3DOffsetY=0;
+    view3DPointerId=null;
+    view3DPinchDistance=0;
+    set3DPan(false);
     draw3D();
   }
 
-  const pan3DButton=document.getElementById("bend3DPanBtn");
-  pan3DButton?.addEventListener("click",()=>{
-    view3DPanEnabled=!view3DPanEnabled;
-    pan3DButton.setAttribute("aria-pressed",String(view3DPanEnabled));
-    if(canvas3D)canvas3D.dataset.pan=String(view3DPanEnabled);
-  });
+  pan3DButton?.addEventListener("click",()=>set3DPan(!view3DPanEnabled));
 
   if(canvas3D){
     canvas3D.addEventListener("pointerdown",e=>{
@@ -8911,19 +8912,53 @@ newProject("",{silent:true});
   const actions=document.querySelector('#bend3DCard .bend-3d-actions');
   if(actions && !document.getElementById('bend3DPrintBtn')) actions.appendChild(printButton);
 
+  const escape=value=>String(value).replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+
   printButton.addEventListener('click',()=>{
     const canvas=document.getElementById('bend3DCanvas');
-    if(!canvas) return;
-    const image=canvas.toDataURL('image/png',1);
+    if(!canvas?.width||!canvas.height)return;
+    const {width,height}=canvas;
+    // Imprimer les pixels de la vue courante, avec ses dimensions et son cadrage.
+    const image=canvas.toDataURL('image/png');
     const client=document.getElementById('selectedClient')?.selectedOptions?.[0]?.textContent || '-';
     const project=document.getElementById('projectName')?.value || 'Projet sans nom';
     const thickness=document.getElementById('selectedThickness')?.value || '-';
     const developed=document.getElementById('bendDeveloped')?.textContent || '-';
     const win=window.open('','_blank');
-    if(!win) return alert('Autorisez les fenêtres surgissantes pour imprimer la vue 3D.');
-    win.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Vue 3D - ${project}</title><style>
-      @page{size:A4 landscape;margin:10mm}body{font-family:Arial,sans-serif;margin:0;color:#111}.page{padding:6mm}.head{display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px}.title{font-size:22px;font-weight:800}.meta{font-size:12px;line-height:1.5}.drawing{width:100%;display:flex;justify-content:center}.drawing img{width:100%;max-height:165mm;object-fit:contain}.actions{text-align:center;margin-top:12px}@media print{.actions{display:none}}</style></head><body><div class="page"><div class="head"><div class="title">PLAN 3D COTÉ</div><div class="meta"><strong>Client :</strong> ${client}<br><strong>Projet :</strong> ${project}<br><strong>Épaisseur :</strong> ${thickness}<br><strong>Développé :</strong> ${developed}</div></div><div class="drawing"><img src="${image}" alt="Vue 3D cotée"></div><div class="actions"><button onclick="window.print()">Imprimer / Enregistrer PDF</button><button onclick="window.close()">Retour</button></div></div></body></html>`);
+    if(!win)return alert('Autorisez les fenêtres surgissantes pour imprimer la vue 3D.');
+    win.document.open();
+    win.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Vue 3D - ${escape(project)}</title>
+      <style>
+        @page{size:A4 landscape;margin:10mm}
+        *{box-sizing:border-box}
+        body{font-family:Arial,sans-serif;margin:0;color:#111}
+        .page{display:grid;grid-template-rows:auto minmax(0,1fr);gap:3mm;width:100%;height:min(189mm,calc(100vh - 60px));padding:4mm}
+        .head{display:flex;justify-content:space-between;gap:4mm;border-bottom:2px solid #111;padding-bottom:2mm;overflow-wrap:anywhere}
+        .title{font-size:22px;font-weight:800}
+        .meta{font-size:12px;line-height:1.4}
+        .drawing{min-width:0;min-height:0}
+        .drawing img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+        .actions{text-align:center;margin:10px 0}
+        @media print{.page{width:277mm;height:189mm}.actions{display:none}}
+      </style></head><body>
+      <main class="page">
+        <header class="head"><div class="title">PLAN 3D COTÉ</div>
+          <div class="meta"><strong>Client :</strong> ${escape(client)}<br><strong>Projet :</strong> ${escape(project)}<br><strong>Épaisseur :</strong> ${escape(thickness)}<br><strong>Développé :</strong> ${escape(developed)}</div>
+        </header>
+        <div class="drawing"><img id="print3DImage" src="${image}" width="${width}" height="${height}" alt="Vue 3D cotée"></div>
+      </main>
+      <div class="actions"><button id="print3DAction" disabled>Imprimer / Enregistrer PDF</button><button id="print3DClose">Retour</button></div>
+      </body></html>`);
     win.document.close();
+    const snapshot=win.document.getElementById('print3DImage');
+    const printAction=win.document.getElementById('print3DAction');
+    const enablePrint=()=>{printAction.disabled=false;};
+    if(snapshot.complete&&snapshot.naturalWidth)enablePrint();
+    else snapshot.addEventListener('load',enablePrint,{once:true});
+    printAction.addEventListener('click',()=>win.print());
+    win.document.getElementById('print3DClose').addEventListener('click',()=>win.close());
   });
 
   // Force le recalcul du canvas lors du passage en 3D pour exploiter tout l'espace.
