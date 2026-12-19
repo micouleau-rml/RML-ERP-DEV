@@ -3694,6 +3694,17 @@ win.document.write(html);
 win.document.close();
 }
 
+function alignTaperFirstFold(front,back){
+  const dx=front[1].x-back[1].x,dy=front[1].y-back[1].y;
+  return back.map(point=>({x:point.x+dx,y:point.y+dy}));
+}
+
+function getTaperFirstEdgeLength(profile,lengthMm){
+  const a=Number(profile.lengths?.[0]),b=Number(profile.endLengths?.[0]);
+  if(![a,b,lengthMm].every(value=>Number.isFinite(value)&&value>0))return null;
+  return Math.hypot(lengthMm,b-a);
+}
+
 function getCalepinageTaper(part){
   const a=Number(part.tapered?.developedA),b=Number(part.tapered?.developedB);
   if(!(a>0&&b>0)||!Number.isFinite(a+b))return null;
@@ -7056,7 +7067,8 @@ if(quotePdfBtn){
     const tapered=Array.isArray(profile.endLengths)
       && profile.endLengths.length===profile.lengths.length
       && profile.endLengths.every(length=>Number.isFinite(length)&&length>=.1);
-    const endPoints=tapered?getExactProfilePoints(profile.endLengths):points;
+    const endPoints=tapered?alignTaperFirstFold(points,getExactProfilePoints(profile.endLengths)):points;
+    const edgeLength=tapered?getTaperFirstEdgeLength(profile,Number(fields.length3D.value)):null;
     if(points.length<2)return;
 
     const extrusion=Math.max(10,Number(fields.length3D?.value)||1000);
@@ -7253,6 +7265,17 @@ if(quotePdfBtn){
       ctx3D.stroke();
     });
 
+    if(edgeLength!==null){
+      ctx3D.save();
+      ctx3D.strokeStyle="#087457";
+      ctx3D.lineWidth=3;
+      ctx3D.beginPath();
+      ctx3D.moveTo(front[0].x,front[0].y);
+      ctx3D.lineTo(back[0].x,back[0].y);
+      ctx3D.stroke();
+      ctx3D.restore();
+    }
+
     // V39 : suppression des points jaunes de repérage des plis en 3D.
 
     // ===== V45 : COTES EXTÉRIEURES SUR LE PLAN 3D =====
@@ -7420,6 +7443,7 @@ if(quotePdfBtn){
       ctx3D.font="700 11px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
       const legendLines=angleLegend3D.map(item=>`${item.letter}  ${item.value}`);
       legendLines.push(`Longueur  ${tapered?fmtNumber(Number(fields.length3D.value),2):Math.round(extrusion).toLocaleString("fr-FR")} mm`);
+      if(edgeLength!==null)legendLines.push(`Bord extérieur A1–B1  ${fmtNumber(edgeLength,2)} mm`);
       const endFolds=getEndFoldsData();
       if(endFolds.left.enabled)legendLines.push(`BOUT G  ${fmtNumber(endFolds.left.height,0)} mm · ${fmtNumber(endFolds.left.angle,0)}° · ${endFolds.left.direction}`);
       if(endFolds.right.enabled)legendLines.push(`BOUT D  ${fmtNumber(endFolds.right.height,0)} mm · ${fmtNumber(endFolds.right.angle,0)}° · ${endFolds.right.direction}`);
@@ -9460,7 +9484,7 @@ newProject("",{silent:true});
     const raw=originalRaw.map(rotatePoint);
     const tapered=Array.isArray(profile.endLengths) && profile.endLengths.length===profile.lengths.length;
     const farRaw=tapered
-      ? buildPoints({...profile,lengths:profile.endLengths,exactPoints:[]}).map(rotatePoint)
+      ? alignTaperFirstFold(originalRaw,buildPoints({...profile,lengths:profile.endLengths,exactPoints:[]})).map(rotatePoint)
       : raw;
     const xs=raw.map(p=>p.x),ys=raw.map(p=>p.y);
     const minX=Math.min(...xs),maxX=Math.max(...xs);
@@ -9787,7 +9811,9 @@ newProject("",{silent:true});
     const endFoldLines=endReturns.map(({label,height,angle,direction,lip})=>
       `${label} : ${height.toLocaleString("fr-FR")} mm · ${angle.toLocaleString("fr-FR")}° · ${direction}${lip?" · repli intérieur 12 mm à 55°":""}`
     );
-    const sideViewHeight=tapered?Math.max(170,62+profile.lengths.length*13):170;
+    const lengthExact=Number(piece.length||0)*1000||Number(bp.settings?.length3D||0);
+    const edgeLength=tapered?getTaperFirstEdgeLength(profile,lengthExact):null;
+    const sideViewHeight=tapered?Math.max(230,86+profile.lengths.length*22):170;
     const depth=Math.max(1,lengthMm||profileW);
     const vertex=(p,z)=>({x:p.x,y:p.y,z});
     const ends=endReturns.map(ret=>{
@@ -9858,27 +9884,29 @@ newProject("",{silent:true});
       const edge=`<polyline points="${points(near)}" fill="none" stroke="#132e47" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
       const endCotes=(projected,lengths,end)=>{
         const isA=end==="A",color=isA?"#17324a":"#9f281f";
-        const textX=isA?22:W-22,leaderX=isA?146:W-146;
+        const textX=isA?22:W-22,leaderX=isA?170:W-170;
         return lengths.map((length,i)=>{
           const a=projected[i],b=projected[i+1];
           const target=screen({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
-          const y=43+i*13;
+          const y=57+i*22;
           const value=Number(length).toLocaleString("fr-FR",{maximumFractionDigits:2});
           return `<path d="M ${leaderX} ${y-3} L ${target.x} ${target.y}" fill="none" stroke="${color}" stroke-width="1"/>
             <circle cx="${target.x}" cy="${target.y}" r="2" fill="${color}"/>
-            <text x="${textX}" y="${y}" text-anchor="${isA?"start":"end"}" font-size="12" font-weight="700" fill="${color}">${end}${i+1} · ${value} mm</text>`;
+            <text x="${textX}" y="${y}" text-anchor="${isA?"start":"end"}" class="taper-3d-dimension" fill="${color}">${end}${i+1} · ${value} mm</text>`;
         }).join("");
       };
       return projectedWalls.filter(wall=>wall.side==="right").map(wallSvg).join("")
         +panels.map(panel=>panel.svg).join("")
         +edge+projectedWalls.filter(wall=>wall.side==="left").map(wallSvg).join("")
+        +(edgeLength!==null?`<polyline points="${points([near[0],far[0]])}" fill="none" stroke="#087457" stroke-width="2.5"/>`:"")
         +(tapered?endCotes(near,profile.lengths,"A")+endCotes(far,profile.endLengths,"B"):"");
     }
 
     const sideView=`<g aria-label="Vue 3D de la pièce">
       <text x="22" y="20" class="info-title">VUE 3D DE LA PIÈCE${endReturns.length?" — RETOURS EN BLEU":""}</text>
-      ${tapered?`<text x="${W-22}" y="20" text-anchor="end" class="info">Longueur finie ${lengthMm.toLocaleString("fr-FR")} mm</text>`:""}
-      ${renderProjection({x:tapered?158:30,y:29,width:W-(tapered?316:60),height:sideViewHeight-55})}
+      ${tapered?`<text x="${W-22}" y="20" text-anchor="end" class="taper-3d-dimension" fill="#17324a">Longueur finie ${lengthMm.toLocaleString("fr-FR")} mm</text>`:""}
+      ${renderProjection({x:tapered?180:30,y:tapered?41:29,width:W-(tapered?360:60),height:sideViewHeight-(edgeLength!==null?79:55)})}
+      ${edgeLength!==null?`<text x="${W/2}" y="${sideViewHeight-33}" text-anchor="middle" class="taper-3d-dimension" fill="#087457">Bord extérieur A1–B1 · ${edgeLength.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})} mm</text>`:""}
       ${endFoldLines.map((line,i)=>`<text x="${22+i*W/2}" y="${sideViewHeight-15}" class="info">${esc(line)}</text>`).join("")}
       <line x1="22" y1="${sideViewHeight-6}" x2="${W-22}" y2="${sideViewHeight-6}" stroke="#c7d2dc"/>
     </g>`;
@@ -9890,7 +9918,7 @@ newProject("",{silent:true});
     const thickness=Number(bp.settings?.thickness);
     const thicknessLabel=thickness>0?`${thickness.toLocaleString("fr-FR",{maximumFractionDigits:3})} mm`:"Non renseignée";
 
-    return `<section class="plan">
+    return `<section class="plan${tapered?" plan-tapered":""}">
       <div class="plan-head">
         <strong>${esc(name)}</strong>
         <span><strong>Couleur</strong> ${esc(color)}</span>
@@ -9911,6 +9939,7 @@ newProject("",{silent:true});
           .angle-letter{font:800 9px Arial,sans-serif;fill:#0f62fe}
           .info{font:700 12px Arial,sans-serif;fill:#17324a}
           .info-title{font:800 13px Arial,sans-serif;fill:#17324a}
+          .taper-3d-dimension{font:800 18px Arial,sans-serif;paint-order:stroke;stroke:white;stroke-width:3px}
         </style>
         ${sideView}
         <g transform="translate(0 ${sideViewHeight})">
@@ -9945,10 +9974,15 @@ newProject("",{silent:true});
     const client=getCurrentClient()?.name||"";
     const header=`<header class="sheet-head"><span><strong>Client</strong> ${esc(client||"—")}</span><span><strong>Réf. chantier</strong> ${esc(project||"—")}</span></header>`;
     const pages=[];
-    for(let i=0;i<selected.length;i+=2){
-      const group=selected.slice(i,i+2);
-      const large=group.length===1;
-      pages.push(`<div class="page${large?" single-plan":""}">${header}${group.map(x=>svgForPiece(x.p,x.i,large)).join("")}</div>`);
+    const isTapered=entry=>Array.isArray(entry.p.bendProfile.profile.endLengths);
+    for(let i=0;i<selected.length;){
+      const tapered=isTapered(selected[i]);
+      const count=!tapered&&selected[i+1]&&!isTapered(selected[i+1])?2:1;
+      const group=selected.slice(i,i+count);
+      const large=count===1&&!tapered;
+      const pageClass=tapered?" page-tapered":large?" single-plan":"";
+      pages.push(`<div class="page${pageClass}">${header}${group.map(x=>svgForPiece(x.p,x.i,large)).join("")}</div>`);
+      i+=count;
     }
 
     const win=window.open("","_blank");
@@ -9963,6 +9997,7 @@ newProject("",{silent:true});
         body{padding:82px 14px 14px 28px}
         .page{width:196mm;height:283mm;margin:0 auto 14px;background:#fff;display:grid;grid-template-rows:14mm repeat(2,minmax(0,1fr));gap:3mm;page-break-after:always}
         .page.single-plan{grid-template-rows:14mm 125mm}
+        .page.page-tapered{grid-template-rows:14mm minmax(0,1fr)}
         .sheet-head{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4mm;border-bottom:1px solid #8798a8;font-size:11pt;line-height:1.2;overflow-wrap:anywhere}
         .sheet-head strong{margin-right:1.5mm;color:#17324a}
         .page:last-child{page-break-after:auto}
