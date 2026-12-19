@@ -3723,13 +3723,15 @@ function renderCalepinageCutArrows(parts,scale,sheetLength,sheetWidth){
   if(!marks.length)return "";
   const precision={maximumFractionDigits:2};
   const width=sheetLength*scale,height=sheetWidth*scale;
-  const font=Math.max(9,Math.min(14,Math.min(width,height)/24));
+  const font=Math.max(11,width/75);
+  const printFont=Math.max(width/(180*96/25.4),height/(75*96/25.4))*12;
+  const labelFont=Math.max(font,printFont);
   function pointArrows(mark,end,point){
     const [x,y]=point.map(distance=>distance*scale);
     const color=end==="A"?"#174da5":"#a32822";
     const fraction=end==="A"?.35:.68;
     const label=(axis,value,px,py,anchor="middle")=>
-      `<text x="${px}" y="${py}" text-anchor="${anchor}" fill="${color}" stroke="white" stroke-width="3" paint-order="stroke">${mark.label} ${end} ${axis} ${Math.max(0,value).toLocaleString("fr-FR",precision)} mm</text>`;
+      `<text x="${px}" y="${py}" text-anchor="${anchor}" fill="${color}" stroke="white" stroke-width="3" paint-order="stroke">${marks.length>1?mark.label+" ":""}${end} ${axis} ${Math.max(0,value).toLocaleString("fr-FR",precision)} mm</text>`;
     const hx=Math.min(6,x/2),hy=Math.min(6,y/2);
     const arrows=`<path d="M 0 ${y} H ${x} M ${x} 0 V ${y}" stroke-dasharray="${end==="A"?"5 2":"2 2"}"/>
       <path d="M ${x-hx} ${y-hx/2} L ${x} ${y} L ${x-hx} ${y+hx/2}
@@ -3737,11 +3739,11 @@ function renderCalepinageCutArrows(parts,scale,sheetLength,sheetWidth){
     return `<g stroke="${color}" fill="none" stroke-width="1.25">
       ${arrows}
       <circle cx="${x}" cy="${y}" r="2" fill="${color}"/>
-      ${label("↔",point[0],Math.max(font*4,x*fraction),y>=font+3?y-4:y+font+3)}
-      ${label("↕",point[1],x>width-font*9?x-4:x+4,Math.min(height-3,Math.max(font,y*fraction))+(end==="B"&&y<font?font+2:0),x>width-font*9?"end":"start")}
+      ${label("↔",point[0],Math.max(labelFont*4,x*fraction),y>=labelFont+3?y-4:y+labelFont+3)}
+      ${label("↕",point[1],x>width-labelFont*7?x-4:x+4,Math.min(height-3,Math.max(labelFont,y*fraction))+(end==="B"&&y<labelFont?labelFont+2:0),x>width-labelFont*7?"end":"start")}
     </g>`;
   }
-  return `<g class="calepinage-cut-arrows" pointer-events="none" font-size="${font}" font-weight="700">
+  return `<g class="calepinage-cut-arrows${marks.length>1?" multiple-taper-arrows":""}" pointer-events="none" font-size="${font}" style="--cut-arrow-print-font:${printFont}px" font-weight="700">
     ${marks.map(mark=>pointArrows(mark,"A",mark.pointA)+pointArrows(mark,"B",mark.pointB)).join("")}
   </g>`;
 }
@@ -3771,8 +3773,24 @@ function renderCalepinageTaper(part,scale,active=false){
   </g>`;
 }
 
+function renderCalepinageCutDetails(parts,scale,sheetLength,sheetWidth,supportNumber){
+  const tapered=parts.filter(part=>getCalepinageTaper(part));
+  if(tapered.length<2)return "";
+  const w=sheetLength*scale,h=sheetWidth*scale;
+  return tapered.map(part=>`<section class="taper-cut-detail">
+    <h4>Support ${supportNumber} · Traçage ${getCalepinageTaper(part).label}</h4>
+    <svg width="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="Cotes de traçage sur le support">
+      <rect x="0" y="0" width="${w}" height="${h}" fill="white" stroke="#111"/>
+      ${renderCalepinageTaper(part,scale)}
+      ${renderCalepinageCutArrows([part],scale,sheetLength,sheetWidth)}
+    </svg>
+    <div class="taper-cut-points">${renderCalepinageCutPoints([part])}</div>
+  </section>`).join("");
+}
+
 function enableInteractiveCalepinage(win,data){
   const doc=win.document, NS="http://www.w3.org/2000/svg";
+  doc.body.classList.add("calepinage-interactif");
   const initial=JSON.parse(JSON.stringify(data.sheets));
   let layouts=JSON.parse(JSON.stringify(initial)), selected=null, drag=null, history=[];
   const key="rml_calepinage_interactif_v102:"+JSON.stringify([data.client,data.project,data.width,data.height,data.pieceIds,initial.map(parts=>parts.map(p=>[p.uid,p.sourceDev,p.sourceLong,...(p.tapered?[p.tapered.developedA,p.tapered.developedB]:[])]))]);
@@ -3864,6 +3882,7 @@ function enableInteractiveCalepinage(win,data){
       const piecesLine=block.querySelector(".pieces-line");piecesLine.replaceChildren();const title=doc.createElement("strong");title.textContent="Pièces à couper : ";piecesLine.append(title);
       list.forEach(([no,g])=>{const chip=doc.createElement("span");chip.className="piece-chip";chip.textContent="P"+no+" : "+g.count+" pièce"+(g.count>1?"s":"")+" — "+(g.part.tapered?"débillardée, A "+number(g.part.tapered.developedA)+" mm / B "+number(g.part.tapered.developedB)+" mm, largeur réservée ":"développé ")+number(g.part.sourceDev)+" mm × longueur de débit "+number(g.part.sourceLong)+" mm";piecesLine.append(chip);});
       block.querySelector(".taper-cut-points").innerHTML=renderCalepinageCutPoints(parts);
+      block.nextElementSibling.innerHTML=renderCalepinageCutDetails(parts,data.scale,data.width,data.height,i+1);
       if(!parts.length)piecesLine.append("Support vide — disponible pour recevoir des pièces.");
       const row=doc.querySelectorAll(".sheet > table > tbody > tr")[i];if(row){row.cells[1].textContent=list.map(([no,g])=>"P"+no+" : "+g.count+" u").join(" / ")||"Vide";row.cells[2].textContent=parts.length;[used,reuse,lost].forEach((n,j)=>row.cells[j+3].textContent=pct(n));}
     });
@@ -3928,6 +3947,7 @@ function enableInteractiveCalepinage(win,data){
       win.localStorage.setItem(key,JSON.stringify(layouts));
       const snapshot=doc.documentElement.cloneNode(true);
       snapshot.querySelectorAll('.layout-tools').forEach(el=>el.remove());
+      snapshot.querySelector("body").classList.remove("calepinage-interactif");
       snapshot.querySelectorAll('.layout-piece').forEach(el=>el.style.cursor='default');
       const savedHtml='<!DOCTYPE html>\n'+snapshot.outerHTML;
       win.localStorage.setItem('rml_calepinage_atelier_html_v105:'+key,savedHtml);
@@ -4700,7 +4720,8 @@ function enableInteractiveCalepinage(win,data){
           ${rects}
           ${renderCalepinageCutArrows(sheet.parts,scale,sheetL,sheetW)}
         </svg>
-      </div>`;
+      </div>
+      <div class="taper-cut-details">${renderCalepinageCutDetails(sheet.parts,scale,sheetL,sheetW,sheetIndex+1)}</div>`;
   });
 
   const rollCapacityHtml=isRoll?`
@@ -4746,6 +4767,10 @@ th{background:#f2f2f2;}
 .drawing-block{border:1px solid #333;padding:10px;margin-top:18px;page-break-inside:avoid;break-inside:avoid;}
 .drawing-block h3{margin:0 0 8px;font-size:15px;}
 .taper-cut-points:not(:empty){margin:6px 0;padding:6px 8px;border:1px solid #c8d3dc;border-radius:4px;font-size:12px;}
+.taper-cut-detail{padding:10px 8px;border:1px solid #333;margin:10px 0;break-inside:avoid;}
+.taper-cut-detail h4{margin:0 0 8px;font-size:14px;}
+.calepinage-interactif .taper-cut-details{display:none;}
+body:not(.calepinage-interactif) .multiple-taper-arrows{display:none;}
 .sheet-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:7px 0;font-size:10px;}
 .sheet-kpis div{border:1px solid #bbb;border-radius:6px;padding:6px;background:#fafafa;}
 .sheet-kpis strong,.sheet-kpis span{display:block;}
@@ -4763,9 +4788,15 @@ button{padding:10px 18px;font-size:15px;border:none;border-radius:8px;background
 .note{font-size:10px;color:#555;margin-top:8px;line-height:1.4;}
 @media print{
   .actions{display:none!important;}
+  .calepinage-interactif .taper-cut-details{display:block;}
+  .multiple-taper-arrows{display:none;}
+  .calepinage-cut-arrows{font-size:var(--cut-arrow-print-font);}
+  .taper-cut-points:not(:empty){font-size:10pt;}
+  .taper-cut-detail{break-inside:avoid-page;}
+
   .sheet{width:100%!important;margin:0!important;padding:0!important;}
   .drawing-block{width:190mm!important;min-height:128mm!important;margin:0 auto!important;padding:6mm 2mm!important;box-sizing:border-box!important;overflow:hidden!important;page-break-inside:avoid!important;}
-  .drawing-block:nth-of-type(2n){page-break-after:always!important;}
+  .drawing-block:nth-child(2n of .drawing-block){page-break-after:always!important;}
   svg{display:block!important;width:100%!important;max-height:75mm!important;margin:0 auto!important;}
 }
 </style>
@@ -4848,7 +4879,7 @@ button{padding:10px 18px;font-size:15px;border:none;border-radius:8px;background
         const measures=a=>(a||[]).flat().map(p=>p.slice(1).map(n=>Math.round(Number(n)*1000)/1000).join('x')).sort().join('|');
         if(measures(oldSignature[5])!==measures(signature[5]))continue;
         const saved=localStorage.getItem(candidateKey);
-        if(allParts.some(part=>part.tapered)&&!saved?.includes('calepinage-cut-arrows'))continue;
+        if(allParts.some(part=>part.tapered)&&!saved?.includes('--cut-arrow-print-font'))continue;
         if(saved?.includes('drawing-block')&&saved.includes('layout-piece')){matched=saved;break}
       }
       if(matched)return matched;
