@@ -814,6 +814,9 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
 #bendDesignerModal .bend-3d-actions button{min-height:40px;padding:8px 12px}
 #bendDesignerModal #bend3DCanvas{cursor:grab}
 #bendDesignerModal #bend3DCanvas:active{cursor:grabbing}
+#bendDesignerModal #bend3DPanBtn[aria-pressed="true"]{background:#0f62fe;color:#fff}
+#bendDesignerModal #bend3DCanvas[data-pan="true"]{cursor:move}
+
 @media(max-width:760px){
   #bendDesignerModal .bend-3d-actions{margin-top:10px;justify-content:flex-start}
   #bendDesignerModal .bend-3d-actions button{flex:1 1 auto}
@@ -2304,6 +2307,7 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
           </div>
           <div class="bend-3d-actions">
             <button type="button" class="btn-primary" id="bendReturnToDrawingBtn">Retour au dessin 2D</button>
+            <button type="button" class="btn-light" id="bend3DPanBtn" aria-pressed="false" title="Activez pour déplacer la pièce. Désactivez pour la faire pivoter.">Déplacer</button>
             <button type="button" class="btn-light" id="bend3DResetBtn">Réinitialiser la vue</button>
             <button type="button" class="btn-light" id="bend3DFrontBtn">Vue avant</button>
             <button type="button" class="btn-light" id="bend3DIsoBtn">Vue isométrique</button>
@@ -6046,7 +6050,10 @@ if(quotePdfBtn){
   let view3DYaw=-0.65;
   let view3DPitch=0.42;
   let view3DZoom=1;
-  let view3DDragging=false;
+  let view3DPointerId=null;
+  let view3DPanEnabled=false;
+  let view3DOffsetX=0;
+  let view3DOffsetY=0;
   let view3DLastX=0;
   let view3DLastY=0;
   let view3DPinchDistance=0;
@@ -7181,8 +7188,8 @@ if(quotePdfBtn){
       (h-100)/Math.max(1,maxRY-minRY)
     )*view3DZoom;
 
-    const originX=w/2;
-    const originY=h/2;
+    const originX=w/2+view3DOffsetX;
+    const originY=h/2+view3DOffsetY;
 
     const front=finishedVertices3D.map(p=>project3DPoint(p.x,p.y,0,scale,originX,originY));
     const back=roundedEnd.vertices.map(p=>project3DPoint(p.x,p.y,visualDepth,scale,originX,originY));
@@ -8000,12 +8007,22 @@ if(quotePdfBtn){
       view3DPitch=0.42;
     }
     view3DZoom=1;
+    view3DOffsetX=0;
+    view3DOffsetY=0;
     draw3D();
   }
 
+  const pan3DButton=document.getElementById("bend3DPanBtn");
+  pan3DButton?.addEventListener("click",()=>{
+    view3DPanEnabled=!view3DPanEnabled;
+    pan3DButton.setAttribute("aria-pressed",String(view3DPanEnabled));
+    if(canvas3D)canvas3D.dataset.pan=String(view3DPanEnabled);
+  });
+
   if(canvas3D){
     canvas3D.addEventListener("pointerdown",e=>{
-      view3DDragging=true;
+      if(e.button!==0||view3DPointerId!==null||view3DPinchDistance>0)return;
+      view3DPointerId=e.pointerId;
       view3DLastX=e.clientX;
       view3DLastY=e.clientY;
       canvas3D.setPointerCapture?.(e.pointerId);
@@ -8013,24 +8030,29 @@ if(quotePdfBtn){
     });
 
     canvas3D.addEventListener("pointermove",e=>{
-      if(!view3DDragging)return;
+      if(e.pointerId!==view3DPointerId)return;
       const dx=e.clientX-view3DLastX;
       const dy=e.clientY-view3DLastY;
       view3DLastX=e.clientX;
       view3DLastY=e.clientY;
-      view3DYaw+=dx*.01;
-      view3DPitch=Math.max(-1.35,Math.min(1.35,view3DPitch+dy*.01));
+      if(view3DPanEnabled||e.shiftKey){
+        view3DOffsetX+=dx;
+        view3DOffsetY+=dy;
+      }else{
+        view3DYaw+=dx*.01;
+        view3DPitch=Math.max(-1.35,Math.min(1.35,view3DPitch+dy*.01));
+      }
       draw3D();
       e.preventDefault();
     });
 
     const stop=e=>{
-      view3DDragging=false;
-      try{canvas3D.releasePointerCapture?.(e.pointerId)}catch{}
+      if(e.pointerId===view3DPointerId)view3DPointerId=null;
     };
 
     canvas3D.addEventListener("pointerup",stop);
     canvas3D.addEventListener("pointercancel",stop);
+    canvas3D.addEventListener("lostpointercapture",stop);
 
     canvas3D.addEventListener("wheel",e=>{
       e.preventDefault();
@@ -8040,6 +8062,7 @@ if(quotePdfBtn){
 
     canvas3D.addEventListener("touchstart",e=>{
       if(e.touches.length===2){
+        view3DPointerId=null;
         view3DPinchDistance=Math.hypot(
           e.touches[1].clientX-e.touches[0].clientX,
           e.touches[1].clientY-e.touches[0].clientY
@@ -8063,6 +8086,7 @@ if(quotePdfBtn){
     },{passive:false});
 
     canvas3D.addEventListener("touchend",()=>{view3DPinchDistance=0},{passive:true});
+    canvas3D.addEventListener("touchcancel",()=>{view3DPinchDistance=0},{passive:true});
   }
 
 
