@@ -2300,6 +2300,7 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
         <div class="bend-3d-head">
           <div>
             <h3>Rendu 3D interactif de la pièce</h3>
+            <small id="bendTaperedPreviewNote" hidden>Aperçu du profil A. Les deux extrémités figurent dans le dossier de fabrication.</small>
           </div>
           <div class="bend-3d-actions">
             <button type="button" class="btn-primary" id="bendReturnToDrawingBtn">Retour au dessin 2D</button>
@@ -2321,6 +2322,8 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
           <div><input id="bend3DLength" type="number" min="10" step="any" inputmode="decimal" value="1000"><span>mm</span></div>
           <label for="bendPieceQty" style="display:block;margin-top:8px">Quantité de pièces</label>
           <div><input id="bendPieceQty" type="number" min="1" step="1" inputmode="numeric" value="1" required></div>
+          <label style="display:block;margin-top:8px"><input id="bendTapered" type="checkbox" style="width:auto"> Pièce débillardée</label>
+          <small id="bendTaperedHelp" hidden>Saisissez les cotes A et B de chaque segment. Les angles sont communs aux deux bouts. Choisissez un support adapté à la longueur totale.</small>
         </div>
         <details class="bend-end-fold-settings">
           <summary>Relevés et replis en bout</summary>
@@ -3691,11 +3694,38 @@ win.document.write(html);
 win.document.close();
 }
 
+function renderCalepinageTaper(part,scale,active=false){
+  const a=Number(part.tapered?.developedA),b=Number(part.tapered?.developedB);
+  if(!(a>0&&b>0)||!Number.isFinite(a+b))return "";
+  const normalError=Math.abs(part.w-part.sourceLong)+Math.abs(part.h-part.sourceDev);
+  const turnedError=Math.abs(part.h-part.sourceLong)+Math.abs(part.w-part.sourceDev);
+  const rotated=turnedError===normalError ? part.rotated : turnedError<normalError;
+  const length=rotated?part.h:part.w;
+  const width=rotated?part.w:part.h;
+  const x=part.x*scale,y=part.y*scale;
+  const transform=rotated
+    ? `translate(${x+width*scale} ${y}) rotate(90)`
+    : `translate(${x} ${y})`;
+  const l=length*scale,w=width*scale;
+  const aPx=Math.min(w,a*scale),bPx=Math.min(w,b*scale);
+  const font=Math.max(9,Math.min(15,Math.min(l,w)/3));
+  const edgeLabel=(end,value,position,height,anchor)=>`<text x="${position}" y="${height/2}" text-anchor="${anchor}">${end} ${value.toLocaleString("fr-FR",{maximumFractionDigits:2})} mm</text>`;
+  return `<g class="calepinage-taper-contour" transform="${transform}">
+    <rect width="${l}" height="${w}" fill="#f3f5f7" stroke="#667788" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+    <polygon points="0,0 ${l},0 ${l},${bPx} 0,${aPx}" fill="${active?"#b9dcff":"#dff3df"}" stroke="${active?"#0f62fe":"#a32822"}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <g font-size="${font}" font-weight="700" dominant-baseline="middle" fill="#17283c" stroke="white" stroke-width="2" paint-order="stroke" pointer-events="none">
+      ${edgeLabel("A",a,3,aPx,"start")}
+      <text x="${l/2}" y="${(aPx+bPx)/4}" text-anchor="middle">P${part.pieceNo}</text>
+      ${edgeLabel("B",b,l-3,bPx,"end")}
+    </g>
+  </g>`;
+}
+
 function enableInteractiveCalepinage(win,data){
   const doc=win.document, NS="http://www.w3.org/2000/svg";
   const initial=JSON.parse(JSON.stringify(data.sheets));
   let layouts=JSON.parse(JSON.stringify(initial)), selected=null, drag=null, history=[];
-  const key="rml_calepinage_interactif_v102:"+JSON.stringify([data.client,data.project,data.width,data.height,data.pieceIds,initial.map(parts=>parts.map(p=>[p.uid,p.sourceDev,p.sourceLong]))]);
+  const key="rml_calepinage_interactif_v102:"+JSON.stringify([data.client,data.project,data.width,data.height,data.pieceIds,initial.map(parts=>parts.map(p=>[p.uid,p.sourceDev,p.sourceLong,...(p.tapered?[p.tapered.developedA,p.tapered.developedB]:[])]))]);
   const blocks=[...doc.querySelectorAll(".drawing-block")];
   const style=doc.createElement("style");
   style.textContent=".layout-tools{position:sticky;top:0;z-index:5;background:#eef6ff;border:1px solid #93b8ff;border-radius:10px;padding:10px;margin:12px 0;font-size:13px}.layout-tools button{font-size:13px;padding:8px 12px}.layout-tools button:disabled{opacity:.45}.layout-status{display:block;margin:6px;color:#17395c}.layout-piece{cursor:grab}.layout-piece text{pointer-events:none}.drawing-block svg{touch-action:none;user-select:none}@media print{.layout-tools{display:none!important}.layout-piece{cursor:default}}";
@@ -3764,6 +3794,12 @@ function enableInteractiveCalepinage(win,data){
       });
       parts.forEach(p=>{
         const active=selected&&selected.sheet===i&&selected.uid===p.uid,g=node("g",{class:"layout-piece","data-uid":p.uid});
+        const taper=renderCalepinageTaper(p,data.scale,active);
+        if(taper){
+          g.innerHTML=taper;
+          svg.append(g);
+          return;
+        }
         const cx=(p.x+p.w/2)*data.scale,cy=(p.y+p.h/2)*data.scale;
         g.append(node("rect",{x:p.x*data.scale,y:p.y*data.scale,width:p.w*data.scale,height:p.h*data.scale,fill:active?"#b9dcff":"#dff3df",stroke:active?"#0f62fe":"#111","stroke-width":active?2:1}));
         const font=Math.max(6,Math.min(12,Math.min(p.w,p.h)*data.scale/2.8));
@@ -3774,7 +3810,7 @@ function enableInteractiveCalepinage(win,data){
       const groups=new Map();parts.forEach(p=>{if(!groups.has(p.pieceNo))groups.set(p.pieceNo,{part:p,count:0});groups.get(p.pieceNo).count++;});
       const list=[...groups.entries()].sort((a,b)=>a[0]-b[0]);
       const piecesLine=block.querySelector(".pieces-line");piecesLine.replaceChildren();const title=doc.createElement("strong");title.textContent="Pièces à couper : ";piecesLine.append(title);
-      list.forEach(([no,g])=>{const chip=doc.createElement("span");chip.className="piece-chip";chip.textContent="P"+no+" : "+g.count+" pièce"+(g.count>1?"s":"")+" — développé "+number(g.part.sourceDev)+" mm × longueur de débit "+number(g.part.sourceLong)+" mm";piecesLine.append(chip);});
+      list.forEach(([no,g])=>{const chip=doc.createElement("span");chip.className="piece-chip";chip.textContent="P"+no+" : "+g.count+" pièce"+(g.count>1?"s":"")+" — "+(g.part.tapered?"débillardée, A "+number(g.part.tapered.developedA)+" mm / B "+number(g.part.tapered.developedB)+" mm, largeur réservée ":"développé ")+number(g.part.sourceDev)+" mm × longueur de débit "+number(g.part.sourceLong)+" mm";piecesLine.append(chip);});
       if(!parts.length)piecesLine.append("Support vide — disponible pour recevoir des pièces.");
       const row=doc.querySelectorAll(".sheet > table > tbody > tr")[i];if(row){row.cells[1].textContent=list.map(([no,g])=>"P"+no+" : "+g.count+" u").join(" / ")||"Vide";row.cells[2].textContent=parts.length;[used,reuse,lost].forEach((n,j)=>row.cells[j+3].textContent=pct(n));}
     });
@@ -3847,6 +3883,7 @@ function enableInteractiveCalepinage(win,data){
   });
   destinationSelect.addEventListener("change",()=>{transfer.disabled=!selected||Number(destinationSelect.value)===selected.sheet;});
   const note=doc.querySelector(".summary .note");note.textContent="Placement automatique modifiable à la souris. Les zones restantes sont recalculées après chaque déplacement. Vérifiez l’ordre des coupes à la cisaille avant fabrication.";
+  if(initial.flat().some(p=>p.tapered))note.textContent+=" Pièces débillardées : le trait plein indique le contour de coupe. Les pointillés délimitent la réservation.";
   win.addEventListener("beforeprint",()=>{selected=null;render();});
   render();if(!status.textContent)say("Sélectionnez une pièce pour la déplacer ou la tourner.");
 }
@@ -3919,6 +3956,7 @@ function enableInteractiveCalepinage(win,data){
         dev,
         long,
         sourceDev:rawDev,
+        tapered:piece.bendProfile?.result?.tapered,
         sourceLong:rawLong,
         finishedLength:lengthData.finishedLength,
         returnAllowance:lengthData.returnAllowance,
@@ -4495,7 +4533,8 @@ function enableInteractiveCalepinage(win,data){
           length:Number(sample?.sourceLong ?? sample?.long ?? 0),
           finishedLength:Number(sample?.finishedLength ?? sample?.sourceLong ?? sample?.long ?? 0),
           returnAllowance:Number(sample?.returnAllowance||0),
-          hasEndFolds:Boolean(sample?.hasEndFolds)
+          hasEndFolds:Boolean(sample?.hasEndFolds),
+          tapered:sample?.tapered
         };
       });
     const detail=groupedPieces.map(item=>`P${item.pieceNo} : ${item.count} u`).join(" / ");
@@ -4507,7 +4546,10 @@ function enableInteractiveCalepinage(win,data){
       const lengthDetail=item.hasEndFolds&&item.returnAllowance>.05
         ? `longueur de débit ${length} mm (finie ${finished} mm + retours ${returns} mm)`
         : `longueur de débit ${length} mm`;
-      return `<span class="piece-chip"><span class="piece-dot"></span><strong>P${item.pieceNo}</strong> : ${item.count} pièce${item.count>1?"s":""} — développé ${developed} mm × ${lengthDetail}</span>`;
+      const widthDetail=item.tapered
+        ? `débillardée, A ${item.tapered.developedA.toLocaleString("fr-FR")} mm / B ${item.tapered.developedB.toLocaleString("fr-FR")} mm, largeur réservée ${developed} mm`
+        : `développé ${developed} mm`;
+      return `<span class="piece-chip"><span class="piece-dot"></span><strong>P${item.pieceNo}</strong> : ${item.count} pièce${item.count>1?"s":""} — ${widthDetail} × ${lengthDetail}</span>`;
     });
 
     const zones=freeZonesForSheet(sheet);
@@ -4531,6 +4573,11 @@ function enableInteractiveCalepinage(win,data){
     let rects="";
 
     sheet.parts.forEach(p=>{
+      const taper=renderCalepinageTaper(p,scale);
+      if(taper){
+        rects+=taper;
+        return;
+      }
       const pw=p.w*scale;
       const ph=p.h*scale;
       const cx=p.x*scale+pw/2;
@@ -4702,7 +4749,7 @@ button{padding:10px 18px;font-size:15px;border:none;border-radius:8px;background
       <div><span>Part des chutes réutilisables</span><strong>${fmtPct(safePct(globalStats.reusable,totalWaste))} des chutes</strong></div>
       <div><span>Part des pertes non exploitables</span><strong>${fmtPct(safePct(globalStats.unusable,totalWaste))} des chutes</strong></div>
     </div>
-    <div class="note">Une pièce peut être placée dans la longueur restante d'une bande lorsque son développé est inférieur ou égal à la largeur disponible. ${isRoll?"Le rouleau est rempli par tranches successives : chaque longueur est remplie sur toute la largeur avant de dérouler la suivante. Un nouveau rouleau n'est ouvert qu'après avoir exploité les emplacements compatibles du précédent.":"Le moteur teste aussi une première bande transversale réservée sur toute la largeur du support."} Les calculs utilisent les dimensions personnalisées saisies pour la ${supportNameLower}.</div>
+    <div class="note">Une pièce peut être placée dans la longueur restante d'une bande lorsque son développé est inférieur ou égal à la largeur disponible. ${isRoll?"Le rouleau est rempli par tranches successives : chaque longueur est remplie sur toute la largeur avant de dérouler la suivante. Un nouveau rouleau n'est ouvert qu'après avoir exploité les emplacements compatibles du précédent.":"Le moteur teste aussi une première bande transversale réservée sur toute la largeur du support."} Les calculs utilisent les dimensions personnalisées saisies pour la ${supportNameLower}.${allParts.some(part=>part.tapered)?" Pièces débillardées : le trait plein indique le contour de coupe. Les pointillés délimitent la réservation.":""}</div>
   </div>
 
   <table>
@@ -4725,13 +4772,13 @@ button{padding:10px 18px;font-size:15px;border:none;border-radius:8px;background
     // Même signature que le calepinage interactif : n'utiliser le plan manuel
     // que pour une commande dont les pièces, quantités et format correspondent.
     const initial=sheets.map(s=>s.parts);
-    const key='rml_calepinage_interactif_v102:'+JSON.stringify([client?.id||client?.name||'',project,sheetL,sheetW,pieces.map(p=>p.id),initial.map(parts=>parts.map(p=>[p.uid,p.sourceDev,p.sourceLong]))]);
+    const key='rml_calepinage_interactif_v102:'+JSON.stringify([client?.id||client?.name||'',project,sheetL,sheetW,pieces.map(p=>p.id),initial.map(parts=>parts.map(p=>[p.uid,p.sourceDev,p.sourceLong,...(p.tapered?[p.tapered.developedA,p.tapered.developedB]:[])]))]);
     try{
       // Le placement automatique peut changer d'ordre entre l'ouverture du plan
       // et l'envoi atelier. Comparer les pièces réelles, pas leur répartition
       // initiale par feuille (qui n'est pas une identité stable).
       const signature=JSON.parse(key.slice('rml_calepinage_interactif_v102:'.length));
-      const identity=a=>JSON.stringify((a||[]).flat().map(p=>[String(p[0]),Number(p[1]),Number(p[2])]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
+      const identity=a=>JSON.stringify((a||[]).flat().map(p=>[String(p[0]),...p.slice(1).map(Number)]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
       const target=identity(signature[5]);
       let matched=null;
       for(let i=0;i<localStorage.length;i++){
@@ -4742,9 +4789,10 @@ button{padding:10px 18px;font-size:15px;border:none;border-radius:8px;background
         if(oldSignature[0]!==signature[0]||oldSignature[1]!==signature[1]||Number(oldSignature[2])!==Number(signature[2])||Number(oldSignature[3])!==Number(signature[3]))continue;
         // Les identifiants et l'ordre de répartition peuvent changer à l'envoi.
         // Comparer uniquement les dimensions réelles des exemplaires à découper.
-        const measures=a=>(a||[]).flat().map(p=>[Number(p[1]),Number(p[2])].map(n=>Math.round(n*1000)/1000).join('x')).sort().join('|');
+        const measures=a=>(a||[]).flat().map(p=>p.slice(1).map(n=>Math.round(Number(n)*1000)/1000).join('x')).sort().join('|');
         if(measures(oldSignature[5])!==measures(signature[5]))continue;
         const saved=localStorage.getItem(candidateKey);
+        if(allParts.some(part=>part.tapered)&&!saved?.includes('calepinage-taper-contour'))continue;
         if(saved?.includes('drawing-block')&&saved.includes('layout-piece')){matched=saved;break}
       }
       if(matched)return matched;
@@ -6091,6 +6139,7 @@ if(quotePdfBtn){
       renderAll(true);
     }
     if(!profile.lengths.length)return alert("Aucune forme à enregistrer dans la bibliothèque.");
+    if(Array.isArray(profile.endLengths)&&!getBendQuoteLines(1,calculate()))return;
     const models=loadBendLibrary();
     const edited=models.find(model=>model.id===editingLibraryModelId);
     const suggested=edited?.name||`Modèle ${models.length+1}`;
@@ -6329,10 +6378,20 @@ if(quotePdfBtn){
     profile.angles.forEach((_,i)=>deduction+=getBendData(i).deduction);
     const developed=Math.max(0,outer-deduction);
     const increment=Math.max(.01,Number(fields.round.value)||.1);
-    const rounded=Math.round(developed/increment)*increment;
+    const developedA=Math.round(developed/increment)*increment;
+    const validB=Array.isArray(profile.endLengths) && profile.lengths.length>0
+      && profile.endLengths.length===profile.lengths.length
+      && profile.endLengths.every(v=>Number.isFinite(v)&&v>=.1);
+    const outerB=validB ? profile.endLengths.reduce((sum,v)=>sum+v,0) : 0;
+    const developedB=Math.round(Math.max(0,outerB-deduction)/increment)*increment;
+    const tapered=validB ? {developedA,developedB} : null;
+    const rounded=tapered ? Math.max(developedA,developedB) : developedA;
     const endFolds=getEndFoldsData();
-    document.getElementById("bendDeveloped").textContent=fmtNumber(rounded,Math.abs(increment-.01)<.001?2:1)+" mm";
-    return {outer,deduction,developed,rounded,endFolds};
+    const precision=Math.abs(increment-.01)<.001?2:1;
+    document.getElementById("bendDeveloped").textContent=tapered
+      ? `A ${fmtNumber(developedA,precision)} mm · B ${fmtNumber(developedB,precision)} mm`
+      : fmtNumber(rounded,precision)+" mm";
+    return {outer,deduction,developed,rounded,endFolds,...(tapered?{tapered}:{})};
   }
 
   function endFoldDeduction(angle){
@@ -7288,7 +7347,8 @@ if(quotePdfBtn){
         directions.push(turn<0?"haut":"bas");
       }
     }
-    profile={lengths,angles,directions,hemmed:angles.map(()=>false),exactPoints:[]};
+    const endLengths=Array.isArray(profile.endLengths) ? [...lengths] : null;
+    profile={lengths,angles,directions,hemmed:angles.map(()=>false),exactPoints:[],...(endLengths?{endLengths}:{})};
     return true;
   }
 
@@ -7378,6 +7438,7 @@ if(quotePdfBtn){
     if(Math.hypot(p.x-a.x,p.y-a.y)<10)return;
     const v=placementValues(points,p),bendIndex=Math.max(0,position-1);
     profile.lengths.splice(position,0,v.length);
+    profile.endLengths?.splice(position,0,v.length);
     profile.angles.splice(bendIndex,0,v.angle);
     profile.directions.splice(bendIndex,0,v.direction);
     profile.hemmed.splice(bendIndex,0,false);
@@ -7575,7 +7636,18 @@ if(quotePdfBtn){
     if(window.innerWidth<900)showDimensionsTable();
   }
 
+  const taperedInput=document.getElementById("bendTapered");
+  taperedInput.addEventListener("change",()=>{
+    if(taperedInput.checked)profile.endLengths=[...profile.lengths];
+    else delete profile.endLengths;
+    renderAll(true);
+  });
+
   function renderTable(){
+    const tapered=Array.isArray(profile.endLengths);
+    taperedInput.checked=tapered;
+    document.getElementById("bendTaperedHelp").hidden=!tapered;
+    document.getElementById("bendTaperedPreviewNote").hidden=!tapered;
     if(!Array.isArray(profile.hemmed))profile.hemmed=profile.angles.map(()=>false);
     while(profile.hemmed.length<profile.angles.length)profile.hemmed.push(false);
     profile.hemmed=profile.hemmed.slice(0,profile.angles.length);
@@ -7599,7 +7671,10 @@ if(quotePdfBtn){
       const hasBend=i<profile.angles.length;
       const tr=document.createElement("tr");
       tr.innerHTML=`<td>${i+1}</td>
-        <td><input type="number" min="0.1" step="0.01" data-role="length" data-index="${i}" value="${length}"></td>
+        <td>
+          <label>${tapered?"A ":""}<input aria-label="Cote ${tapered?"A ":""}du segment ${i+1}" type="number" min="0.1" step="0.01" data-role="length" data-index="${i}" value="${length}"></label>
+          ${tapered?`<label>B <input aria-label="Cote B du segment ${i+1}" type="number" min="0.1" step="0.01" data-role="endLength" data-index="${i}" value="${Number(profile.endLengths[i])||""}" required></label>`:""}
+        </td>
         <td>${hasBend?`<input type="number" min="-179.9" max="179.9" step="0.1" data-role="angle" data-index="${i}" value="${profile.angles[i]}" ${profile.hemmed?.[i]?'disabled title="Angle final représenté automatiquement comme écrasé"':''}>`:'—'}</td>
         <td>${hasBend?`<label class="bend-hem-toggle"><input type="checkbox" data-role="hemmed" data-index="${i}" ${profile.hemmed?.[i]?'checked':''}><span>${profile.hemmed?.[i]?'Oui — prépli 55°':'Non'}</span></label>`:'—'}</td>
         <td>${hasBend?(profile.hemmed?.[i]?`Prépli 55° : ${fmtNumber(getBendData(i).deduction,2)} mm`:fmtNumber(getBendData(i).deduction,2)+' mm'):'—'}</td>
@@ -7623,6 +7698,7 @@ if(quotePdfBtn){
         activate(e);
         const i=Number(e.target.dataset.index),role=e.target.dataset.role;
         if(role==="length")profile.lengths[i]=Math.max(.1,Number(e.target.value)||.1);
+        if(role==="endLength")profile.endLengths[i]=e.target.valueAsNumber>=.1 ? e.target.valueAsNumber : null;
         if(role==="angle"){
           let value=Number(e.target.value);
           if(!Number.isFinite(value))value=90;
@@ -7854,6 +7930,7 @@ if(quotePdfBtn){
       alert("Dessinez le segment suivant directement dans la zone bleue.");return;
     }
     profile.lengths.push(50);
+    profile.endLengths?.push(50);
     if(profile.lengths.length>1){profile.angles.push(90);profile.directions.push("haut");profile.hemmed.push(false);}
     renderAll(true);
   }
@@ -7861,6 +7938,7 @@ if(quotePdfBtn){
     if(drawingMode){if(roughPoints.length)roughPoints.pop();draw();return;}
     if(profile.lengths.length<=1)return;
     profile.lengths.splice(i,1);
+    profile.endLengths?.splice(i,1);
     if(i<profile.angles.length){profile.angles.splice(i,1);profile.directions.splice(i,1);profile.hemmed.splice(i,1)}
     else{profile.angles.pop();profile.directions.pop();profile.hemmed.pop()}
     renderAll(true);
@@ -8250,6 +8328,20 @@ if(quotePdfBtn){
     return updated.slice(1).map(row=>row.id);
   }
 
+  function getBendQuoteLines(quantity,result){
+    const lengthMm=Number(fields.length3D.value);
+    if(!Array.isArray(profile.endLengths))return getBendCutLines(lengthMm,quantity,getMaterialFormat());
+    if(!result.tapered || result.tapered.developedA<=0 || result.tapered.developedB<=0){
+      alert("Saisissez des cotes valides pour chaque segment aux bouts A et B.");
+      return null;
+    }
+    if(!Number.isFinite(lengthMm)||lengthMm<=0){
+      alert("Saisissez la longueur finie de la pièce débillardée.");
+      return null;
+    }
+    return [{lengthMm,quantity}];
+  }
+
   function insertBendIntoQuote(){
     const quantity=readBendQuantity();
     if(quantity===null)return;
@@ -8259,7 +8351,8 @@ if(quotePdfBtn){
     const result=calculate();
     const index=Math.max(0,Math.min(pieces.length-1,Number(targetSelect.value)||0));
     if(!pieces[index])return alert("Pièce cible introuvable.");
-    const cutLines=getBendCutLines(Number(fields.length3D.value),quantity,getMaterialFormat());
+    const cutLines=getBendQuoteLines(quantity,result);
+    if(!cutLines)return;
     if(cutLines.some(line=>!Number.isSafeInteger(line.quantity))){
       return alert("Quantité de pièces trop élevée.");
     }
@@ -8326,12 +8419,13 @@ if(quotePdfBtn){
 
     const index=Math.max(0,Math.min(pieces.length-1,Number(targetSelect.value)||0));
     if(!pieces[index])return alert("Pièce cible introuvable.");
-    const cutLines=getBendCutLines(Number(fields.length3D.value),quantity,getMaterialFormat());
+    const result=calculate();
+    const cutLines=getBendQuoteLines(quantity,result);
+    if(!cutLines)return;
     if(cutLines.some(line=>!Number.isSafeInteger(line.quantity))){
       return alert("Quantité de pièces trop élevée.");
     }
 
-    const result=calculate();
     pieces[index].developed=result.rounded;
     pieces[index].folds=profile.angles.length+result.endFolds.count;
     pieces[index].bendProfile=JSON.parse(JSON.stringify({
@@ -9255,6 +9349,10 @@ newProject("",{silent:true});
     });
 
     const raw=originalRaw.map(rotatePoint);
+    const tapered=Array.isArray(profile.endLengths) && profile.endLengths.length===profile.lengths.length;
+    const farRaw=tapered
+      ? buildPoints({...profile,lengths:profile.endLengths,exactPoints:[]}).map(rotatePoint)
+      : raw;
     const xs=raw.map(p=>p.x),ys=raw.map(p=>p.y);
     const minX=Math.min(...xs),maxX=Math.max(...xs);
     const minY=Math.min(...ys),maxY=Math.max(...ys);
@@ -9589,7 +9687,8 @@ newProject("",{silent:true});
       const angle=Math.max(1,Math.min(179,ret.angle))*Math.PI/180;
       const rise=(ret.direction==="bas"?1:-1)*ret.height*Math.sin(angle);
       const tipZ=z+(isLeft?1:-1)*ret.height*Math.cos(angle);
-      const a=raw[longestIndex],b=raw[longestIndex+1];
+      const end=isLeft?raw:farRaw;
+      const a=end[longestIndex],b=end[longestIndex+1];
       const vertices=[vertex(a,z),vertex(b,z),vertex({x:b.x,y:b.y+rise},tipZ),vertex({x:a.x,y:a.y+rise},tipZ)];
       let lip=null;
       if(ret.lip){
@@ -9615,7 +9714,7 @@ newProject("",{silent:true});
         };
       };
       const near=raw.map(p=>project(vertex(p,0)));
-      const far=raw.map(p=>project(vertex(p,depth)));
+      const far=farRaw.map(p=>project(vertex(p,depth)));
       const projectedWalls=ends.map(wall=>({
         side:wall.side,
         vertices:wall.vertices.map(project),
@@ -9668,6 +9767,8 @@ newProject("",{silent:true});
         <span><strong>Couleur</strong> ${esc(color)}</span>
         <span><strong>Épaisseur</strong> ${esc(thicknessLabel)}</span>
         <span>Qté : ${qty}</span>
+        ${tapered?`<span style="flex-basis:100%"><strong>Pièce débillardée · Plan coté du bout A</strong><br>
+          ${profile.lengths.map((a,i)=>`Segment ${i+1} · A ${Number(a).toLocaleString("fr-FR")} mm / B ${Number(profile.endLengths[i]).toLocaleString("fr-FR")} mm`).join(" · ")}</span>`:""}
       </div>
       <svg viewBox="0 0 ${W} ${H+sideViewHeight}" role="img" aria-label="Vue 3D et plan coté de ${esc(name)}">
         <style>
