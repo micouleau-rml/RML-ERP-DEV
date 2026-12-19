@@ -2319,6 +2319,8 @@ button{min-height:46px;border-radius:14px;touch-action:manipulation}.actions{gap
         <div class="bend-piece-length-field">
           <label for="bend3DLength">Longueur finie de la pièce</label>
           <div><input id="bend3DLength" type="number" min="10" step="any" inputmode="decimal" value="1000"><span>mm</span></div>
+          <label for="bendPieceQty" style="display:block;margin-top:8px">Quantité de pièces</label>
+          <div><input id="bendPieceQty" type="number" min="1" step="1" inputmode="numeric" value="1" required></div>
         </div>
         <details class="bend-end-fold-settings">
           <summary>Relevés et replis en bout</summary>
@@ -5849,6 +5851,7 @@ if(quotePdfBtn){
     cybFactor:document.getElementById("bendCybFactor"),
     round:document.getElementById("bendRound"),
     length3D:document.getElementById("bend3DLength"),
+    quantity:document.getElementById("bendPieceQty"),
     endLeftEnabled:document.getElementById("bendEndLeftEnabled"),
     endLeftHeight:document.getElementById("bendEndLeftHeight"),
     endLeftAngle:document.getElementById("bendEndLeftAngle"),
@@ -7643,7 +7646,13 @@ if(quotePdfBtn){
     return JSON.parse(JSON.stringify(value));
   }
 
+  function loadBendQuantity(piece){
+    const quantity=Number(piece?.qty);
+    fields.quantity.value=Number.isSafeInteger(quantity)&&quantity>0?quantity:1;
+  }
+
   function applySavedProfileToDesigner(piece,index){
+    loadBendQuantity(piece);
     if(segmentPlacement)cancelSegmentPlacement();
     syncPieceBendLengthFromEntry(piece);
     const saved=piece?.bendProfile;
@@ -7858,6 +7867,7 @@ if(quotePdfBtn){
   }
 
   function reset(){
+    loadBendQuantity(pieces[Number(targetSelect.value)]);
     if(segmentPlacement)cancelSegmentPlacement();
     hide3DPanel();
     editingExistingPiece=false;
@@ -8187,21 +8197,57 @@ if(quotePdfBtn){
   bendResizeObserver.observe(canvas.parentElement);
   if(canvas3D?.parentElement)bendResizeObserver.observe(canvas3D.parentElement);
 
+  function readBendQuantity(){
+    const quantity=fields.quantity.valueAsNumber;
+    if(fields.quantity.reportValidity()&&Number.isSafeInteger(quantity)&&quantity>0)return quantity;
+    fields.quantity.focus();
+    return null;
+  }
+
+  function getBendCutLines(lengthMm,quantity,{mode,lengthMm:sheetLength}){
+    const limit=sheetLength===3000?2500:sheetLength===4000?3500:null;
+    if(mode!=="sheet"||limit===null||!(lengthMm>0))return [{lengthMm,quantity}];
+    const length=Math.round(lengthMm);
+    let whole=Math.floor(length/sheetLength);
+    const remainder=length%sheetLength;
+    if(remainder>limit)whole++;
+    const lines=[];
+    if(whole)lines.push({lengthMm:sheetLength,quantity:whole*quantity});
+    if(remainder>0&&remainder<=limit)lines.push({lengthMm:remainder,quantity});
+    return lines.length?lines:[{lengthMm,quantity}];
+  }
+
+  function applyBendCutLines(index,lines){
+    const piece=pieces[index];
+    const updated=lines.map(({lengthMm,quantity},lineIndex)=>{
+      const row=lineIndex===0?piece:{...cloneProfileData(piece),id:crypto.randomUUID()};
+      row.qty=quantity;
+      if(lengthMm>0)row.length=String(Number((lengthMm/1000).toFixed(3)));
+      syncPieceBendLengthFromEntry(row);
+      return row;
+    });
+    if(updated.length>1)pieces.splice(index+1,0,...updated.slice(1));
+    fields.length3D.value=lines[0].lengthMm||fields.length3D.value;
+    loadBendQuantity(piece);
+    return updated.slice(1).map(row=>row.id);
+  }
+
   function insertBendIntoQuote(){
+    const quantity=readBendQuantity();
+    if(quantity===null)return;
     if(drawingMode&&!deriveProfileFromRough())return alert("Terminez d'abord le dessin.");
     drawingMode=false;
 
     const result=calculate();
     const index=Math.max(0,Math.min(pieces.length-1,Number(targetSelect.value)||0));
     if(!pieces[index])return alert("Pièce cible introuvable.");
+    const cutLines=getBendCutLines(Number(fields.length3D.value),quantity,getMaterialFormat());
+    if(cutLines.some(line=>!Number.isSafeInteger(line.quantity))){
+      return alert("Quantité de pièces trop élevée.");
+    }
 
     pieces[index].developed=result.rounded;
     pieces[index].folds=profile.angles.length+result.endFolds.count;
-
-    const finishedPieceLengthMm=Math.max(0,Number(fields.length3D?.value)||0);
-    if(finishedPieceLengthMm>0){
-      pieces[index].length=String(Number((finishedPieceLengthMm/1000).toFixed(3)));
-    }
 
     pieces[index].bendProfile=JSON.parse(JSON.stringify({
       profile,
@@ -8210,6 +8256,7 @@ if(quotePdfBtn){
       settings:{material:fields.material.value,thickness:fields.thickness.value,vee:fields.vee.value,radius:fields.radius.value,k:fields.k.value,cybFactor:fields.cybFactor?.value,calcMode:fields.calcMode?.value,round:fields.round.value,length3D:fields.length3D?.value,endLeftLip:fields.endLeftLip?.checked,endLeftEnabled:fields.endLeftEnabled?.checked,endLeftHeight:fields.endLeftHeight?.value,endLeftAngle:fields.endLeftAngle?.value,endLeftDirection:fields.endLeftDirection?.value,endRightLip:fields.endRightLip?.checked,endRightEnabled:fields.endRightEnabled?.checked,endRightHeight:fields.endRightHeight?.value,endRightAngle:fields.endRightAngle?.value,endRightDirection:fields.endRightDirection?.value},
       result
     }));
+    const matchingPieceIds=applyBendCutLines(index,cutLines);
 
     savePieces();
     renderPieces();
@@ -8225,7 +8272,7 @@ if(quotePdfBtn){
         persistCurrentProjectRecord({createIfMissing:false});
       }
       setStatus(`Modifications de la pièce ${index+1} enregistrées.`);
-      window.dispatchEvent(new CustomEvent("rml:choose-color",{detail:{pieceIndex:index}}));
+      window.dispatchEvent(new CustomEvent("rml:choose-color",{detail:{pieceIndex:index,matchingPieceIds}}));
       return;
     }
 
@@ -8246,10 +8293,12 @@ if(quotePdfBtn){
       persistCurrentProjectRecord({createIfMissing:false});
     }
     setStatus(`Pièce ${index+1} enregistrée — nouvelle pièce ${newIndex+1} prête.`);
-    window.dispatchEvent(new CustomEvent("rml:choose-color",{detail:{pieceIndex:index}}));
+    window.dispatchEvent(new CustomEvent("rml:choose-color",{detail:{pieceIndex:index,matchingPieceIds}}));
   }
   document.getElementById("bendInsertBtn")?.addEventListener("click",()=>runBendSave(insertBendIntoQuote));
   function saveBendProfile(){
+    const quantity=readBendQuantity();
+    if(quantity===null)return;
     if(drawingMode){
       if(!deriveProfileFromRough())return alert("Tracez au moins un segment avant de mémoriser la pièce.");
       drawingMode=false;
@@ -8259,12 +8308,14 @@ if(quotePdfBtn){
 
     const index=Math.max(0,Math.min(pieces.length-1,Number(targetSelect.value)||0));
     if(!pieces[index])return alert("Pièce cible introuvable.");
+    const cutLines=getBendCutLines(Number(fields.length3D.value),quantity,getMaterialFormat());
+    if(cutLines.some(line=>!Number.isSafeInteger(line.quantity))){
+      return alert("Quantité de pièces trop élevée.");
+    }
 
     const result=calculate();
     pieces[index].developed=result.rounded;
     pieces[index].folds=profile.angles.length+result.endFolds.count;
-    const savedFinishedLengthMm=Math.max(0,Number(fields.length3D?.value)||0);
-    if(savedFinishedLengthMm>0)pieces[index].length=String(Number((savedFinishedLengthMm/1000).toFixed(3)));
     pieces[index].bendProfile=JSON.parse(JSON.stringify({
       profile,
       roughPoints,
@@ -8290,6 +8341,7 @@ if(quotePdfBtn){
       },
       result
     }));
+    const matchingPieceIds=applyBendCutLines(index,cutLines);
 
     window.RML_ACTIVE_BEND_PIECE_INDEX=index;
     savePieces();
@@ -8300,7 +8352,7 @@ if(quotePdfBtn){
     targetSelect.value=String(index);
 
     setStatus(`Pièce ${index+1} mémorisée${savedProject ? ` dans le projet « ${savedProject.name} »` : ""}. Choisissez maintenant son côté couleur.`);
-    window.dispatchEvent(new CustomEvent("rml:choose-color",{detail:{pieceIndex:index}}));
+    window.dispatchEvent(new CustomEvent("rml:choose-color",{detail:{pieceIndex:index,matchingPieceIds}}));
   }
   document.getElementById("bendSaveProfileBtn")?.addEventListener("click",()=>runBendSave(saveBendProfile));
 
@@ -8758,6 +8810,7 @@ newProject("",{silent:true});
   const arrowEditor=document.getElementById("rmlArrowEditor");
   const arrowCanvas=document.getElementById("rmlArrowCanvas");
   let arrowPiece=null;
+  let arrowMatchingPieceIds=[];
   let arrowDraft=null;
   if(!modal||!list)return;
 
@@ -8977,7 +9030,8 @@ newProject("",{silent:true});
     return piece.colorArrowPoint ?? piece.exteriorSidePoint ?? null;
   }
 
-  function openArrowEditor(piece){
+  function openArrowEditor(piece,matchingPieceIds=[]){
+    arrowMatchingPieceIds=matchingPieceIds;
     arrowPiece=piece;
     const placement=getColorSide(piece);
     arrowDraft=placement?deepCopy(placement):null;
@@ -8989,7 +9043,7 @@ newProject("",{silent:true});
   function closeArrowEditor(){
     arrowEditor.classList.remove("open");
     arrowEditor.setAttribute("aria-hidden","true");
-    arrowPiece=null;arrowDraft=null;
+    arrowPiece=null;arrowDraft=null;arrowMatchingPieceIds=[];
   }
 
   function arrowCanvasPoint(evt){
@@ -9017,9 +9071,12 @@ newProject("",{silent:true});
   document.getElementById("rmlArrowClear")?.addEventListener("click",()=>{arrowDraft=null;renderArrowEditor()});
   document.getElementById("rmlArrowDone")?.addEventListener("click",()=>{
     if(arrowPiece){
-      arrowPiece.colorArrowPoint=arrowDraft?deepCopy(arrowDraft):null;
-      delete arrowPiece.exteriorSidePoint;
-      delete arrowPiece.colorArrow;
+      const targets=[arrowPiece,...getPieces().filter(piece=>arrowMatchingPieceIds.includes(piece.id))];
+      for(const piece of targets){
+        piece.colorArrowPoint=arrowDraft?deepCopy(arrowDraft):null;
+        delete piece.exteriorSidePoint;
+        delete piece.colorArrow;
+      }
       persist();renderList();
     }
     closeArrowEditor();
@@ -9031,7 +9088,7 @@ newProject("",{silent:true});
     const index=Number(event.detail?.pieceIndex);
     const piece=getPieces()[index];
     if(piece?.bendProfile?.profile?.lengths?.length){
-      setTimeout(()=>openArrowEditor(piece),0);
+      setTimeout(()=>openArrowEditor(piece,event.detail?.matchingPieceIds),0);
     }
   });
 
