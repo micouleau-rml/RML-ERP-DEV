@@ -2645,6 +2645,26 @@ function getSuppliers(){
   return Array.from(map.values());
 }
 
+// Le stock reprend le même catalogue visible que la saisie des commandes.
+window.rmlGetSupplierStockCatalog = function(){
+  const supplierLabels={GUTTERFRANCE:"GutterFrance",GUTTERKEL:"Gutterkel",GUTTI:"Gutti",SODIFAB:"Sodifab"};
+  return getSuppliers().flatMap(supplier=>supplier.families.flatMap(({fam})=>fam.items.flatMap(item=>{
+    const variant=String(item.variant || item.label || "").trim();
+    if(!variant)return [];
+    const family=String(displayFamilyName(fam.name) || "").trim();
+    const color=String(item.color || "").trim();
+    const name=[family && !variant.toLocaleLowerCase("fr").startsWith(family.toLocaleLowerCase("fr")) ? family : "",
+      variant,color && !variant.toLocaleLowerCase("fr").endsWith(color.toLocaleLowerCase("fr")) ? color : ""]
+      .filter(Boolean).join(" · ");
+    return [{
+      supplier:supplierLabels[supplier.name] || supplier.name,
+      sku:String(item.supplier_ref || "").trim() || null,
+      name,
+      unit:String(getItemUnit(fam,item) || "U").trim().toUpperCase()
+    }];
+  })));
+};
+
 const BASE_FAMILY_OVERRIDES_KEY = "base_family_overrides";
 
 function getBaseFamilyOverrides(){
