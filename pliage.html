@@ -3718,6 +3718,34 @@ function renderCalepinageCutPoints(parts){
     ${marks.map(mark=>`<div><strong>${mark.label}</strong> · A ${distances(mark.pointA)} · B ${distances(mark.pointB)}</div>`).join("")}`;
 }
 
+function renderCalepinageCutArrows(parts,scale,sheetLength,sheetWidth){
+  const marks=parts.map(getCalepinageTaper).filter(Boolean);
+  if(!marks.length)return "";
+  const precision={maximumFractionDigits:2};
+  const width=sheetLength*scale,height=sheetWidth*scale;
+  const font=Math.max(9,Math.min(14,Math.min(width,height)/24));
+  function pointArrows(mark,end,point){
+    const [x,y]=point.map(distance=>distance*scale);
+    const color=end==="A"?"#174da5":"#a32822";
+    const fraction=end==="A"?.35:.68;
+    const label=(axis,value,px,py,anchor="middle")=>
+      `<text x="${px}" y="${py}" text-anchor="${anchor}" fill="${color}" stroke="white" stroke-width="3" paint-order="stroke">${mark.label} ${end} ${axis} ${Math.max(0,value).toLocaleString("fr-FR",precision)} mm</text>`;
+    const hx=Math.min(6,x/2),hy=Math.min(6,y/2);
+    const arrows=`<path d="M 0 ${y} H ${x} M ${x} 0 V ${y}" stroke-dasharray="${end==="A"?"5 2":"2 2"}"/>
+      <path d="M ${x-hx} ${y-hx/2} L ${x} ${y} L ${x-hx} ${y+hx/2}
+               M ${x-hy/2} ${y-hy} L ${x} ${y} L ${x+hy/2} ${y-hy}"/>`;
+    return `<g stroke="${color}" fill="none" stroke-width="1.25">
+      ${arrows}
+      <circle cx="${x}" cy="${y}" r="2" fill="${color}"/>
+      ${label("↔",point[0],Math.max(font*4,x*fraction),y>=font+3?y-4:y+font+3)}
+      ${label("↕",point[1],x>width-font*9?x-4:x+4,Math.min(height-3,Math.max(font,y*fraction))+(end==="B"&&y<font?font+2:0),x>width-font*9?"end":"start")}
+    </g>`;
+  }
+  return `<g class="calepinage-cut-arrows" pointer-events="none" font-size="${font}" font-weight="700">
+    ${marks.map(mark=>pointArrows(mark,"A",mark.pointA)+pointArrows(mark,"B",mark.pointB)).join("")}
+  </g>`;
+}
+
 function renderCalepinageTaper(part,scale,active=false){
   const taper=getCalepinageTaper(part);
   if(!taper)return "";
@@ -3828,6 +3856,8 @@ function enableInteractiveCalepinage(win,data){
         g.append(node("text",{x:cx,y:cy,"font-size":font,"text-anchor":"middle","dominant-baseline":"middle",...(p.w<p.h?{transform:"rotate(-90 "+cx+" "+cy+")"}:{})},"P"+p.pieceNo+" - "+number(p.sourceDev)+" × "+number(p.sourceLong)));
         svg.append(g);
       });
+      const measured=selected ? parts.filter(p=>selected.sheet===i&&p.uid===selected.uid) : parts;
+      svg.insertAdjacentHTML("beforeend",renderCalepinageCutArrows(measured,data.scale,data.width,data.height));
       const kpis=block.querySelectorAll(".sheet-kpis span");[used,reuse,lost].forEach((n,j)=>kpis[j].textContent=area(n)+" — "+pct(n));
       const groups=new Map();parts.forEach(p=>{if(!groups.has(p.pieceNo))groups.set(p.pieceNo,{part:p,count:0});groups.get(p.pieceNo).count++;});
       const list=[...groups.entries()].sort((a,b)=>a[0]-b[0]);
@@ -3906,7 +3936,7 @@ function enableInteractiveCalepinage(win,data){
   });
   destinationSelect.addEventListener("change",()=>{transfer.disabled=!selected||Number(destinationSelect.value)===selected.sheet;});
   const note=doc.querySelector(".summary .note");note.textContent="Placement automatique modifiable à la souris. Les zones restantes sont recalculées après chaque déplacement. Vérifiez l’ordre des coupes à la cisaille avant fabrication.";
-  if(initial.flat().some(p=>p.tapered))note.textContent+=" Pièces débillardées : le trait plein indique le contour de coupe. Les pointillés délimitent la réservation.";
+  if(initial.flat().some(p=>p.tapered))note.textContent+=" Pièces débillardées : le trait plein indique le contour de coupe. Les pointillés délimitent la réservation. Les flèches cotées partent des bords gauche et haut. Sélectionnez une pièce pour isoler ses flèches.";
   win.addEventListener("beforeprint",()=>{selected=null;render();});
   render();if(!status.textContent)say("Sélectionnez une pièce pour la déplacer ou la tourner.");
 }
@@ -4668,6 +4698,7 @@ function enableInteractiveCalepinage(win,data){
         <svg width="100%" viewBox="0 0 ${svgW} ${svgH}" style="display:block;margin-top:4px">
           <rect x="0" y="0" width="${svgW}" height="${svgH}" fill="#fff" stroke="#111" stroke-width="2"/>
           ${rects}
+          ${renderCalepinageCutArrows(sheet.parts,scale,sheetL,sheetW)}
         </svg>
       </div>`;
   });
@@ -4774,7 +4805,7 @@ button{padding:10px 18px;font-size:15px;border:none;border-radius:8px;background
       <div><span>Part des chutes réutilisables</span><strong>${fmtPct(safePct(globalStats.reusable,totalWaste))} des chutes</strong></div>
       <div><span>Part des pertes non exploitables</span><strong>${fmtPct(safePct(globalStats.unusable,totalWaste))} des chutes</strong></div>
     </div>
-    <div class="note">Une pièce peut être placée dans la longueur restante d'une bande lorsque son développé est inférieur ou égal à la largeur disponible. ${isRoll?"Le rouleau est rempli par tranches successives : chaque longueur est remplie sur toute la largeur avant de dérouler la suivante. Un nouveau rouleau n'est ouvert qu'après avoir exploité les emplacements compatibles du précédent.":"Le moteur teste aussi une première bande transversale réservée sur toute la largeur du support."} Les calculs utilisent les dimensions personnalisées saisies pour la ${supportNameLower}.${allParts.some(part=>part.tapered)?" Pièces débillardées : le trait plein indique le contour de coupe. Les pointillés délimitent la réservation.":""}</div>
+    <div class="note">Une pièce peut être placée dans la longueur restante d'une bande lorsque son développé est inférieur ou égal à la largeur disponible. ${isRoll?"Le rouleau est rempli par tranches successives : chaque longueur est remplie sur toute la largeur avant de dérouler la suivante. Un nouveau rouleau n'est ouvert qu'après avoir exploité les emplacements compatibles du précédent.":"Le moteur teste aussi une première bande transversale réservée sur toute la largeur du support."} Les calculs utilisent les dimensions personnalisées saisies pour la ${supportNameLower}.${allParts.some(part=>part.tapered)?" Pièces débillardées : le trait plein indique le contour de coupe. Les pointillés délimitent la réservation. Les flèches cotées partent des bords gauche et haut.":""}</div>
   </div>
 
   <table>
@@ -4817,7 +4848,7 @@ button{padding:10px 18px;font-size:15px;border:none;border-radius:8px;background
         const measures=a=>(a||[]).flat().map(p=>p.slice(1).map(n=>Math.round(Number(n)*1000)/1000).join('x')).sort().join('|');
         if(measures(oldSignature[5])!==measures(signature[5]))continue;
         const saved=localStorage.getItem(candidateKey);
-        if(allParts.some(part=>part.tapered)&&!saved?.includes('Repères de coupe (mm)'))continue;
+        if(allParts.some(part=>part.tapered)&&!saved?.includes('calepinage-cut-arrows'))continue;
         if(saved?.includes('drawing-block')&&saved.includes('layout-piece')){matched=saved;break}
       }
       if(matched)return matched;
