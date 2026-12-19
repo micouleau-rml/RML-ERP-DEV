@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.61">
+<meta name="rml-app-version" content="48.62">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.61</title>
+<title>RML ERP — V48.62</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -830,7 +830,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.61.</p>
+    <p>Connexion sécurisée à RML ERP — V48.62.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -847,7 +847,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.61</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.62</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.13</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -10532,7 +10532,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.61';
+const RML_ERP_VERSION='V48.62';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
@@ -11038,7 +11038,13 @@ async function rml35LoadOrderPdfs(){
     if(error||!data)throw error||Error('PDF indisponible.');
     return data;
    }));
-   item.append(button,' ',prepare);
+   const remove=document.createElement('button');
+   remove.type='button';
+   remove.className='btn secondary';
+   remove.textContent='Supprimer';
+   remove.setAttribute('aria-label','Supprimer '+button.textContent);
+   remove.addEventListener('click',()=>rml35DeleteOrderPdf(folder,file.name,button.textContent,remove));
+   item.append(button,' ',prepare,' ',remove);
    if(file.created_at){
     const date=new Date(file.created_at);
     if(!Number.isNaN(date.getTime()))item.append(' · '+date.toLocaleDateString('fr-FR'));
@@ -11050,6 +11056,24 @@ async function rml35LoadOrderPdfs(){
   if(request===rml35OrderListRequest&&folder===rml35OrderFolder()){
    box.textContent='Commandes PDF indisponibles. '+(error.message||'Réessayez.');
   }
+ }
+}
+
+async function rml35DeleteOrderPdf(folder,storedName,fileName,button){
+ if(!hasPerm('stock')||button.disabled||!confirm('Supprimer définitivement le PDF « '+fileName+' » des archives ?'))return;
+ const status=document.getElementById('rml35ReceiptStatus');
+ button.disabled=true;
+ try{
+  const path=folder+'/'+storedName;
+  const {data,error}=await sb.storage.from(RML_STOCK_ORDER_PDFS).remove([path]);
+  if(error)throw error;
+  if(data?.length!==1)throw Error('Suppression non confirmée. Vérifiez les droits de suppression du stockage.');
+  status.textContent='PDF supprimé des archives : '+fileName;
+  if(folder===rml35OrderFolder())await rml35LoadOrderPdfs();
+ }catch(error){
+  status.textContent='Impossible de supprimer le PDF. '+(error.message||'Réessayez.');
+ }finally{
+  button.disabled=false;
  }
 }
 
@@ -11135,7 +11159,34 @@ function rml35DeliveryIdentity(pages){
   references:new Set(found.map(match=>'BL'+match[1]+'-'+match[2]))};
 }
 
+const RML_GUTTER_BL_HEAD={32:"D",33:"a",34:"t",35:"e",36:"B",37:"O",38:"N",39:" ",40:"E",41:"L",42:"I",43:"V",44:"R",45:"A",46:"S",47:"2",48:"6",49:"-",50:"0",51:"3",52:"7",53:"M",54:"G",55:"U",56:"T",58:"o",59:"s",60:"r",61:"é",63:"n",64:"c",65:"C",66:"l",67:"i",68:"F",69:"d",70:"g",71:"m",72:"v",73:"q",74:"u",75:"p"};
+const RML_GUTTER_BL_BODY={32:"1",34:"2",35:"4",36:" ",38:"A",39:"D",40:"E",41:"C",42:"L",43:"N",44:"S",45:"F",51:"0",52:"6",53:"5",54:"7",61:"m",62:"l",70:"x",71:"T",72:"°",73:"V",74:"I",79:"R",80:"G",81:".",90:"8",91:",",94:"3",95:"9",96:"B",100:"U",101:"O",102:"P",104:"X",105:"M",106:"J",107:"Ø",108:"H"};
+const RML_GUTTER_BL_PRIVATE=/[\uf020-\uf0ff]/;
+function rml35NormalizeReceiptPdf(pages){
+ const encoded=pages.flat().filter(item=>RML_GUTTER_BL_PRIVATE.test(item.str));
+ if(!encoded.length)return pages;
+ // Verify the supplier and column labels before interpreting its legacy PDF glyphs.
+ const decode=(str,map)=>str.replace(/[\uf020-\uf0ff]/g,char=>map[char.charCodeAt(0)-0xf000]??char);
+ const title=encoded.find(item=>/^BON DE LIVRAISON BL[\d-]+$/.test(decode(item.str,RML_GUTTER_BL_HEAD).trim()));
+ const headerWords=encoded.filter(item=>item.fontName===title?.fontName)
+  .map(item=>decode(item.str,RML_GUTTER_BL_HEAD).trim());
+ const body=encoded.find(item=>decode(item.str,RML_GUTTER_BL_BODY).trim()==='GRIS CLAIR');
+ const bodyWords=encoded.filter(item=>item.fontName===body?.fontName)
+  .map(item=>decode(item.str,RML_GUTTER_BL_BODY).trim());
+ if(!title||!body||body.fontName===title.fontName||
+  !['GUTTERFRANCE','Code article','Désignation','Livré','Reliquat'].every(word=>headerWords.includes(word))||
+  !bodyWords.some(word=>/^(UN|ML)$/.test(word))){
+  if(rml35DeliveryIdentity(pages).isDelivery||title)throw Error('L’encodage du texte de ce bon de livraison est incompatible avec l’import.');
+  return pages;
+ }
+ return pages.map(items=>items.map(item=>{
+  const map=item.fontName===title.fontName?RML_GUTTER_BL_HEAD:item.fontName===body.fontName?RML_GUTTER_BL_BODY:null;
+  return map?{...item,str:decode(item.str,map)}:item;
+ }));
+}
+
 function rml35ParseReceiptSource(pages){
+ pages=rml35NormalizeReceiptPdf(pages);
  const identity=rml35DeliveryIdentity(pages);
  if(identity.isDelivery)return {...rml35ParseDeliveryPdf(pages,identity),kind:'delivery'};
  return {...rml35ParseOrderPdf(pages),kind:'order'};
@@ -11243,7 +11294,11 @@ function rml35DeliveryColumns(cells){
  return null;
 }
 
-function rml35ParseDeliveryPdf(pages,identity=rml35DeliveryIdentity(pages)){
+function rml35ParseDeliveryPdf(pages,identity){
+ if(!identity){
+  pages=rml35NormalizeReceiptPdf(pages);
+  identity=rml35DeliveryIdentity(pages);
+ }
  const {pageText,references}=identity;
  if(!/\bGUTTER\s*FRANCE\b/i.test(pageText))throw Error('Ce bon de livraison ne correspond pas au format GutterFrance pris en charge.');
  if(references.size!==1)throw Error('Le numéro du bon de livraison est absent ou ambigu.');
@@ -11252,6 +11307,12 @@ function rml35ParseDeliveryPdf(pages,identity=rml35DeliveryIdentity(pages)){
   const cells=items.filter(item=>item.str?.trim()&&item.transform)
    .map(item=>({text:item.str.trim(),x:item.transform[4],y:item.transform[5]}));
   const columns=rml35DeliveryColumns(cells);
+  if(!columns){
+   const labels=cells.map(cell=>rml35PdfText(cell.text));
+   const logistics=labels.includes('mode de livraison')&&labels.includes('transporteur');
+   const hasArticleData=labels.some(label=>/^(code article|reliquat|g[0-9]{6})$/.test(label));
+   if(logistics&&!hasArticleData)continue;
+  }
   if(!columns)throw Error('Les colonnes du bon, dont « Livré » et « Reliquat », sont introuvables ou ambiguës.');
   const {code,name,ordered,unit,delivered,remaining}=columns;
   const unitStart=ordered?(ordered.x+unit.x)/2:unit.x-12;
@@ -11259,6 +11320,9 @@ function rml35ParseDeliveryPdf(pages,identity=rml35DeliveryIdentity(pages)){
   const articleEnd=(code.x+name.x)/2;
   const table=cells.filter(cell=>cell.y<delivered.y-4);
   const footer=table.find(cell=>cell.x<articleEnd&&/^(mode de livraison|date de livraison|date livraison|transporteur|total)\b/i.test(rml35PdfText(cell.text)));
+  if(table.some(cell=>cell.x<articleEnd&&(!footer||cell.y>footer.y)&&RML_GUTTER_BL_PRIVATE.test(cell.text))){
+   throw Error('Une référence article est illisible. La réception n’a pas été préremplie.');
+  }
   const articles=table.filter(cell=>cell.x<articleEnd&&(!footer||cell.y>footer.y)&&
    /^(?=[A-Z0-9./-]*\d)[A-Z0-9][A-Z0-9./-]{2,}$/i.test(cell.text)).sort((a,b)=>b.y-a.y);
   for(const [index,article] of articles.entries()){
