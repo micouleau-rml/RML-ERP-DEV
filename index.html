@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.49">
+<meta name="rml-app-version" content="48.51">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.49</title>
+<title>RML ERP — V48.51</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -362,6 +362,17 @@ nav button[onclick*="'security'"]{border-color:#d68ea3;background:#fff1f5}
 .v16-line input{width:100%;font-size:18px;padding:10px}.v16-line small{display:block;color:#64748b}
 .v16-report textarea{width:100%;min-height:100px;font-size:16px;padding:10px}
 </style><style>
+dialog.rml-atelier-3d{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;color:#17324a;background:#f1f5f8}
+dialog.rml-atelier-3d[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.rml-atelier-3d header{position:static;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff;border-bottom:1px solid #c7d4e0}
+.rml-atelier-3d h2{color:#17324a;font-size:17px;margin:0;overflow-wrap:anywhere}
+.rml-atelier-3d nav{display:flex;flex-wrap:wrap;gap:6px}
+.rml-atelier-3d button{min-height:44px;font:700 14px Arial,sans-serif;padding:7px 10px;background:#edf3f9;border:1px solid #c7d4e0;color:#17324a;border-radius:7px;touch-action:manipulation;cursor:pointer}
+.rml-atelier-3d button[aria-pressed="true"]{background:#0f62fe;color:#fff}
+.rml-atelier-3d canvas{display:block;width:100%;height:100%;min-width:0;min-height:0;touch-action:none;cursor:grab}
+.rml-atelier-3d canvas:active{cursor:grabbing}
+.rml-atelier-3d canvas[data-mode="pan"]{cursor:move}
+#rmlAtelier8List button[data-open-atelier-3d]{min-height:44px;touch-action:manipulation;white-space:nowrap;flex-shrink:0}
 #rmlAtelier8Nav{display:inline-flex}#rmlAtelier8List .rml-order{border:1px solid #d7e0e9;border-radius:12px;padding:15px;margin:12px 0;background:#fff}#rmlAtelier8List .rml-line{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid #eee}#rmlAtelier8List input[type=number]{width:76px;padding:6px}#rmlAtelier8List select{padding:7px}#rmlAtelier8List button{padding:8px 12px;cursor:pointer}
 </style><style id="rml-v1920-nav">#mainNav button.nav-modules-v1920{background:#e2f0ff!important;color:#134d86!important;border-color:#94c5f4!important}#mainNav button.nav-maint-v1920{background:#fff0d5!important;color:#875300!important;border-color:#efc36d!important}#mainNav button.nav-docs-v1920{background:#dff6eb!important;color:#176340!important;border-color:#8bd1ac!important}#mainNav button.nav-modules-v1920.active,#mainNav button.nav-maint-v1920.active,#mainNav button.nav-docs-v1920.active{background:#123f62!important;color:white!important;border-color:#123f62!important}.rml-v1920-alert{padding:12px;margin:8px 0;border:1px solid #b8d7ef;border-left:5px solid #1769a0;border-radius:9px;background:#f3f9ff;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.rml-v1920-alert button{margin-left:7px}</style><style id="rml-job-save-top-style">
 #jobModal .modal-card{position:relative}
@@ -791,13 +802,14 @@ body.rml-preparation-preview-open{overflow:hidden}
 </style>
 <style>#jobTelOtherField[hidden]{display:none!important}</style>
 <style>.rml-status-atelier{background:#e9e5ff!important;color:#503b91!important;border-color:#b7a9e5!important}</style>
+<script src="pliage-3d.js?v=48.51"></script>
 </head>
 <body>
 <div id="erpSaveToast" class="erp-save-toast" role="status" aria-live="polite"></div>
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.49.</p>
+    <p>Connexion sécurisée à RML ERP — V48.51.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -814,7 +826,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.49</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.51</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.13</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -956,7 +968,7 @@ body.rml-preparation-preview-open{overflow:hidden}
   </div>
 </section>
 
-<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe loading="lazy" id="pliageAppFrame" class="full-module-frame" allowfullscreen src="pliage.html?v=44.15.49" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
+<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe loading="lazy" id="pliageAppFrame" class="full-module-frame" allowfullscreen src="pliage.html?v=44.15.51" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
 <section id="atelierPliage8" class="view"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Fabrication pliage — ATELIER RML</h2><p class="muted">Commandes envoyées depuis RML Pliage · fabrication et suivi des quantités.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" type="button" onclick="rmlShowAtelierSheetImport()">Récupérer une fiche Atelier</button><button class="btn" type="button" onclick="rmlShowDocumentOrder()">+ Nouvelle commande sur document</button><button class="btn secondary" type="button" onclick="rmlLoadAtelier8()">Actualiser</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><label><input type="checkbox" id="rmlAtelier8Archives" onchange="rmlLoadAtelier8()"> Afficher les fabrications terminées</label><input id="rmlAtelier8Search" placeholder="Rechercher client, référence, pièce…" oninput="rmlRenderAtelier8()" style="flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:9px"></div><label style="display:inline-flex;gap:8px;align-items:center;margin-bottom:10px">Trier par <select id="rmlAtelier8Sort" onchange="rmlRenderAtelier8()"><option value="publication">Publication (récentes d’abord)</option><option value="disponibilite">Mise à disposition (plus proche)</option><option value="modification">Dernière modification</option></select></label><div id="rmlAtelier8Status" class="notice">Chargement…</div><div id="rmlAtelier8List"></div></div></section>
 <section id="heures" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Heures & Absences</h2><div class="muted">Application RML Heures de référence ouverte directement dans l’ERP DEV.</div></div></div><iframe class="full-module-frame" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;fr&quot;&gt;
@@ -9797,6 +9809,126 @@ function rmlAtelier8PlanDocument(o,index){
 
 </body></html>`;
 }
+function rmlAtelier3DProfile(item){
+ const profile=rmlV19Profile(item?.piece);
+ if(!Array.isArray(profile.lengths)||!profile.lengths.length)return null;
+ const lengths=profile.lengths.map(Number);
+ if(!lengths.every(length=>Number.isFinite(length)&&length>0))return null;
+ const endLengths=Array.isArray(profile.endLengths)?profile.endLengths.map(Number):null;
+ return {
+  lengths,
+  angles:lengths.slice(1).map((_,i)=>Number(profile.angles?.[i])||90),
+  directions:lengths.slice(1).map((_,i)=>profile.directions?.[i]==='bas'?'bas':'haut'),
+  hemmed:lengths.slice(1).map((_,i)=>Boolean(profile.hemmed?.[i])),
+  endLengths
+ };
+}
+function rmlAtelier8Open3D(orderId,index){
+ const order=rmlV19Orders.find(row=>String(row.id)===String(orderId));
+ const item=order?.payload?.items?.[index];
+ const profile=rmlAtelier3DProfile(item);
+ if(!profile)return alert('Aucun profil 3D exploitable pour cette pièce.');
+ const renderer=window.RML_PLIAGE_3D;
+ if(!renderer)return alert('Rechargez l’ERP pour ouvrir la vue 3D.');
+ const piece=item.piece,bp=piece.bendProfile||piece.bend_profile||{},settings=bp.settings||{};
+ const lengthMm=Number(piece.length)*1000||Number(settings.length3D);
+ if(!Number.isFinite(lengthMm)||lengthMm<=0)return alert('La longueur finie de la pièce est indisponible.');
+ const savedFolds=bp.result?.endFolds||{};
+ const getFold=(side,key)=>{
+  const saved=savedFolds[key]||{};
+  return {
+   enabled:Boolean(settings['end'+side+'Enabled']??saved.enabled),
+   lip:Boolean(settings['end'+side+'Lip']??saved.lip),
+   angle:Number(settings['end'+side+'Angle']??saved.angle)||90,
+   height:Number(settings['end'+side+'Height']??saved.height)||30,
+   direction:(settings['end'+side+'Direction']??saved.direction)==='bas'?'bas':'haut'
+  };
+ };
+ const left=getFold('Left','left'),right=getFold('Right','right');
+ const blankLength=Number(savedFolds.blankLength);
+ const endFolds={
+  left,right,count:Number(left.enabled)+Number(right.enabled),
+  blankLength:Number.isFinite(blankLength)&&blankLength>0
+   ? blankLength+lengthMm-(Number(savedFolds.finishedLength)||Number(settings.length3D)||lengthMm)
+   : undefined
+ };
+ const title=`Pièce ${index+1} · ${order.project_name||'Équipe Atelier'}`;
+ const viewer=document.createElement('dialog');
+ viewer.className='rml-atelier-3d';
+ viewer.setAttribute('aria-label',title);
+ viewer.innerHTML=`
+ <header><h2>${rmlEscape(title)}</h2><nav aria-label="Commandes de la vue 3D">
+ <button data-control="rotate" aria-pressed="true">Tourner</button><button data-control="pan" aria-pressed="false">Déplacer</button>
+ <button data-control="zoomOut" aria-label="Réduire le zoom">−</button><button data-control="zoomIn" aria-label="Agrandir le zoom">+</button>
+ <button data-control="reset">Réinitialiser la vue</button><button data-control="close">Fermer</button>
+ </nav></header><canvas aria-label="Vue 3D cotée de la pièce"></canvas>`;
+ document.body.append(viewer);
+ const control=name=>viewer.querySelector(`[data-control="${name}"]`);
+ const canvas=viewer.querySelector('canvas'),ctx=canvas.getContext('2d');
+ if(!ctx){viewer.remove();return alert('Le navigateur n’a pas pu ouvrir la vue 3D.');}
+ viewer.showModal();
+ const initialView={yaw:-.65,pitch:.42,zoom:1,x:0,y:0,center:true};
+ const view={...initialView};
+ const pointers=new Map();
+ let mode='rotate';
+ function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h||!viewer.open)return;
+  const ratio=Math.min(2,window.devicePixelRatio||1,Math.sqrt(4_000_000/(w*h)));
+  const width=Math.round(w*ratio),height=Math.round(h*ratio);
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  renderer.render({ctx,w,h,profile,lengthMm,view,endFolds,thickness:Number(settings.thickness),radius:Number(settings.radius)});
+ }
+ function setMode(next){
+  mode=next;
+  canvas.dataset.mode=mode;
+  control('rotate').setAttribute('aria-pressed',String(mode==='rotate'));
+  control('pan').setAttribute('aria-pressed',String(mode==='pan'));
+ }
+ function zoom(factor){
+  view.zoom=Math.min(4,Math.max(.35,view.zoom*factor));
+  draw();
+ }
+ control('rotate').onclick=()=>setMode('rotate');
+ control('pan').onclick=()=>setMode('pan');
+ control('zoomIn').onclick=()=>zoom(1.15);
+ control('zoomOut').onclick=()=>zoom(1/1.15);
+ control('reset').onclick=()=>{Object.assign(view,initialView);pointers.clear();setMode('rotate');draw();};
+ control('close').onclick=()=>viewer.close();
+ canvas.addEventListener('pointerdown',event=>{
+  if(event.button!==0||pointers.size>=2)return;
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  canvas.setPointerCapture(event.pointerId);
+ });
+ canvas.addEventListener('pointermove',event=>{
+  const previous=pointers.get(event.pointerId);
+  if(!previous)return;
+  const next={x:event.clientX,y:event.clientY};
+  pointers.set(event.pointerId,next);
+  if(pointers.size===2){
+   const other=[...pointers.entries()].find(([id])=>id!==event.pointerId)[1];
+   const before=Math.hypot(previous.x-other.x,previous.y-other.y);
+   const after=Math.hypot(next.x-other.x,next.y-other.y);
+   if(before>0&&after>0)zoom(after/before);
+   return;
+  }
+  const dx=next.x-previous.x,dy=next.y-previous.y;
+  if(mode==='pan'||event.shiftKey){view.x+=dx;view.y+=dy;}
+  else{view.yaw+=dx*.01;view.pitch=Math.min(1.35,Math.max(-1.35,view.pitch+dy*.01));}
+  draw();
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture']){
+  canvas.addEventListener(event,e=>pointers.delete(e.pointerId));
+ }
+ canvas.addEventListener('wheel',event=>{event.preventDefault();zoom(event.deltaY<0?1.12:1/1.12);},{passive:false});
+ const observer=new ResizeObserver(draw);
+ observer.observe(canvas);
+ canvas.addEventListener('contextrestored',draw);
+ viewer.addEventListener('close',()=>{observer.disconnect();viewer.remove();},{once:true});
+ requestAnimationFrame(draw);
+}
+
 function rmlAtelier8OpenExactPlan(orderId,index){
  const o=rmlV19Orders.find(x=>String(x.id)===String(orderId));if(!o)return;
  const html=rmlAtelier8PlanDocument(o,index);
@@ -10154,7 +10286,7 @@ function rmlRenderAtelier8(){
  const rows=rmlAtelier8Rows.filter(o=>(archive?o.status==='terminee':o.status!=='terminee')&&(!search||[o.project_name,o.client_name,o.payload?.reference,o.id,...(o.payload?.items||[]).map(x=>JSON.stringify(x.piece||{}))].join(' ').toLocaleLowerCase('fr').includes(search)));
  const sort=document.getElementById('rmlAtelier8Sort')?.value||'publication';rows.sort((a,b)=>sort==='disponibilite'?(a.due_date||'9999').localeCompare(b.due_date||'9999'):sort==='modification'?String(b.updated_at||b.created_at).localeCompare(String(a.updated_at||a.created_at)):String(b.created_at).localeCompare(String(a.created_at)));
  msg.textContent=rows.length+(archive?' fabrication(s) terminée(s).':' commande(s) en cours.');
- list.innerHTML=rows.map(o=>{const items=Array.isArray(o.payload?.items)?o.payload.items:[],progress=o.progress||{};return `<div class="rml-order"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div>${rmlAtelierOrderHeading(o)}<br><small>Publiée le : ${rmlAtelierDate(o.created_at,true)} · Modifiée le : ${rmlAtelierDate(o.updated_at||o.created_at,true)}<br><span style="display:inline-block;padding:3px 8px;border-radius:7px;${rmlAtelierDateBadge(o)}">Mise à disposition : ${rmlAtelierDate(o.due_date)}</span> · ${rmlEscape(o.priority||'normale')} ${currentAccess?.role==='administrateur'?`<button type="button" class="btn secondary" data-edit-due="${o.id}">Modifier la date</button>`:''}</small></div><label>État <select data-status="${o.id}"><option value="a_fabriquer" ${o.status==='a_fabriquer'?'selected':''}>À fabriquer</option><option value="en_cours" ${o.status==='en_cours'?'selected':''}>En cours</option><option value="terminee" ${o.status==='terminee'?'selected':''}>Terminée</option><option value="probleme" ${o.status==='probleme'?'selected':''}>Problème</option></select></label></div>${items.map((item,i)=>{const qty=Number(item.quantity)||1,done=Number(progress[i])||0,pc=item.piece||{};return `<div class="rml-line"><b>Pièce ${i+1}</b> ${rmlEscape(pc.name||pc.nom||pc.label||pc.designation||'')} <span>Prévu : ${qty}</span><label>Fabriqué : <input data-done="${o.id}" data-index="${i}" type="number" min="0" max="${qty}" value="${done}"></label>${o.payload?.type==='document'?'':`<button class="btn secondary" type="button" data-open-exact-plan="${o.id}" data-plan-index="${i}">Voir / imprimer le dessin coté</button>`}<button class="btn secondary" type="button" data-reproduce="${o.id}" data-reproduce-index="${i}">Refaire cette pièce</button></div>`}).join('')}<div class="rml-atelier-doc-actions"><button class="btn secondary" type="button" data-availability-mail="${rmlEscape(o.id)}">Préparer le mail de disponibilité</button>${items.length&&o.status!=='terminee'?`<button class="btn" style="background:#087f70;color:white" type="button" data-mark-all-made="${o.id}">Toutes les pièces fabriquées</button>`:''}<button class="btn secondary" type="button" data-reproduce="${o.id}">Refaire toute la commande</button>${currentAccess?.role==='administrateur'?`<button class="btn" style="background:#fee2e2;color:#b91c1c" type="button" data-delete-order="${o.id}">Supprimer définitivement</button>`:''}${o.payload?.preparation_snapshot?`<button class="btn" type="button" data-workshop-sheet="${o.id}">Voir la fiche Atelier</button><button class="btn secondary" type="button" data-print-workshop-sheet="${o.id}">Imprimer la fiche</button>`:''}${o.payload?.type==='document'?`<span style="font-weight:700">Documents : </span>${(o.payload.documents||[]).map((d,i)=>`<button class="btn rml-open-folding-plan" type="button" data-doc-order="${o.id}" data-doc-index="${i}">Ouvrir plan de pliage<span class="rml-plan-filename">${rmlEscape(d.name)}</span></button>`).join('')}<p style="width:100%">${rmlEscape(o.payload.instructions||'')}</p>`:`<button class="btn secondary" type="button" data-all-plans="${o.id}">Dessins cotés</button><button class="btn secondary" type="button" data-calpinage="${o.id}">Calpinage</button><button class="btn" type="button" data-dossier="${o.id}">Imprimer dossier complet</button>`}</div><label>Observation <input type="text" data-note="${o.id}" value="${rmlEscape(o.note||'')}" style="max-width:100%;width:380px;padding:7px"></label> <button type="button" data-save="${o.id}">Enregistrer l’avancement</button><span data-msg="${o.id}"></span></div>`}).join('')||'<p>Aucune commande pour le moment.</p>';
+ list.innerHTML=rows.map(o=>{const items=Array.isArray(o.payload?.items)?o.payload.items:[],progress=o.progress||{};return `<div class="rml-order"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div>${rmlAtelierOrderHeading(o)}<br><small>Publiée le : ${rmlAtelierDate(o.created_at,true)} · Modifiée le : ${rmlAtelierDate(o.updated_at||o.created_at,true)}<br><span style="display:inline-block;padding:3px 8px;border-radius:7px;${rmlAtelierDateBadge(o)}">Mise à disposition : ${rmlAtelierDate(o.due_date)}</span> · ${rmlEscape(o.priority||'normale')} ${currentAccess?.role==='administrateur'?`<button type="button" class="btn secondary" data-edit-due="${o.id}">Modifier la date</button>`:''}</small></div><label>État <select data-status="${o.id}"><option value="a_fabriquer" ${o.status==='a_fabriquer'?'selected':''}>À fabriquer</option><option value="en_cours" ${o.status==='en_cours'?'selected':''}>En cours</option><option value="terminee" ${o.status==='terminee'?'selected':''}>Terminée</option><option value="probleme" ${o.status==='probleme'?'selected':''}>Problème</option></select></label></div>${items.map((item,i)=>{const qty=Number(item.quantity)||1,done=Number(progress[i])||0,pc=item.piece||{};return `<div class="rml-line"><b>Pièce ${i+1}</b> ${rmlEscape(pc.name||pc.nom||pc.label||pc.designation||'')} <span>Prévu : ${qty}</span><label>Fabriqué : <input data-done="${o.id}" data-index="${i}" type="number" min="0" max="${qty}" value="${done}"></label>${o.payload?.type==='document'?'':`<button class="btn secondary" type="button" data-open-exact-plan="${o.id}" data-plan-index="${i}">Voir / imprimer le dessin coté</button>${rmlAtelier3DProfile(item)?`<button class="btn secondary" type="button" data-open-atelier-3d="${o.id}" data-plan-index="${i}">Voir en 3D</button>`:""}`}<button class="btn secondary" type="button" data-reproduce="${o.id}" data-reproduce-index="${i}">Refaire cette pièce</button></div>`}).join('')}<div class="rml-atelier-doc-actions"><button class="btn secondary" type="button" data-availability-mail="${rmlEscape(o.id)}">Préparer le mail de disponibilité</button>${items.length&&o.status!=='terminee'?`<button class="btn" style="background:#087f70;color:white" type="button" data-mark-all-made="${o.id}">Toutes les pièces fabriquées</button>`:''}<button class="btn secondary" type="button" data-reproduce="${o.id}">Refaire toute la commande</button>${currentAccess?.role==='administrateur'?`<button class="btn" style="background:#fee2e2;color:#b91c1c" type="button" data-delete-order="${o.id}">Supprimer définitivement</button>`:''}${o.payload?.preparation_snapshot?`<button class="btn" type="button" data-workshop-sheet="${o.id}">Voir la fiche Atelier</button><button class="btn secondary" type="button" data-print-workshop-sheet="${o.id}">Imprimer la fiche</button>`:''}${o.payload?.type==='document'?`<span style="font-weight:700">Documents : </span>${(o.payload.documents||[]).map((d,i)=>`<button class="btn rml-open-folding-plan" type="button" data-doc-order="${o.id}" data-doc-index="${i}">Ouvrir plan de pliage<span class="rml-plan-filename">${rmlEscape(d.name)}</span></button>`).join('')}<p style="width:100%">${rmlEscape(o.payload.instructions||'')}</p>`:`<button class="btn secondary" type="button" data-all-plans="${o.id}">Dessins cotés</button><button class="btn secondary" type="button" data-calpinage="${o.id}">Calpinage</button><button class="btn" type="button" data-dossier="${o.id}">Imprimer dossier complet</button>`}</div><label>Observation <input type="text" data-note="${o.id}" value="${rmlEscape(o.note||'')}" style="max-width:100%;width:380px;padding:7px"></label> <button type="button" data-save="${o.id}">Enregistrer l’avancement</button><span data-msg="${o.id}"></span></div>`}).join('')||'<p>Aucune commande pour le moment.</p>';
  list.querySelectorAll('[data-availability-mail]').forEach(button=>button.onclick=()=>rmlAtelierAvailabilityMail(button.dataset.availabilityMail));
  list.querySelectorAll('[data-mark-all-made]').forEach(button=>button.onclick=()=>rmlAtelierMarkAllMade(button.dataset.markAllMade));
  list.querySelectorAll('[data-workshop-sheet]').forEach(b=>b.onclick=()=>rmlViewImportedAtelierSheet(b.dataset.workshopSheet));
@@ -10164,6 +10296,7 @@ function rmlRenderAtelier8(){
 
  list.querySelectorAll('[data-delete-order]').forEach(b=>b.onclick=()=>rmlAtelier8Delete(b.dataset.deleteOrder));
  list.querySelectorAll('[data-reproduce]').forEach(b=>b.onclick=()=>rmlAtelier8Reproduce(b.dataset.reproduce,b.hasAttribute('data-reproduce-index')?Number(b.dataset.reproduceIndex):null));
+ list.querySelectorAll('[data-open-atelier-3d]').forEach(btn=>btn.onclick=()=>rmlAtelier8Open3D(btn.dataset.openAtelier3d,Number(btn.dataset.planIndex)));
  list.querySelectorAll('[data-open-exact-plan]').forEach(btn=>btn.onclick=()=>rmlAtelier8OpenExactPlan(btn.dataset.openExactPlan,Number(btn.dataset.planIndex)));
  list.querySelectorAll('[data-all-plans]').forEach(btn=>btn.onclick=()=>rmlAtelier8OpenExactPlan(btn.dataset.allPlans,null));
  list.querySelectorAll('[data-calpinage]').forEach(btn=>btn.onclick=()=>rmlAtelier8OpenCalpinage(btn.dataset.calpinage));
@@ -10316,7 +10449,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.49';
+const RML_ERP_VERSION='V48.51';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
