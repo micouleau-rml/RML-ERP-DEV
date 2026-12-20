@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.66">
+<meta name="rml-app-version" content="48.67">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.66</title>
+<title>RML ERP — V48.67</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -839,7 +839,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.66.</p>
+    <p>Connexion sécurisée à RML ERP — V48.67.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -856,7 +856,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.66</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.67</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.13</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -10553,7 +10553,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.66';
+const RML_ERP_VERSION='V48.67';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
@@ -11165,6 +11165,36 @@ function rml35RefreshReceiptOptions(){
  document.querySelectorAll('#rml35ReceiptRows .rml35ReceiptRow').forEach(rml35FilterReceiptOptions);
 }
 
+function rml35ReceiptConversion(product,unit){
+ const from=rml35ReceiptUnit(unit),to=rml35ReceiptUnit(product?.unit);
+ return (from==='ml'&&to==='u')||(from==='u'&&to==='ml');
+}
+
+function rml35UpdateReceiptConversion(row){
+ let field=row.querySelector('.rml35StockQuantity');
+ const product=stockProducts.find(item=>String(item.id)===row.querySelector('select').value);
+ const needsConversion=row.dataset.delivery&&product&&
+  rml35PdfText(product.supplier)===rml35PdfText(row.dataset.deliverySupplier)&&
+  rml35ReceiptConversion(product,row.dataset.deliveryUnit);
+ if(!needsConversion){field?.remove();return;}
+ if(!field){
+  field=document.createElement('label');
+  field.className='rml35StockQuantity';
+  field.style.gridColumn='1 / -1';
+  const text=document.createElement('span');
+  const input=document.createElement('input');
+  input.type='number';
+  input.min='0.001';
+  input.step='any';
+  input.placeholder='Quantité à entrer en stock';
+  field.append(text,input);
+  row.append(field);
+ }
+ const unit=rml35ReceiptUnit(product.unit)==='u'?'pièces':'mètres linéaires';
+ field.querySelector('span').textContent='BL en '+row.dataset.deliveryUnit+' · Quantité à entrer en stock ('+unit+')';
+ field.querySelector('input').value='';
+}
+
 function rml35AddReceipt(suggestion=null){
  const row=document.createElement('div');
  row.className='rml35ReceiptRow';
@@ -11178,7 +11208,9 @@ function rml35AddReceipt(suggestion=null){
  row.querySelector('input[type="search"]').addEventListener('input',()=>rml35FilterReceiptOptions(row));
  row.querySelector('select').addEventListener('change',()=>{
   if(row.querySelector('input[type="search"]').value)rml35FilterReceiptOptions(row);
+  rml35UpdateReceiptConversion(row);
  });
+ row.querySelector(':scope > input[type=number]').addEventListener('input',()=>rml35UpdateReceiptConversion(row));
  row.querySelector('button').onclick=()=>row.remove();
  document.getElementById('rml35ReceiptRows').appendChild(row);
  return row;
@@ -11327,6 +11359,7 @@ async function rml35PrepareOrderReceipt(getFile){
    row.dataset.deliverySupplier=supplier;
    row.querySelector('select').value=productId;
    row.querySelector('input[type=number]').value=line.qty;
+   rml35UpdateReceiptConversion(row);
    const label=document.createElement('small');
    label.style.gridColumn='1 / -1';
    label.className='muted';
@@ -11476,7 +11509,9 @@ async function rml35LoadDeliveryAliases(lines){
 function rml35DeliveryProductId(line,supplier,aliases){
  const products=stockProducts.filter(product=>rml35ReceiptProductMatches(product,supplier,line));
  const learnedId=aliases.get(rml35DeliveryAliasKey(line.sku,line.unit));
- const learned=products.find(product=>String(product.id)===learnedId);
+ const learned=stockProducts.find(product=>String(product.id)===learnedId&&
+  rml35PdfText(product.supplier)===rml35PdfText(supplier)&&
+  (rml35ReceiptProductMatches(product,supplier,line)||rml35ReceiptConversion(product,line.unit)));
  if(learned)return learned.id;
  const matches=products.filter(product=>rml35PdfText(product.sku)===rml35PdfText(line.sku));
  return matches.length===1?matches[0].id:'';
@@ -11537,6 +11572,7 @@ async function rml35CreateReceiptProduct(row,button,line,supplier){
   row.querySelector('input[type=search]').value='';
   rml35RefreshReceiptOptions();
   row.querySelector('select').value=product.id;
+  rml35UpdateReceiptConversion(row);
   button.remove();
   status.className='notice';
   status.textContent=`${line.sku} associée. Vérifiez les quantités avant de valider la réception.`;
@@ -11587,6 +11623,7 @@ async function rml35ImportDeliveryPdf(input){
    row.dataset.deliverySupplier=delivery.supplier;
    row.querySelector('select').value=productId;
    row.querySelector('input[type=number]').value=line.qty;
+   rml35UpdateReceiptConversion(row);
    const label=document.createElement('small');
    label.style.gridColumn='1 / -1';
    label.className='muted';
@@ -11619,8 +11656,9 @@ async function rml35ImportDeliveryPdf(input){
 
 async function rml35SaveReceipt(){
  if(rml35Busy)return;
- const rows=[...document.querySelectorAll('.rml35ReceiptRow')].map(el=>({
-  id:el.querySelector('select').value,qty:Number(el.querySelector('input[type=number]').value),...el.dataset
+ const rows=[...document.querySelectorAll('.rml35ReceiptRow')].map((element,index)=>({
+  ...element.dataset,element,index,id:element.querySelector('select').value,
+  qty:Number(element.querySelector(':scope > input[type=number]').value)
  }));
  if(!rows.length||rows.some(row=>!row.id||!Number.isFinite(row.qty)||row.qty<=0)){
   alert('Sélectionnez chaque produit et renseignez une quantité positive.');
@@ -11634,11 +11672,30 @@ async function rml35SaveReceipt(){
   alert('Conservez le numéro du bon importé pour vérifier les doublons.');
   return;
  }
- if(rows.some(row=>(row.delivery||row.order)&&
-   (supplier!==row.deliverySupplier||
-    !rml35ReceiptProductMatches(stockProducts.find(product=>product.id===row.id),supplier,{unit:row.deliveryUnit})))){
-  alert('Vérifiez que chaque produit importé correspond au fournisseur et à l’unité du document.');
-  return;
+ for(const row of rows){
+  if(!row.delivery&&!row.order)continue;
+  const product=stockProducts.find(item=>String(item.id)===row.id);
+  const label=row.deliverySku?'Référence BL '+row.deliverySku:'Ligne '+(row.index+1);
+  if(supplier!==row.deliverySupplier||!product||rml35PdfText(product.supplier)!==rml35PdfText(supplier)){
+   alert(label+' : sélectionnez un produit du fournisseur '+row.deliverySupplier+'.');
+   row.element.querySelector('select').focus();
+   return;
+  }
+  if(rml35ReceiptProductMatches(product,supplier,{unit:row.deliveryUnit}))continue;
+  const field=row.element.querySelector('.rml35StockQuantity input');
+  if(!row.delivery||!rml35ReceiptConversion(product,row.deliveryUnit)||!field){
+   alert(label+' : unité du document '+row.deliveryUnit+', unité du stock '+(product.unit||'non renseignée')+'.');
+   row.element.querySelector('select').focus();
+   return;
+  }
+  const quantity=Number(field.value);
+  const pieces=rml35ReceiptUnit(product.unit)==='u';
+  if(!Number.isFinite(quantity)||quantity<=0||(pieces&&!Number.isInteger(quantity))){
+   alert(label+' : saisissez '+(pieces?'un nombre entier de pièces':'la quantité en mètres linéaires')+' à entrer en stock.');
+   field.focus();
+   return;
+  }
+  row.qty=quantity;
  }
  const details=rows.map(row=>{
   const product=stockProducts.find(item=>item.id===row.id);
