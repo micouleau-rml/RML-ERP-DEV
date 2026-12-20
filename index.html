@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.76">
+<meta name="rml-app-version" content="48.77">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.76</title>
+<title>RML ERP — V48.77</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -842,7 +842,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.76.</p>
+    <p>Connexion sécurisée à RML ERP — V48.77.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -859,7 +859,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.76</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.77</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.13</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -4720,21 +4720,30 @@ async function importStockExcelFile(file){
 async function confirmStockImport(){
  if(!stockImportRows.length)return;
  const supplier=stockImportSupplier.value;
- const {data:existing,error}=await sb.from('erp_stock_products').select('id,sku,name,quantity,min_quantity,location,unit_price,unit').eq('supplier',supplier);
- if(error){alert(error.message);return}
- const bySku=new Map((existing||[]).filter(x=>x.sku).map(x=>[stockHeader(x.sku),x])),byName=new Map((existing||[]).map(x=>[stockHeader(x.name),x]));
+ let existing;
+ try{
+  existing=(await fetchAllRows('erp_stock_products','id')).filter(product=>product.supplier===supplier);
+ }catch(error){alert(error.message);return;}
  let created=0,updated=0,failed=0;
  for(const r of stockImportRows){
-  const ex=(r.sku&&bySku.get(stockHeader(r.sku)))||byName.get(stockHeader(r.name));
+  const name=stockHeader(r.name||r.sku);
+  const code=rml35PdfText(r.sku);
+  const matches=existing.filter(product=>r.name?
+   stockHeader(product.name)===name&&(!code||!product.sku||rml35PdfText(product.sku)===code):
+   code===rml35PdfText(product.sku));
+  if(matches.length>1){failed++;continue;}
+  const [ex]=matches;
   if(ex){
    // IMPORTANT: quantity, min_quantity and location are deliberately omitted.
    const patch={sku:r.sku||ex.sku,name:r.name||ex.name,unit:r.unit||ex.unit||'u',updated_at:new Date().toISOString()};
    if(r.unit_price!=null)patch.unit_price=r.unit_price;
-   const q=await sb.from('erp_stock_products').update(patch).eq('id',ex.id);q.error?failed++:updated++;
+   const q=await sb.from('erp_stock_products').update(patch).eq('id',ex.id);
+   if(q.error)failed++;else{updated++;Object.assign(ex,patch);}
   }else{
    const row={supplier,sku:r.sku||null,name:r.name||r.sku,unit:r.unit||'u',quantity:0,min_quantity:0};
    if(r.unit_price!=null)row.unit_price=r.unit_price;
-   const q=await sb.from('erp_stock_products').insert(row);q.error?failed++:created++;
+   const q=await sb.from('erp_stock_products').insert(row).select('id').single();
+   if(q.error)failed++;else{created++;existing.push({...row,id:q.data.id});}
   }
  }
  closeModal('stockImportModal');stockImportRows=[];await loadStock();
@@ -4989,26 +4998,6 @@ function openStockProduct(id=''){
  const p=stockProducts.find(x=>x.id===id);stockProductId.value=p?.id||'';stockProductTitle.textContent=p?'Modifier le produit':'Nouveau produit';
  stockSupplier.value=p?.supplier||'GutterFrance';stockSku.value=p?.sku||'';stockName.value=p?.name||'';stockUnit.value=p?.unit||'u';stockLocation.value=p?.location||'';stockQty.value=p?.quantity??0;stockMin.value=p?.min_quantity??0;stockPrice.value=p?.unit_price??'';openModal('stockProductModal');
 }
-async function rmlSaveStockProductDesignation(row,editedId){
- const products=()=>sb.from('erp_stock_products');
- const {data:existing,error}=await products().select('id,name,unit')
-  .eq('supplier',row.supplier).eq('sku',row.sku).maybeSingle();
- if(error)throw error;
- if(!existing||String(existing.id)===editedId)throw Error('Impossible d’identifier la fiche qui utilise cette référence.');
- if(rml35ReceiptUnit(existing.unit||'u')!==rml35ReceiptUnit(row.unit)){
-  throw Error('La référence '+row.sku+' existe déjà avec une autre unité ('+existing.unit+'). Vérifiez la fiche avant de la renommer.');
- }
- if(!confirm(`La référence ${row.sku} est déjà utilisée par « ${existing.name} ».
-
-S’il s’agit du même produit, confirmez le remplacement de sa désignation par « ${row.name} ». Seule la désignation de la fiche existante sera enregistrée.`))return false;
- const {data:updated,error:updateError}=await products().update({name:row.name,updated_at:row.updated_at})
-  .eq('id',existing.id).eq('supplier',row.supplier).eq('sku',row.sku)
-  .eq('name',existing.name).select('id').maybeSingle();
- if(updateError)throw updateError;
- if(!updated)throw Error('La fiche a changé entre-temps. Actualisez le stock avant de réessayer.');
- return true;
-}
-
 stockProductForm.addEventListener('submit',async event=>{
  event.preventDefault();
  const button=event.submitter||stockProductForm.querySelector('button[type="submit"],button:not([type])');
@@ -5025,10 +5014,15 @@ stockProductForm.addEventListener('submit',async event=>{
   const id=stockProductId.value;
   const products=sb.from('erp_stock_products');
   const {error}=await (id?products.update(row).eq('id',id):products.insert(row));
-  if(error){
-   if(!row.sku||error.code!=='23505'||!error.message?.includes('erp_stock_product_supplier_sku'))throw error;
-   if(!await rmlSaveStockProductDesignation(row,id))return;
+  if(error?.code==='23505'){
+   if(error.message?.includes('erp_stock_product_supplier_sku_designation')){
+    throw Error('Une fiche existe déjà pour ce fournisseur, ce code et cette désignation.');
+   }
+   if(error.message?.includes('erp_stock_product_supplier_sku')){
+    throw Error('Appliquez la migration V48.77 pour utiliser un code fournisseur commun à plusieurs produits.');
+   }
   }
+  if(error)throw error;
   closeModal('stockProductModal');
   await loadStock();
  }catch(error){
@@ -10603,7 +10597,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.76';
+const RML_ERP_VERSION='V48.77';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
@@ -11503,8 +11497,8 @@ async function rml35PrepareOrderReceipt(getFile){
    label.style.gridColumn='1 / -1';
    label.className='muted';
    label.textContent=[line.sku,line.description,(isDelivery?'Livré ':'Commandé ')+line.qty+' '+line.unit,
-    productId?'':'Référence à associer dans le menu'].filter(Boolean).join(' · ');
-   if(!productId&&/^[a-z0-9][a-z0-9./-]*$/i.test(line.sku)){
+    productId?'':isDelivery&&rml35StockCodeIsShared(supplier,line.sku)?'Code partagé · choisissez la désignation':'Référence à associer dans le menu'].filter(Boolean).join(' · ');
+   if(!productId&&(!isDelivery||!rml35StockCodeIsShared(supplier,line.sku))&&/^[a-z0-9][a-z0-9./-]*$/i.test(line.sku)){
     const create=document.createElement('button');
     create.type='button';
     create.className='btn secondary';
@@ -11646,7 +11640,14 @@ async function rml35LoadDeliveryAliases(lines){
  }
 }
 
+function rml35StockCodeIsShared(supplier,sku){
+ const code=rml35PdfText(sku);
+ return Boolean(code)&&stockProducts.filter(product=>
+  rml35PdfText(product.supplier)===rml35PdfText(supplier)&&rml35PdfText(product.sku)===code).length>1;
+}
+
 function rml35DeliveryProductId(line,supplier,aliases){
+ if(rml35StockCodeIsShared(supplier,line.sku))return '';
  const products=stockProducts.filter(product=>rml35ReceiptProductMatches(product,supplier,line));
  const learnedId=aliases.get(rml35DeliveryAliasKey(line.sku,line.unit));
  const learned=stockProducts.find(product=>String(product.id)===learnedId&&
@@ -11678,6 +11679,10 @@ function rml35AddDeliveryAssociation(row,label){
  select.addEventListener('change',()=>{status.textContent='';});
  button.addEventListener('click',async()=>{
   if(rml35Busy||!hasPerm('stock'))return;
+  if(rml35StockCodeIsShared(deliverySupplier,deliverySku)){
+   status.textContent='Ce code est partagé par plusieurs produits. Choisissez la désignation à chaque réception.';
+   return;
+  }
   const product=stockProducts.find(item=>String(item.id)===select.value);
   if(!product){
    status.textContent='Choisissez le produit ERP à associer.';
@@ -11719,6 +11724,7 @@ async function rml35RememberDeliveryAliases(rows){
   const unit=rml35ReceiptUnit(row.deliveryUnit);
   if(!supplier_sku||!unit)continue;
   const key=rml35DeliveryAliasKey(supplier_sku,unit);
+  if(rml35StockCodeIsShared(row.deliverySupplier,row.deliverySku)){conflicts.add(key);continue;}
   const product_id=String(row.id);
   if(entries.has(key)&&entries.get(key).product_id!==product_id)conflicts.add(key);
   entries.set(key,{supplier_sku,unit,product_id});
@@ -11820,8 +11826,8 @@ async function rml35ImportDeliveryPdf(input){
    label.style.gridColumn='1 / -1';
    label.className='muted';
    label.textContent=[line.sku,line.description,line.qty+' '+line.unit,
-    productId?'':'Référence à associer dans le stock'].filter(Boolean).join(' · ');
-   if(!productId){
+    productId?'':rml35StockCodeIsShared(delivery.supplier,line.sku)?'Code partagé · choisissez la désignation':'Référence à associer dans le stock'].filter(Boolean).join(' · ');
+   if(!productId&&!rml35StockCodeIsShared(delivery.supplier,line.sku)){
     const create=document.createElement('button');
     create.type='button';
     create.className='btn secondary';
@@ -11949,16 +11955,16 @@ async function rml35LoadHistory(){const box=document.getElementById('rml35Histor
 const RML351_CATS={gouttieres:'Gouttières',accessoires_gouttieres:'Accessoires gouttières',descentes_rondes:'Descentes rondes',descentes_rectangles:'Descentes rectangulaires',accessoires_descentes:'Accessoires descentes',couvertines:'Couvertines',crochets:'Crochets',accessoires_couvertines:'Accessoires couvertines',bandeaux:'Planches de rives / bandeaux',sous_faces:'Sous-faces',pliage:'Pliages',zinguerie:'Zinguerie'};
 let rml351Busy=false;
 function rml35MissingCatalogProducts(catalog,existing){
- const skuKey=product=>JSON.stringify([rml35PdfText(product.supplier),rml35PdfText(product.sku)]);
  const nameKey=product=>JSON.stringify([rml35PdfText(product.supplier),stockHeader(product.name),rml35ReceiptUnit(product.unit)]);
- const knownSkus=new Set(existing.filter(product=>product.sku).map(skuKey));
+ const codeNameKey=product=>JSON.stringify([rml35PdfText(product.supplier),rml35PdfText(product.sku),stockHeader(product.name)]);
  const knownNames=new Set(existing.map(nameKey));
+ const knownCodesAndNames=new Set(existing.filter(product=>product.sku).map(codeNameKey));
  return catalog.filter(product=>{
   const name=nameKey(product);
   if(product.sku){
-   const code=skuKey(product);
-   if(knownSkus.has(code))return false;
-   knownSkus.add(code);
+   const codeAndName=codeNameKey(product);
+   if(knownCodesAndNames.has(codeAndName))return false;
+   knownCodesAndNames.add(codeAndName);
   }else if(knownNames.has(name))return false;
   knownNames.add(name);
   return true;
