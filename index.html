@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.83">
+<meta name="rml-app-version" content="48.84">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.83</title>
+<title>RML ERP — V48.84</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -843,7 +843,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.83.</p>
+    <p>Connexion sécurisée à RML ERP — V48.84.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -860,7 +860,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.83</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.84</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.13</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -10168,12 +10168,46 @@ function rmlViewImportedAtelierSheet(orderId,print=false){
  const host=document.getElementById('rmlV19PlanModal');host.innerHTML='<div class="modal-card" style="max-width:1050px;width:100%"><div class="modal-head"><h3>Fiche Atelier récupérée</h3><button type="button" class="close">Fermer</button></div>'+html+'</div>';host.querySelector('button').onclick=()=>host.classList.remove('open');host.classList.add('open');
 }
 
-function rmlShowDocumentOrder(){
+function rmlCanEditDocumentOrder(order){
+ return rmlCanCreateAtelierOrder()&&order?.source_app==='RML_ERP_DOCUMENT'&&
+  order.payload?.type==='document'&&order.payload.items?.length===1;
+}
+
+function rmlShowDocumentOrder(orderId=''){
  if(!rmlCanCreateAtelierOrder())return alert('Votre compte ne possède pas le droit « Créer et envoyer des commandes atelier ». Demandez à un administrateur de l’activer dans Utilisateurs & accès.');
+ const order=orderId?rmlAtelier8Rows.find(item=>String(item.id)===String(orderId)):null;
+ if(orderId&&!rmlCanEditDocumentOrder(order))return alert('Cette commande sur document ne peut pas être modifiée depuis ce formulaire.');
  const existing=document.getElementById('rmlDocumentOrderDialog');if(existing)existing.remove();
  const d=document.createElement('dialog');d.id='rmlDocumentOrderDialog';d.style.cssText='border:1px solid #cbd5e1;border-radius:14px;padding:24px;max-width:660px;width:calc(100% - 36px);max-height:90vh;overflow:auto';
  d.innerHTML=`<form id="rmlDocumentOrderForm" style="display:grid;gap:12px"><h2>Nouvelle commande atelier sur document</h2><label>Client existant *<input name="client" id="rmlDocClientInput" list="rmlDocClientChoices" autocomplete="off" required maxlength="300" placeholder="Rechercher un client…" style="width:100%;padding:9px"><datalist id="rmlDocClientChoices"></datalist></label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn secondary" id="rmlDocCreateClient">+ Créer un client</button><span id="rmlDocClientInfo" class="muted">Sélectionnez un client existant ou créez-le.</span></div><div id="rmlDocNewClient" hidden style="padding:12px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc"><label>Nom du nouveau client *<input id="rmlDocNewClientName" maxlength="300" style="width:100%;padding:9px"></label><label>Téléphone (facultatif)<input id="rmlDocNewClientPhone" style="width:100%;padding:9px"></label><label>E-mail (facultatif)<input id="rmlDocNewClientEmail" type="email" style="width:100%;padding:9px"></label><label>Adresse (facultatif)<input id="rmlDocNewClientAddress" style="width:100%;padding:9px"></label><button type="button" class="btn" id="rmlDocSaveClient" style="margin-top:8px">Enregistrer ce client</button><span id="rmlDocNewClientMessage" role="status"></span></div><label>Projet / chantier *<input name="project" required maxlength="300" style="width:100%;padding:9px"></label><label>Référence<input name="reference" maxlength="150" style="width:100%;padding:9px"></label><label>Quantité à fabriquer *<input name="quantity" type="number" min="1" max="100000" value="1" required style="width:100%;padding:9px"></label><label>Date de mise à disposition<input name="due" type="date" style="width:100%;padding:9px"></label><label>Priorité<select name="priority"><option value="normale">Normale</option><option value="urgente">Urgente</option></select></label><label>Instructions atelier<textarea name="instructions" rows="3" maxlength="4000" style="width:100%"></textarea></label><label>Documents (PDF, images, Word, Excel…) *<input name="documents" type="file" multiple required accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt" style="width:100%"></label><small>Maximum 15 Mo par fichier, 10 fichiers. Les documents sont stockés dans Supabase.</small><div id="rmlDocumentOrderMessage" role="status"></div><div style="display:flex;justify-content:flex-end;gap:10px"><button type="button" class="btn secondary" id="rmlDocumentCancel">Annuler</button><button class="btn" type="submit">Envoyer à ATELIER RML</button></div></form>`;
- document.body.appendChild(d);d.showModal();d.querySelector('#rmlDocumentCancel').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());d.querySelector('form').onsubmit=rmlSubmitDocumentOrder;
+ const form=d.querySelector('form');
+ const fields=form.elements;
+ if(order){
+  d.querySelector('h2').textContent='Modifier la commande atelier';
+  fields.client.value=order.client_name||'';
+  fields.project.value=order.project_name||'';
+  fields.reference.value=order.payload.reference||'';
+  fields.quantity.value=order.payload.items[0].quantity;
+  fields.due.value=order.due_date||'';
+  fields.priority.value=order.priority||'normale';
+  fields.instructions.value=order.payload.instructions||'';
+  fields.documents.required=false;
+  form.querySelector('[type=submit]').textContent='Enregistrer les modifications';
+  const keep=document.createElement('label');
+  const replace=document.createElement('input');
+  replace.type='checkbox';
+  replace.name='replaceDocuments';
+  keep.append(replace,' Remplacer les documents actuels par les fichiers sélectionnés');
+  const attachments=document.createElement('small');
+  attachments.textContent='Documents actuels · '+(order.payload.documents||[]).map(doc=>doc.name||'Document').join(', ');
+  fields.documents.closest('label').before(attachments,keep);
+ }
+ document.body.appendChild(d);
+ d.showModal();
+ d.querySelector('#rmlDocumentCancel').onclick=()=>d.close();
+ d.addEventListener('cancel',event=>{if(form.querySelector('[type=submit]').disabled)event.preventDefault();});
+ d.addEventListener('close',()=>d.remove());
+ form.onsubmit=event=>rmlSubmitDocumentOrder(event,order);
  rmlDocumentRefreshClients(d);
  d.querySelector('#rmlDocClientInput').addEventListener('input',()=>rmlDocumentClientStatus(d));
  d.querySelector('#rmlDocCreateClient').onclick=async()=>{
@@ -10215,22 +10249,77 @@ async function rmlDocumentCreateClient(dialog){
   db.clients.push(data);dialog.querySelector('#rmlDocClientInput').value=data.nom;dialog.querySelector('#rmlDocNewClient').hidden=true;rmlDocumentRefreshClients(dialog);renderClients();
  }catch(err){message.textContent='Création impossible : '+(err.message||err)}finally{btn.disabled=false;}
 }
-async function rmlSubmitDocumentOrder(e){
- if(!rmlCanCreateAtelierOrder()){e.preventDefault();alert('Envoi non autorisé pour ce compte.');return;}
-
- e.preventDefault();const form=e.currentTarget,msg=form.querySelector('#rmlDocumentOrderMessage'),btn=form.querySelector('[type=submit]'),f=new FormData(form),files=[...form.querySelector('[name=documents]').files],qty=Number(f.get('quantity'));
- const selectedClient=rmlDocumentClientMatch(f.get('client'));if(!selectedClient){msg.textContent='Sélectionnez un client existant ou créez-le avec le bouton « + Créer un client ».';return;}
- if(!files.length||files.length>10||files.some(x=>x.size>15*1024*1024)||!Number.isInteger(qty)||qty<1){msg.textContent='Vérifiez la quantité et les fichiers (10 maximum, 15 Mo chacun).';return}
- btn.disabled=true;msg.textContent='Envoi des documents…';const paths=[];const uid=crypto.randomUUID();
+async function rmlSubmitDocumentOrder(event,order=null){
+ event.preventDefault();
+ if(!rmlCanCreateAtelierOrder()||(order&&!rmlCanEditDocumentOrder(order)))return alert('Enregistrement non autorisé pour ce compte.');
+ const form=event.currentTarget;
+ const msg=form.querySelector('#rmlDocumentOrderMessage');
+ const btn=form.querySelector('[type=submit]');
+ if(btn.disabled)return;
+ const f=new FormData(form);
+ const files=[...form.elements.documents.files];
+ const attachments=order&&!f.has('replaceDocuments')?(order.payload.documents||[]):[];
+ const qty=Number(f.get('quantity'));
+ const project=String(f.get('project')||'').trim();
+ const reference=String(f.get('reference')||'').trim();
+ const clientName=String(f.get('client')||'').trim();
+ const selectedClient=order&&clientName===String(order.client_name||'').trim()?
+  {id:order.payload.client_id,nom:order.client_name}:rmlDocumentClientMatch(clientName);
+ if(!selectedClient){msg.textContent='Sélectionnez un client existant ou créez-le avec « Créer un client ».';return;}
+ if(!project||!Number.isInteger(qty)||qty<1||qty>100000){
+  msg.textContent='Vérifiez le nom du projet et la quantité à fabriquer.';
+  return;
+ }
+ if(order&&(qty<(Number(order.progress?.[0])||0)||(order.status==='terminee'&&qty!==Number(order.payload.items[0].quantity)))){
+  msg.textContent='La quantité doit respecter l’avancement enregistré. Pour modifier la quantité d’une commande terminée, changez d’abord son état.';
+  return;
+ }
+ if(attachments.length+files.length<1||attachments.length+files.length>10||files.some(file=>file.size>15*1024*1024)){
+  msg.textContent='La commande doit contenir de 1 à 10 documents de 15 Mo maximum par fichier.';
+  return;
+ }
+ const cancel=form.querySelector('#rmlDocumentCancel');
+ btn.disabled=true;
+ cancel.disabled=true;
+ msg.textContent=files.length?'Envoi des documents…':'Enregistrement…';
+ const paths=[...attachments];
+ const allowed=['pdf','png','jpg','jpeg','webp','doc','docx','xls','xlsx','odt','ods','txt'];
  try{
-  for(const file of files){const ext=(file.name.split('.').pop()||'bin').toLowerCase();const allowed=['pdf','png','jpg','jpeg','webp','doc','docx','xls','xlsx','odt','ods','txt'];if(!allowed.includes(ext))throw Error('Format de fichier non accepté : '+file.name);
-   const path=uid+'/'+crypto.randomUUID()+'.'+ext;const {error}=await sb.storage.from('rml-atelier-documents').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(error)throw error;paths.push({path,name:file.name,size:file.size});
+  const uid=crypto.randomUUID();
+  const extensions=files.map(file=>{
+   const ext=(file.name.split('.').pop()||'bin').toLowerCase();
+   if(!allowed.includes(ext))throw Error('Format de fichier non accepté : '+file.name);
+   return ext;
+  });
+  for(const [index,file] of files.entries()){
+   const path=uid+'/'+crypto.randomUUID()+'.'+extensions[index];
+   const {error}=await sb.storage.from('rml-atelier-documents').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});
+   if(error)throw error;
+   paths.push({path,name:file.name,size:file.size});
   }
-  const now=new Date().toISOString();const payload={type:'document',client_id:selectedClient.id,reference:String(f.get('reference')||''),instructions:String(f.get('instructions')||''),documents:paths,items:[{quantity:qty,piece:{name:String(f.get('reference')||'Fabrication sur document')}}]};
-  const {error}=await sb.from('erp_bending_orders').insert({source_project_id:uid,source_app:'RML_ERP_DOCUMENT',project_name:String(f.get('project')).trim(),client_name:selectedClient.nom,mode:'all',priority:f.get('priority'),due_date:f.get('due')||null,team_number:8,payload,status:'a_fabriquer'});if(error)throw error;
-  msg.textContent='Commande publiée.';document.getElementById('rmlDocumentOrderDialog')?.close();await rmlLoadAtelier8();
- }catch(err){msg.textContent='Envoi impossible : '+(err.message||err)+'. Vérifiez que le SQL V19.12 a été exécuté.';}
- finally{btn.disabled=false}
+  const item=order?.payload.items[0];
+  const payload={...order?.payload,type:'document',client_id:selectedClient.id,reference,
+   instructions:String(f.get('instructions')||''),documents:paths,
+   items:[{...item,quantity:qty,piece:{...item?.piece,name:reference||'Fabrication sur document'}}]};
+  const changes={project_name:project,client_name:selectedClient.nom,priority:f.get('priority'),
+   due_date:f.get('due')||null,payload};
+  const orders=sb.from('erp_bending_orders');
+  if(order){
+   let query=orders.update({...changes,updated_at:new Date().toISOString()}).eq('id',order.id)
+    .eq('team_number',8).eq('source_app','RML_ERP_DOCUMENT');
+   query=order.updated_at?query.eq('updated_at',order.updated_at):query.is('updated_at',null);
+   const {data,error}=await query.select('id').maybeSingle();
+   if(error)throw error;
+   if(!data)throw Error('Commande modifiée entre-temps ou accès refusé. Actualisez la liste et rouvrez la fiche');
+  }else{
+   const {error}=await orders.insert({...changes,source_project_id:uid,source_app:'RML_ERP_DOCUMENT',
+    mode:'all',team_number:8,status:'a_fabriquer'});
+   if(error)throw error;
+  }
+  form.closest('dialog').close();
+  await rmlLoadAtelier8();
+ }catch(error){msg.textContent='Enregistrement impossible : '+(error.message||error)+'.';}
+ finally{btn.disabled=false;cancel.disabled=false;}
 }
 /* V19.20.1 — Aperçu intégré : aucun window.open asynchrone (Safari iPad / PWA). */
 // Aperçu PDF paginé : une seule page rendue à la fois pour limiter la mémoire sur iPad.
@@ -10433,11 +10522,12 @@ function rmlRenderAtelier8(){
  const rows=rmlAtelier8Rows.filter(o=>(archive?o.status==='terminee':o.status!=='terminee')&&(!search||[o.project_name,o.client_name,o.payload?.reference,o.id,...(o.payload?.items||[]).map(x=>JSON.stringify(x.piece||{}))].join(' ').toLocaleLowerCase('fr').includes(search)));
  const sort=document.getElementById('rmlAtelier8Sort')?.value||'publication';rows.sort((a,b)=>sort==='disponibilite'?(a.due_date||'9999').localeCompare(b.due_date||'9999'):sort==='modification'?String(b.updated_at||b.created_at).localeCompare(String(a.updated_at||a.created_at)):String(b.created_at).localeCompare(String(a.created_at)));
  msg.textContent=rows.length+(archive?' fabrication(s) terminée(s).':' commande(s) en cours.');
- list.innerHTML=rows.map(o=>{const items=Array.isArray(o.payload?.items)?o.payload.items:[],progress=o.progress||{};return `<div class="rml-order rml-atelier-project" style="--atelier-hue:${rmlAtelierProjectHue(o)}"><div class="rml-atelier-project-head" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div>${rmlAtelierOrderHeading(o)}<br><small>Publiée le : ${rmlAtelierDate(o.created_at,true)} · Modifiée le : ${rmlAtelierDate(o.updated_at||o.created_at,true)}<br><span style="display:inline-block;padding:3px 8px;border-radius:7px;${rmlAtelierDateBadge(o)}">Mise à disposition : ${rmlAtelierDate(o.due_date)}</span> · ${rmlEscape(o.priority||'normale')} ${currentAccess?.role==='administrateur'?`<button type="button" class="btn secondary" data-edit-due="${o.id}">Modifier la date</button>`:''}</small></div><label>État <select data-status="${o.id}"><option value="a_fabriquer" ${o.status==='a_fabriquer'?'selected':''}>À fabriquer</option><option value="en_cours" ${o.status==='en_cours'?'selected':''}>En cours</option><option value="terminee" ${o.status==='terminee'?'selected':''}>Terminée</option><option value="probleme" ${o.status==='probleme'?'selected':''}>Problème</option></select></label></div>${items.map((item,i)=>{const qty=Number(item.quantity)||1,done=Number(progress[i])||0,pc=item.piece||{};return `<div class="rml-line"><b>Pièce ${i+1}</b> ${rmlEscape(pc.name||pc.nom||pc.label||pc.designation||'')} <span>Prévu : ${qty}</span><label>Fabriqué : <input data-done="${o.id}" data-index="${i}" type="number" min="0" max="${qty}" value="${done}"></label>${o.payload?.type==='document'?'':`<button class="btn secondary" type="button" data-open-exact-plan="${o.id}" data-plan-index="${i}">Voir / imprimer le dessin coté</button>${rmlAtelier3DProfile(item)?`<button class="btn secondary" type="button" data-open-atelier-3d="${o.id}" data-plan-index="${i}">Voir en 3D</button>`:""}`}<button class="btn secondary" type="button" data-reproduce="${o.id}" data-reproduce-index="${i}">Refaire cette pièce</button></div>`}).join('')}<div class="rml-atelier-doc-actions"><button class="btn secondary" type="button" data-availability-mail="${rmlEscape(o.id)}">Préparer le mail de disponibilité</button>${items.length&&o.status!=='terminee'?`<button class="btn" style="background:#087f70;color:white" type="button" data-mark-all-made="${o.id}">Toutes les pièces fabriquées</button>`:''}<button class="btn secondary" type="button" data-reproduce="${o.id}">Refaire toute la commande</button>${currentAccess?.role==='administrateur'?`<button class="btn" style="background:#fee2e2;color:#b91c1c" type="button" data-delete-order="${o.id}">Supprimer définitivement</button>`:''}${o.payload?.preparation_snapshot?`<button class="btn" type="button" data-workshop-sheet="${o.id}">Voir la fiche Atelier</button><button class="btn secondary" type="button" data-print-workshop-sheet="${o.id}">Imprimer la fiche</button>`:''}${o.payload?.type==='document'?`<span style="font-weight:700">Documents : </span>${(o.payload.documents||[]).map((d,i)=>`<button class="btn rml-open-folding-plan" type="button" data-doc-order="${o.id}" data-doc-index="${i}">Ouvrir plan de pliage<span class="rml-plan-filename">${rmlEscape(d.name)}</span></button>`).join('')}<p style="width:100%">${rmlEscape(o.payload.instructions||'')}</p>`:`<button class="btn secondary" type="button" data-all-plans="${o.id}">Dessins cotés</button><button class="btn secondary" type="button" data-calpinage="${o.id}">Calpinage</button><button class="btn" type="button" data-dossier="${o.id}">Imprimer dossier complet</button>`}</div><label>Observation <input type="text" data-note="${o.id}" value="${rmlEscape(o.note||'')}" style="max-width:100%;width:380px;padding:7px"></label> <button type="button" data-save="${o.id}">Enregistrer l’avancement</button><span data-msg="${o.id}"></span></div>`}).join('')||'<p>Aucune commande pour le moment.</p>';
+ list.innerHTML=rows.map(o=>{const items=Array.isArray(o.payload?.items)?o.payload.items:[],progress=o.progress||{};return `<div class="rml-order rml-atelier-project" style="--atelier-hue:${rmlAtelierProjectHue(o)}"><div class="rml-atelier-project-head" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div>${rmlAtelierOrderHeading(o)}<br><small>Publiée le : ${rmlAtelierDate(o.created_at,true)} · Modifiée le : ${rmlAtelierDate(o.updated_at||o.created_at,true)}<br><span style="display:inline-block;padding:3px 8px;border-radius:7px;${rmlAtelierDateBadge(o)}">Mise à disposition : ${rmlAtelierDate(o.due_date)}</span> · ${rmlEscape(o.priority||'normale')} ${currentAccess?.role==='administrateur'?`<button type="button" class="btn secondary" data-edit-due="${o.id}">Modifier la date</button>`:''}</small></div><label>État <select data-status="${o.id}"><option value="a_fabriquer" ${o.status==='a_fabriquer'?'selected':''}>À fabriquer</option><option value="en_cours" ${o.status==='en_cours'?'selected':''}>En cours</option><option value="terminee" ${o.status==='terminee'?'selected':''}>Terminée</option><option value="probleme" ${o.status==='probleme'?'selected':''}>Problème</option></select></label></div>${items.map((item,i)=>{const qty=Number(item.quantity)||1,done=Number(progress[i])||0,pc=item.piece||{};return `<div class="rml-line"><b>Pièce ${i+1}</b> ${rmlEscape(pc.name||pc.nom||pc.label||pc.designation||'')} <span>Prévu : ${qty}</span><label>Fabriqué : <input data-done="${o.id}" data-index="${i}" type="number" min="0" max="${qty}" value="${done}"></label>${o.payload?.type==='document'?'':`<button class="btn secondary" type="button" data-open-exact-plan="${o.id}" data-plan-index="${i}">Voir / imprimer le dessin coté</button>${rmlAtelier3DProfile(item)?`<button class="btn secondary" type="button" data-open-atelier-3d="${o.id}" data-plan-index="${i}">Voir en 3D</button>`:""}`}<button class="btn secondary" type="button" data-reproduce="${o.id}" data-reproduce-index="${i}">Refaire cette pièce</button></div>`}).join('')}<div class="rml-atelier-doc-actions">${rmlCanEditDocumentOrder(o)?`<button class="btn secondary" type="button" data-edit-document-order="${rmlEscape(o.id)}">Modifier le projet</button>`:''}<button class="btn secondary" type="button" data-availability-mail="${rmlEscape(o.id)}">Préparer le mail de disponibilité</button>${items.length&&o.status!=='terminee'?`<button class="btn" style="background:#087f70;color:white" type="button" data-mark-all-made="${o.id}">Toutes les pièces fabriquées</button>`:''}<button class="btn secondary" type="button" data-reproduce="${o.id}">Refaire toute la commande</button>${currentAccess?.role==='administrateur'?`<button class="btn" style="background:#fee2e2;color:#b91c1c" type="button" data-delete-order="${o.id}">Supprimer définitivement</button>`:''}${o.payload?.preparation_snapshot?`<button class="btn" type="button" data-workshop-sheet="${o.id}">Voir la fiche Atelier</button><button class="btn secondary" type="button" data-print-workshop-sheet="${o.id}">Imprimer la fiche</button>`:''}${o.payload?.type==='document'?`<span style="font-weight:700">Documents : </span>${(o.payload.documents||[]).map((d,i)=>`<button class="btn rml-open-folding-plan" type="button" data-doc-order="${o.id}" data-doc-index="${i}">Ouvrir plan de pliage<span class="rml-plan-filename">${rmlEscape(d.name)}</span></button>`).join('')}<p style="width:100%">${rmlEscape(o.payload.instructions||'')}</p>`:`<button class="btn secondary" type="button" data-all-plans="${o.id}">Dessins cotés</button><button class="btn secondary" type="button" data-calpinage="${o.id}">Calpinage</button><button class="btn" type="button" data-dossier="${o.id}">Imprimer dossier complet</button>`}</div><label>Observation <input type="text" data-note="${o.id}" value="${rmlEscape(o.note||'')}" style="max-width:100%;width:380px;padding:7px"></label> <button type="button" data-save="${o.id}">Enregistrer l’avancement</button><span data-msg="${o.id}"></span></div>`}).join('')||'<p>Aucune commande pour le moment.</p>';
  list.querySelectorAll('[data-availability-mail]').forEach(button=>button.onclick=()=>rmlAtelierAvailabilityMail(button.dataset.availabilityMail));
  list.querySelectorAll('[data-mark-all-made]').forEach(button=>button.onclick=()=>rmlAtelierMarkAllMade(button.dataset.markAllMade));
  list.querySelectorAll('[data-workshop-sheet]').forEach(b=>b.onclick=()=>rmlViewImportedAtelierSheet(b.dataset.workshopSheet));
  list.querySelectorAll('[data-print-workshop-sheet]').forEach(b=>b.onclick=()=>rmlViewImportedAtelierSheet(b.dataset.printWorkshopSheet,true));
+ list.querySelectorAll('[data-edit-document-order]').forEach(button=>button.onclick=()=>rmlShowDocumentOrder(button.dataset.editDocumentOrder));
  list.querySelectorAll('[data-edit-due]').forEach(b=>b.onclick=()=>rmlEditAtelierDueDate(b.dataset.editDue));
  list.querySelectorAll('[data-doc-order]').forEach(b=>b.onclick=()=>rmlOpenAtelierDocument(b.dataset.docOrder,Number(b.dataset.docIndex)));
 
@@ -10596,7 +10686,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.83';
+const RML_ERP_VERSION='V48.84';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
