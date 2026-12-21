@@ -9364,6 +9364,7 @@ newProject("",{silent:true});
     const longitudinal=tapered?getTaperLongitudinalEdges(raw,farRaw,lengthExact):[];
     const projectionHeight=tapered?Math.max(180,30+profile.lengths.length*22):180;
     const edgeRows=Math.ceil(longitudinal.length/3);
+    const drawingTopSpace=40;
     const sideViewHeight=tapered?41+projectionHeight+32+edgeRows*23:29+projectionHeight+20;
     const depth=Math.max(1,lengthMm||profileW);
     const vertex=(p,z)=>({x:p.x,y:p.y,z});
@@ -9496,7 +9497,7 @@ newProject("",{silent:true});
         <span>Développé : ${developed.toLocaleString("fr-FR")} mm</span>
         <span>Matière : ${esc(material)}</span>
       </div>
-      <svg viewBox="0 0 ${W} ${H+sideViewHeight}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Vue 3D et plan coté de ${esc(name)}">
+      <svg viewBox="0 ${-drawingTopSpace} ${W} ${H+sideViewHeight+drawingTopSpace}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Vue 3D et plan coté de ${esc(name)}">
         <style>
           .profile{fill:none;stroke:#17324a;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
           .color-arrow line,.color-arrow path{fill:none;stroke:#d62828;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
