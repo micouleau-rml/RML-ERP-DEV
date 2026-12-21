@@ -9362,9 +9362,9 @@ newProject("",{silent:true});
     );
     const lengthExact=Number(piece.length||0)*1000||Number(bp.settings?.length3D||0);
     const longitudinal=tapered?getTaperLongitudinalEdges(raw,farRaw,lengthExact):[];
-    const projectionHeight=tapered?Math.max(155,30+profile.lengths.length*22):115;
+    const projectionHeight=tapered?Math.max(180,30+profile.lengths.length*22):180;
     const edgeRows=Math.ceil(longitudinal.length/3);
-    const sideViewHeight=tapered?41+projectionHeight+32+edgeRows*23:170;
+    const sideViewHeight=tapered?41+projectionHeight+32+edgeRows*23:29+projectionHeight+20;
     const depth=Math.max(1,lengthMm||profileW);
     const vertex=(p,z)=>({x:p.x,y:p.y,z});
     const ends=endReturns.map(ret=>{
@@ -9467,7 +9467,7 @@ newProject("",{silent:true});
 
     const sideView=`<g aria-label="Vue 3D de la pièce">
       <text x="22" y="20" class="info-title">VUE 3D DE LA PIÈCE${endReturns.length?" — RETOURS EN BLEU":""}</text>
-      ${renderProjection({x:tapered?180:30,y:tapered?41:29,width:W-(tapered?360:60),height:projectionHeight})}
+      ${renderProjection({x:tapered?180:52,y:tapered?41:29,width:W-(tapered?360:104),height:projectionHeight})}
       <line x1="22" y1="${sideViewHeight-6}" x2="${W-22}" y2="${sideViewHeight-6}" stroke="#c7d2dc"/>
     </g>`;
     const blankLengthMm=Math.round(getPieceCalepinageLength(piece).cutLength)||lengthMm;
@@ -9496,7 +9496,7 @@ newProject("",{silent:true});
         <span>Développé : ${developed.toLocaleString("fr-FR")} mm</span>
         <span>Matière : ${esc(material)}</span>
       </div>
-      <svg viewBox="0 0 ${W} ${H+sideViewHeight}" role="img" aria-label="Vue 3D et plan coté de ${esc(name)}">
+      <svg viewBox="0 0 ${W} ${H+sideViewHeight}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Vue 3D et plan coté de ${esc(name)}">
         <style>
           .profile{fill:none;stroke:#17324a;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
           .color-arrow line,.color-arrow path{fill:none;stroke:#d62828;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -9549,11 +9549,11 @@ newProject("",{silent:true});
         html,body{margin:0;padding:0;font-family:Arial,sans-serif;color:#111;background:#eef2f6}
         body{padding:82px 14px 14px 28px}
         .page{width:196mm;height:283mm;margin:0 auto 14px;background:#fff;display:grid;grid-template-rows:auto minmax(0,1fr);gap:3mm;break-after:page;page-break-after:always}
-        .sheet-head{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4mm;border-bottom:1px solid #8798a8;font-size:11pt;line-height:1.2;overflow-wrap:anywhere}
+        .sheet-head{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4mm;border-bottom:1px solid #8798a8;font-size:14pt;line-height:1.2;overflow-wrap:anywhere}
         .sheet-head strong{margin-right:1.5mm;color:#17324a}
         .page:has(+.screen-actions){break-after:auto;page-break-after:auto}
         .plan{border:1px solid #9eacb8;border-radius:3mm;overflow:hidden;min-height:0;display:flex;flex-direction:column}
-        .plan-head{flex:none;min-height:9mm;padding:1.8mm 3mm;display:flex;flex-wrap:wrap;gap:1mm 3mm;justify-content:space-between;align-items:center;overflow-wrap:anywhere;background:#eef3f7;border-bottom:1px solid #c8d3dc;font-size:11pt}
+        .plan-head{flex:none;min-height:9mm;padding:1.8mm 3mm;display:flex;flex-wrap:wrap;gap:1mm 3mm;justify-content:space-between;align-items:center;overflow-wrap:anywhere;background:#eef3f7;border-bottom:1px solid #c8d3dc;font-size:14pt}
         .plan svg{display:block;width:100%;flex:1;min-height:0}
         .screen-actions{position:fixed;right:18px;top:16px;bottom:auto;display:flex;gap:8px;padding:9px;background:rgba(255,255,255,.96);border:1px solid #cbd5df;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.16)}
         .screen-actions button{border:0;border-radius:9px;padding:11px 15px;font-weight:800;cursor:pointer}
