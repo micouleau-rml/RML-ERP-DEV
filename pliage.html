@@ -9497,7 +9497,7 @@ newProject("",{silent:true});
         <span>Développé : ${developed.toLocaleString("fr-FR")} mm</span>
         <span>Matière : ${esc(material)}</span>
       </div>
-      <svg viewBox="0 ${-drawingTopSpace} ${W} ${H+sideViewHeight+drawingTopSpace}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Vue 3D et plan coté de ${esc(name)}">
+      <svg viewBox="0 ${-drawingTopSpace} ${W} ${sideViewHeight+drawingTopSpace}" preserveAspectRatio="xMidYMin meet" style="flex:none;height:auto;max-height:45%" role="img" aria-label="Vue 3D de ${esc(name)}">
         <style>
           .profile{fill:none;stroke:#17324a;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
           .color-arrow line,.color-arrow path{fill:none;stroke:#d62828;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -9511,11 +9511,11 @@ newProject("",{silent:true});
           .taper-3d-dimension{font:800 18px Arial,sans-serif;paint-order:stroke;stroke:white;stroke-width:3px}
         </style>
         ${sideView}
-        <g transform="translate(0 ${sideViewHeight})">
+      </svg>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin meet" style="margin-top:40mm" role="img" aria-label="Plan coté de ${esc(name)}">
         ${dimSvg}
         <path d="${profilePath}" class="profile"/>
         ${bendSvg}${colorArrow}
-        </g>
       </svg>
     </section>`;
   }
