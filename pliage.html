@@ -9337,10 +9337,10 @@ newProject("",{silent:true});
 
     const bendSvg=bends.map(b=>`<g><line x1="${b.origin.x}" y1="${b.origin.y}" x2="${b.x}" y2="${b.y}" stroke="#475569" stroke-width="1"/><circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="7.5" fill="#fff" stroke="#0f62fe" stroke-width="2"/><text x="${b.x.toFixed(1)}" y="${(b.y+3.2).toFixed(1)}" text-anchor="middle" class="angle-letter">${b.letter}</text></g>`).join("");
 
-    const angleLines=(profile.angles||[]).map((a,i)=>{
-      const hem=!!profile.hemmed?.[i];
-      return `<text x="${drawW+30}" y="${76+i*18}" class="info">${String.fromCharCode(65+i)} = ${hem?"ÉCRASÉ — prépli 55°":`${Number(a).toLocaleString("fr-FR",{maximumFractionDigits:1})}°`}</text>`;
-    }).join("");
+    const angleLabels=(profile.angles||[]).map((angle,i)=>{
+      const value=profile.hemmed?.[i]?"Écrasé · prépli 55°":`${Number(angle).toLocaleString("fr-FR",{maximumFractionDigits:1})}°`;
+      return `${String.fromCharCode(65+i)} = ${value}`;
+    });
 
     const name=piece.planName||`Pièce ${index+1}`;
     const qty=Math.max(1,Number(piece.qty)||1);
@@ -9471,10 +9471,8 @@ newProject("",{silent:true});
       <text x="22" y="20" class="info-title">VUE 3D DE LA PIÈCE${endReturns.length?" — RETOURS EN BLEU":""}</text>
       ${tapered?`<text x="${W-22}" y="20" text-anchor="end" class="taper-3d-dimension" fill="#17324a">Longueur finie ${lengthMm.toLocaleString("fr-FR")} mm</text>`:""}
       ${renderProjection({x:tapered?180:30,y:tapered?41:29,width:W-(tapered?360:60),height:projectionHeight})}
-      ${endFoldLines.map((line,i)=>`<text x="${22+i*W/2}" y="${sideViewHeight-15}" class="info">${esc(line)}</text>`).join("")}
       <line x1="22" y1="${sideViewHeight-6}" x2="${W-22}" y2="${sideViewHeight-6}" stroke="#c7d2dc"/>
     </g>`;
-    const endFoldStartY=Math.min(H-110,Math.max(100,76+(profile.angles||[]).length*18+6));
     const blankLengthMm=Math.round(getPieceCalepinageLength(piece).cutLength)||lengthMm;
     const developed=Number(piece.developed||bp.result?.rounded||0);
     const material=bp.settings?.material||"Aluminium";
@@ -9491,6 +9489,10 @@ newProject("",{silent:true});
         ${tapered?`<span style="flex-basis:100%"><strong>Pièce débillardée · Plan coté du bout A</strong><br>
           ${profile.lengths.map((a,i)=>`Segment ${i+1} · A ${Number(a).toLocaleString("fr-FR")} mm / B ${Number(profile.endLengths[i]).toLocaleString("fr-FR")} mm`).join(" · ")}</span>`:""}
       </div>
+      ${angleLabels.length||endFoldLines.length?`<div aria-label="Angles de pliage" style="flex:none;display:flex;flex-wrap:wrap;gap:1mm 5mm;align-items:baseline;padding:2mm 3mm;border-bottom:1px solid #c8d3dc;color:#17324a;font:700 14pt/1.3 Arial,sans-serif">
+        <strong>Angles</strong>
+        ${[...angleLabels,...endFoldLines].map(label=>`<span>${esc(label)}</span>`).join("")}
+      </div>`:""}
       <svg viewBox="0 0 ${W} ${H+sideViewHeight}" role="img" aria-label="Vue 3D et plan coté de ${esc(name)}">
         <style>
           .profile{fill:none;stroke:#17324a;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
@@ -9511,9 +9513,6 @@ newProject("",{silent:true});
         <path d="${profilePath}" class="profile"/>
         ${bendSvg}${colorArrow}
         <line x1="${drawW+12}" y1="20" x2="${drawW+12}" y2="${H-20}" stroke="#c7d2dc"/>
-        <text x="${drawW+30}" y="38" class="info-title">ANGLES</text>
-        ${angleLines}
-        ${endFoldLines.map((line,i)=>`<text x="${drawW+30}" y="${endFoldStartY+i*18}" class="info">${esc(line)}</text>`).join("")}
         <text x="${drawW+30}" y="${H-73}" class="info">Longueur finie : ${lengthMm.toLocaleString("fr-FR")} mm</text>
         <text x="${drawW+30}" y="${H-55}" class="info">Longueur débit : ${blankLengthMm.toLocaleString("fr-FR")} mm</text>
         <text x="${drawW+30}" y="${H-37}" class="info">Développé : ${developed.toLocaleString("fr-FR")} mm</text>
