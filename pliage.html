@@ -9594,20 +9594,17 @@ newProject("",{silent:true});
   window.RML_OPEN_FABRICATION_FOLDER=openModal;
 })();
 </script>
+<script src="pliage-storage.js?v=48.97"></script>
 <script>
 /* ===== V83 : PROJETS COMPLETS SYNCHRONISÉS SANS FUSION DES PIÈCES COURANTES ===== */
 (()=>{
   "use strict";
-  const CONFIG_KEY="rml_pliage_supabase_config_v1";
+  const CONFIG_KEY=window.RMLPliageStorage.configKey;
   const META_KEY="rml_pliage_sync_meta_v1";
   const BASELINE_KEY="rml_pliage_sync_baselines_v120";
   const PENDING_KEY="rml_pliage_sync_pending_v1";
   const TABLE="rml_pliage_sync";
-  const DEFAULT_SUPABASE_CONFIG={
-    url:"https://dbsibzcqhtecknpkkuxa.supabase.co",
-    key:"sb_publishable_WE_zFh9O23cF7zEDie4L3w_JUsSb9ao",
-    workspace:"RML-PLIAGE-ALU-01"
-  };
+  const DEFAULT_SUPABASE_CONFIG=window.RMLPliageStorage.defaults;
   const ADMIN_PASSWORD_HASH="55912b29b73aa9a8f6d5407fc032ba4ea5c1493517e92454249dd22e9c143739";
   const SYNC_KEYS={
     [STORAGE_KEY_CLIENTS]:"client",
@@ -9744,16 +9741,7 @@ newProject("",{silent:true});
 
   const now=()=>new Date().toISOString();
   const parse=(raw,fallback)=>{try{return raw?JSON.parse(raw):fallback}catch{return fallback}};
-  const loadConfig=()=>{
-    const saved=parse(localStorage.getItem(CONFIG_KEY),{});
-    return {
-      ...DEFAULT_SUPABASE_CONFIG,
-      ...saved,
-      url:saved.url||DEFAULT_SUPABASE_CONFIG.url,
-      key:saved.key||DEFAULT_SUPABASE_CONFIG.key,
-      workspace:(!saved.workspace||saved.workspace==="rml-pliage")?DEFAULT_SUPABASE_CONFIG.workspace:saved.workspace
-    };
-  };
+  const loadConfig=window.RMLPliageStorage.loadConfig;
   const loadMeta=()=>parse(localStorage.getItem(META_KEY),{});
   const saveMeta=value=>localStorage.setItem(META_KEY,JSON.stringify(value));
   const loadPending=()=>parse(localStorage.getItem(PENDING_KEY),[]);
