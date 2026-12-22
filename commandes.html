@@ -2932,6 +2932,7 @@ function goSettings(){
       <button class="btn neutral" data-settings-btn="fournisseurs" onclick="setSettingsSection('fournisseurs')">Fournisseurs</button>
       <button class="btn neutral" data-settings-btn="sync" onclick="setSettingsSection('sync')">Sync cloud</button>
       <button class="btn neutral" data-settings-btn="sauvegarde" onclick="setSettingsSection('sauvegarde')">Sauvegarde</button>
+      <button class="btn neutral" data-settings-btn="historique" onclick="setSettingsSection('historique')">Historique</button>
     </div>
 
     <div class="settings-section" data-settings-section="entete">
@@ -3051,6 +3052,12 @@ function goSettings(){
         <button id="exportAppDataShareBtn" class="btn neutral" style="width:auto" onclick="shareExportedAppData()">Partager le fichier</button>
       </div>
     </div>
+    </div>
+    <div class="settings-section" data-settings-section="historique">
+      <div class="history-danger-zone">
+        <p class="note">La réinitialisation supprime définitivement l’historique des commandes sur tous les appareils après confirmation.</p>
+        <button type="button" class="btn danger" onclick="historyClearAll()">Réinitialiser l’historique</button>
+      </div>
     </div>
     <div style="height:260px"></div>
   `;
@@ -4651,12 +4658,6 @@ function showHistory(){
     </details>
 
     ${content}
-    ${history.length ? `
-      <div class="history-danger-zone">
-        <div class="title">Suppression de l’historique</div>
-        <div class="note" style="margin-bottom:10px">Une simple confirmation sera demandée avant la suppression définitive sur tous les appareils.</div>
-        <button class="btn danger" onclick="historyClearAll()">Vider tout l'historique</button>
-      </div>` : ''}
     <div class="footer-space"></div>
   `;
 }
@@ -4858,7 +4859,6 @@ async function historyClearAll(){
     if(typeof window.rmlSyncHistoryDeletionNow==="function") await window.rmlSyncHistoryDeletionNow();
   }catch(e){console.warn("V66.16 effacement historique cloud",e);}
   try{await syncHistoryToDropbox();}catch(e){}
-  showHistory();
   alert("Historique supprimé. La suppression est synchronisée sur les autres appareils.");
 }
 
