@@ -232,10 +232,15 @@ th{background:#f8fafc}
 
 /* V62.2 — Historique classé année/mois + sécurité suppression + compatibilité cloud */
 #history summary{cursor:pointer;padding:9px 0}
-#history .history-order summary{padding:0}
-#history .history-order-actions{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
-#history .history-order-actions .btn{width:auto;min-width:0;padding:8px 12px}
-#history .history-order pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13px;line-height:1.45;color:#334155;margin:0 0 12px}
+#history .history-command-table td{padding:9px 12px;vertical-align:top;box-shadow:none}
+#history .history-order-toggle{border:0;background:transparent;color:inherit;font:inherit;font-weight:750;padding:0;cursor:pointer;text-align:left}
+#history .history-order-toggle::before{content:"▸ ";color:#476478}
+#history .history-order-toggle[aria-expanded="true"]::before{content:"▾ "}
+#history .history-order-menu summary{padding:0;font-weight:650;white-space:nowrap}
+#history .history-order-actions{display:grid;grid-template-columns:repeat(2,max-content);gap:6px;margin-top:8px}
+#history .history-order-actions .btn{width:auto!important;min-width:0!important;min-height:0!important;padding:5px 8px!important;font-size:13px!important;box-shadow:none!important}
+#history .history-order-detail>td{background:#f8fafc;padding:12px}
+#history .history-order-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13px;line-height:1.55;color:#334155;margin:0}
 #history .history-table{overflow-x:auto;margin:12px 0}
 #history caption{text-align:left;font-weight:750;margin:0 0 6px}
 #history .history-period-year th{background:#eef2f7}
@@ -4607,24 +4612,23 @@ function showHistory(){
           const summary=showPrices?summarizeOrderHistory([entry]):null;
           const amount=summary?.suppliers.some(row=>row.priced)?esc(formatMoneyFR(summary.total/100)):"—";
           return `<tr>
-            <td><details class="history-order">
-              <summary><strong>${esc(entry.orderNumber||"Commande sans numéro")}</strong></summary>
-              <pre>${esc(v667HistoryDisplayText(entry))}</pre>
-            </details></td>
+            <td><button type="button" class="history-order-toggle" aria-expanded="false" aria-controls="history-order-detail-${index}" onclick="toggleHistoryOrderDetail(this)">${esc(entry.orderNumber||"Commande sans numéro")}</button></td>
             <td>${esc(entry.date||"—")}</td>
             <td>${esc(historyAnalysisSupplier(entry))}</td>
             ${showPrices?"<td>"+amount+"</td>":""}
-            <td><div class="history-order-actions">
+            <td><details class="history-order-menu"><summary>Actions</summary><div class="history-order-actions">
               <button type="button" class="btn neutral" onclick="historyDownload(${index})">Télécharger</button>
               <button type="button" class="btn neutral" onclick="historyCopy(${index})">Copier</button>
               <button type="button" class="btn neutral" onclick="historyRestore(${index})">Restaurer</button>
               <button type="button" class="btn neutral history-delete-btn" onclick="historyDelete(${index})">Supprimer</button>
-            </div></td>
+            </div></details></td>
+          </tr><tr id="history-order-detail-${index}" class="history-order-detail" hidden>
+            <td colspan="${columns}"><pre>${esc(v667HistoryDisplayText(entry))}</pre></td>
           </tr>`;
         }).join("")}
       `).join("")}
     `).join("");
-    content=groups.length?`<div class="history-table"><table>
+    content=groups.length?`<div class="history-table"><table class="history-command-table">
       <caption>Commandes par année et par mois</caption>
       <thead><tr><th>Commande</th><th>Date</th><th>Fournisseur</th>${showPrices?"<th>Total HT renseigné</th>":""}<th>Actions</th></tr></thead>
       <tbody>${rows}</tbody>
@@ -4660,6 +4664,13 @@ function showHistory(){
     ${content}
     <div class="footer-space"></div>
   `;
+}
+
+function toggleHistoryOrderDetail(button){
+  const detail=document.getElementById(button.getAttribute("aria-controls"));
+  if(!detail)return;
+  detail.hidden=!detail.hidden;
+  button.setAttribute("aria-expanded",String(!detail.hidden));
 }
 
 async function historyDownload(index){
