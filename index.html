@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="48.92">
+<meta name="rml-app-version" content="48.94">
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V48.92</title>
+<title>RML ERP — V48.94</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -843,7 +843,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V48.92.</p>
+    <p>Connexion sécurisée à RML ERP — V48.94.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -860,7 +860,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.92</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V48.94</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.13</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -1032,7 +1032,7 @@ body.rml-preparation-preview-open{overflow:hidden}
   </div>
 </section>
 
-<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe loading="lazy" id="pliageAppFrame" class="full-module-frame" allowfullscreen src="pliage.html?v=44.15.57" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
+<section id="atelier" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Devis pliage</h2><div class="muted">Application RML Pliage ALU complète intégrée à l’ERP DEV.</div></div></div><iframe loading="lazy" id="pliageAppFrame" class="full-module-frame" allowfullscreen src="pliage.html?v=44.15.58" title="RML Pliage ALU" onload="epurePliageHeader()"></iframe></div></section>
 <section id="atelierPliage8" class="view"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Fabrication pliage — ATELIER RML</h2><p class="muted">Commandes envoyées depuis RML Pliage · fabrication et suivi des quantités.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" type="button" onclick="rmlShowAtelierSheetImport()">Récupérer une fiche Atelier</button><button class="btn" type="button" onclick="rmlShowDocumentOrder()">+ Nouvelle commande sur document</button><button class="btn secondary" type="button" onclick="rmlLoadAtelier8()">Actualiser</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><label><input type="checkbox" id="rmlAtelier8Archives" onchange="rmlLoadAtelier8()"> Afficher les fabrications terminées</label><input id="rmlAtelier8Search" placeholder="Rechercher client, référence, pièce…" oninput="rmlRenderAtelier8()" style="flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:9px"></div><label style="display:inline-flex;gap:8px;align-items:center;margin-bottom:10px">Trier par <select id="rmlAtelier8Sort" onchange="rmlRenderAtelier8()"><option value="publication">Publication (récentes d’abord)</option><option value="disponibilite">Mise à disposition (plus proche)</option><option value="modification">Dernière modification</option></select></label><div id="rmlAtelier8Status" class="notice">Chargement…</div><div id="rmlAtelier8List"></div></div></section>
 <section id="heures" class="view"><div class="panel module-full-panel"><div class="erp-module-head"><div><h2>Heures & Absences</h2><div class="muted">Application RML Heures de référence ouverte directement dans l’ERP DEV.</div></div></div><iframe class="full-module-frame" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;fr&quot;&gt;
@@ -10687,7 +10687,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V48.92';
+const RML_ERP_VERSION='V48.94';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
@@ -12491,7 +12491,13 @@ v373RenderTab=function(){v377OldRender();const read=document.getElementById('v37
 <div><label for="v42References">Vos références</label><input type="text" id="v42References" placeholder="Votre référence, commande ou dossier…"></div>
 
 </div>
-</section><section class="v42section v42products"><h3>2 · Produits et quantités</h3><div style="margin:10px 0"><button type="button" id="rmlTradeJobImportButton" onclick="rmlV42Import()" aria-describedby="rmlTradeJobImportStatus">Récupérer les quantités du chantier</button><button onclick="rmlV421Catalog()">Choisir dans le catalogue Produits</button><button onclick="rmlV42Add()">+ Produit libre</button><button type="button" class="v42gray" id="rmlBCPricesToggle" onclick="rmlBCTogglePrices()" hidden>Masquer les prix</button></div><p id="rmlTradeJobImportStatus" class="v42hint" role="status" hidden></p><div id="v421CatalogBox" class="v42box" style="display:none"><p id="rmlTradeCatalogStatus" role="status" style="padding:12px;background:#edf6fc;border:1px solid #b3cee2;border-radius:8px;font-weight:700"></p><div class="v42grid"><div><label for="v421Family">Famille de produits</label><select id="v421Family" onchange="rmlV421CatalogProducts()"></select></div><div id="v421DescentShapeBox" hidden><label for="v421DescentShape">Forme de la descente</label><select id="v421DescentShape" onchange="rmlV421CatalogProducts()"><option value="">Choisir une forme</option><option value="descentes_rondes">Ronde</option><option value="descentes_rectangles">Rectangulaire</option><option value="descentes_carrees">Carrée</option></select></div><div><label id="v421ProductLabel" for="v421Product">Produit</label><select id="v421Product"></select></div><div><label for="v422CatalogColor">Couleur</label><select id="v422CatalogColor" onchange="rmlV424ShowCustomColor(this)"></select><input id="v422CatalogCustomColor" type="text" aria-label="Couleur du produit à saisir" placeholder="Ex. RAL 7016 mat" hidden></div><div><label>Quantité</label><input id="v421Qty" type="number" min="0" step="any" value="1"></div><div><label>Unité</label><select id="v421Unit"><option>ml</option><option>u</option><option>m²</option><option>forfait</option></select></div></div><button onclick="rmlV421AddCatalogProduct()">Ajouter ce produit au bon</button><button class="v42gray" onclick="v42$('v421CatalogBox').style.display='none'">Fermer le catalogue</button></div>
+</section><section class="v42section v42products"><h3>2 · Produits et quantités</h3><div style="margin:10px 0"><button type="button" id="rmlTradeJobImportButton" onclick="rmlV42Import()" aria-describedby="rmlTradeJobImportStatus">Récupérer les quantités du chantier</button><button type="button" id="rmlBLPliageButton" onclick="rmlBLOpenPliage()" hidden>Récupérer un devis pliage</button><button onclick="rmlV421Catalog()">Choisir dans le catalogue Produits</button><button onclick="rmlV42Add()">+ Produit libre</button><button type="button" class="v42gray" id="rmlBCPricesToggle" onclick="rmlBCTogglePrices()" hidden>Masquer les prix</button></div><p id="rmlTradeJobImportStatus" class="v42hint" role="status" hidden></p><div id="rmlBLPliagePanel" class="v42box" hidden>
+<label for="rmlBLPliageSelect">Devis enregistré dans Mes devis</label>
+<select id="rmlBLPliageSelect"></select>
+<p id="rmlBLPliageStatus" role="status" class="v42hint"></p>
+<button type="button" id="rmlBLPliageAdd" onclick="rmlBLImportPliage()">Ajouter les pièces au BL</button>
+<button type="button" class="v42gray" onclick="rmlBLResetPliage()">Fermer</button>
+</div><div id="v421CatalogBox" class="v42box" style="display:none"><p id="rmlTradeCatalogStatus" role="status" style="padding:12px;background:#edf6fc;border:1px solid #b3cee2;border-radius:8px;font-weight:700"></p><div class="v42grid"><div><label for="v421Family">Famille de produits</label><select id="v421Family" onchange="rmlV421CatalogProducts()"></select></div><div id="v421DescentShapeBox" hidden><label for="v421DescentShape">Forme de la descente</label><select id="v421DescentShape" onchange="rmlV421CatalogProducts()"><option value="">Choisir une forme</option><option value="descentes_rondes">Ronde</option><option value="descentes_rectangles">Rectangulaire</option><option value="descentes_carrees">Carrée</option></select></div><div><label id="v421ProductLabel" for="v421Product">Produit</label><select id="v421Product"></select></div><div><label for="v422CatalogColor">Couleur</label><select id="v422CatalogColor" onchange="rmlV424ShowCustomColor(this)"></select><input id="v422CatalogCustomColor" type="text" aria-label="Couleur du produit à saisir" placeholder="Ex. RAL 7016 mat" hidden></div><div><label>Quantité</label><input id="v421Qty" type="number" min="0" step="any" value="1"></div><div><label>Unité</label><select id="v421Unit"><option>ml</option><option>u</option><option>m²</option><option>forfait</option></select></div></div><button onclick="rmlV421AddCatalogProduct()">Ajouter ce produit au bon</button><button class="v42gray" onclick="v42$('v421CatalogBox').style.display='none'">Fermer le catalogue</button></div>
 <div id="rmlBLPricing" style="display:none;margin:12px 0">
 <label for="rmlBLPriced" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="rmlBLPriced" style="width:auto" onchange="rmlV42TypeChanged()"> Chiffrer le BL avec TVA à 20 %</label>
 <div id="rmlBLTransportBox" hidden><label for="rmlBLTransport">Transport HT (€), facultatif</label><input id="rmlBLTransport" type="number" min="0" step="0.01" inputmode="decimal" oninput="rmlV42Total()"></div>
@@ -12661,6 +12667,7 @@ function rmlTradeCanLeave(){
  },true);
 })();
 function rmlTradeResetEditor(){
+ rmlBLResetPliage();
  rmlTradeResetJobImport();
  rmlTradeSavedForm=null;
  rmlTradeHideClientSuggestions();
@@ -12708,6 +12715,7 @@ function rmlV42New(type='BC'){
  if(!rmlTradeAllowedKind(type)){rmlV42Msg('Accès non autorisé à ce type de document.',true);return false;}
  if(!rmlTradeCanLeave())return false;
  rmlTradeResetJobImport();
+ rmlBLResetPliage();
  ++rmlTradeCatalogRequest;rmlTradeCatalogData=null;
  v42$('v421CatalogBox').querySelectorAll('select,input,button').forEach(x=>x.disabled=false);
  rmlBLDeliveryAuto='';v42Current=null;v42Lines=[];v42SignatureData='';v42ChangedSignature=false;
@@ -12734,6 +12742,7 @@ function rmlV42New(type='BC'){
 function rmlV42TypeChanged(){
  const type=v42$('v42Type').value;
  const bl=type==='BL',quote=type==='DEVIS',client=type!=='BC';
+ v42$('rmlBLPliageButton').hidden=!bl||!hasPerm('pliage');
  v42$('rmlV42Editor').dataset.kind=type;
  v42$('rmlTradeTitle').textContent=quote?'Devis client':bl?'Bon de livraison client':'Bon de commande fournisseur';
  v42$('rmlTradeMode').textContent=quote?'Devis':v42Current?'Modification d’un bon':'Nouveau bon';
@@ -13103,6 +13112,62 @@ function rmlV42Total(){
   return;
  }
  v42$('v42Total').textContent=type==='BL'?'Sans prix':format(v42Lines.reduce((sum,line)=>sum+v42N(line.qty)*v42N(line.price),0));
+}
+let rmlBLPliageQuotes=[];
+function rmlBLResetPliage(){
+ rmlBLPliageQuotes=[];
+ v42$('rmlBLPliagePanel').hidden=true;
+}
+function rmlBLOpenPliage(){
+ if(v42$('v42Type').value!=='BL'||!rmlTradeAllowedKind('BL')||!hasPerm('pliage'))return;
+ const panel=v42$('rmlBLPliagePanel'),select=v42$('rmlBLPliageSelect'),status=v42$('rmlBLPliageStatus');
+ const load=v42$('pliageAppFrame')?.contentWindow?.getPliageDeliveryQuotes;
+ rmlBLPliageQuotes=[];
+ panel.hidden=false;
+ try{
+  if(typeof load!=='function')throw new Error('Le module Devis pliage est encore en cours de chargement.');
+  const client=v42$('v42Party').value.trim();
+  const clientId=v42$('v421ClientSelect').value;
+  rmlBLPliageQuotes=load()
+   .filter(quote=>!client||rmlBLPliageMatches(quote,client,clientId))
+   .sort((a,b)=>a.client.localeCompare(b.client,'fr')||b.date.localeCompare(a.date)||a.project.localeCompare(b.project,'fr'));
+  status.textContent=rmlBLPliageQuotes.length?'':'Aucun devis pliage disponible pour cette sélection.';
+ }catch(error){status.textContent=error.message;}
+ select.replaceChildren(new Option('Choisir un devis',''));
+ rmlBLPliageQuotes.forEach((quote,index)=>select.add(new Option(
+  [quote.client,quote.project,formatDateFR(quote.date)].filter(Boolean).join(' · '),String(index)
+ )));
+ v42$('rmlBLPliageAdd').disabled=!rmlBLPliageQuotes.length;
+ select.focus();
+}
+function rmlBLPliageMatches(quote,client,clientId){
+ if(clientId&&quote.clientId)return clientId===quote.clientId;
+ return rmlTradeSearchText(quote.client)===rmlTradeSearchText(client);
+}
+function rmlBLImportPliage(){
+ if(v42$('v42Type').value!=='BL'||!rmlTradeAllowedKind('BL')||!hasPerm('pliage'))return;
+ const selected=v42$('rmlBLPliageSelect').value;
+ const status=v42$('rmlBLPliageStatus');
+ const quote=selected===''?null:rmlBLPliageQuotes[Number(selected)];
+ if(!quote){status.textContent='Choisissez un devis pliage.';return;}
+ const party=v42$('v42Party');
+ if(party.value.trim()&&!rmlBLPliageMatches(quote,party.value.trim(),v42$('v421ClientSelect').value)){
+  status.textContent='Le client du devis ne correspond pas au client du BL.';
+  return;
+ }
+ if(!party.value.trim()&&quote.client){
+  const client=(db.clients||[]).find(item=>String(item.id)===quote.clientId);
+  party.value=client?.nom||quote.client;
+  if(client){
+   v42$('v42Address').value||=rmlV421Address(client);
+   rmlBLDelivery(rmlBLClientDelivery(client));
+  }
+ }
+ if(!v42$('v42References').value.trim())v42$('v42References').value=quote.project;
+ v42Lines.push(...quote.lines);
+ rmlV42Rows();
+ rmlBLResetPliage();
+ rmlV42Msg(quote.lines.length+' pièce(s) du devis pliage ajoutée(s) au BL.');
 }
 let rmlTradeJobImportRequest=0;
 function rmlTradeJobImportStatus(message='',error=false){
@@ -13708,7 +13773,6 @@ function rmlTradePrintHtml(d,number,noSignature=false){
  const bl=d.kind==='BL',quote=d.kind==='DEVIS';
  const totals=quote?rmlQuoteTotals(d.lines,d.vat_mode,d.discountCents):d.priced?rmlBLTotals(d.lines,d.transport):null;
  const showPrices=bl?d.priced:!d.hidePrices;
- const shortOrder=d.kind==='BC'&&d.lines.length<=12;
  const money=n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
  const shortDelivery=bl&&d.lines.length<=5;
  const sig=bl&&!noSignature&&d.signature?`<img style="max-height:95px;max-width:280px" src="${d.signature}">`:'<div style="height:65px;border-bottom:1px solid #999"></div>';
@@ -13735,11 +13799,15 @@ body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{displa
  .rml-purchase-order{display:flex;flex-direction:column;min-height:268mm}
  .rml-purchase-order > *{flex-shrink:0}
  .rml-purchase-order .rml-products-frame{flex-grow:1}
- .rml-order-sheet{display:flow-root;box-sizing:border-box;width:178mm;max-width:100%;--rml-sheet-height:245mm}
- .rml-order-sheet .rml-products-frame{display:flow-root;min-height:0;margin-top:12px}
+ .rml-order-sheet{display:flow-root;box-sizing:border-box;width:178mm;max-width:100%;--rml-sheet-height:225mm}
+ .rml-order-sheet .rml-products-frame{display:flow-root;min-height:0;margin-top:12px;border:1pt solid #53697c}
+ .rml-order-sheet .rml-products-table :is(th,td){overflow-wrap:anywhere}
  .rml-order-sheet .rml-products-bottom{margin-top:12px;padding:7px}
  .rml-order-sheet .rml-doc-footer{margin-top:8px;padding-top:8px}
- @media screen{.rml-order-sheet + .rml-order-sheet{margin-top:24px;border-top:1px solid #dfe8ee}}
+ @media screen{
+  .rml-order-sheet + .rml-order-sheet{margin-top:24px;border-top:1px solid #dfe8ee}
+  .rml-order-spacer{padding-bottom:20mm}
+ }
  @media print{
  html,body{margin:0;padding:0;height:auto;overflow:visible}
  .rml-print-page{display:block;box-sizing:border-box;max-width:178mm;min-height:0;height:auto;overflow:visible}
@@ -13750,9 +13818,6 @@ body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{displa
  .rml-products-table thead{display:table-header-group}
  .rml-products-table tbody{display:table-row-group;break-inside:auto;page-break-inside:auto}
  .rml-products-bottom{display:block;margin-top:12px;padding:7px;break-inside:avoid;page-break-inside:avoid}
- .rml-purchase-order.rml-short-order{display:flex;min-height:245mm}
- .rml-short-order .rml-products-frame{display:flex}
- .rml-short-order .rml-products-bottom{margin-top:auto}
  
  
  .rml-print-page.rml-short-delivery{display:flex;min-height:245mm}
@@ -13763,7 +13828,7 @@ body{font:13px Arial,sans-serif;margin:24px;color:#17263c}.rml-print-page{displa
  .rml-order-sheet + .rml-order-sheet{break-before:page}
  .rml-order-sheet .rml-products-frame{display:flow-root}
 }</style>
- </head><body><main class="rml-print-page${shortDelivery?' rml-short-delivery':''}${d.kind==='BC'?' rml-purchase-order':''}${shortOrder?' rml-short-order':''}">
+ </head><body><main class="rml-print-page${shortDelivery?' rml-short-delivery':''}${d.kind==='BC'?' rml-purchase-order':''}">
  ${rmlDocumentHeader('GOUTTIÈRES ALUMINIUM SUR MESURE')}
  <h1>${bl?'BON DE LIVRAISON':'BON DE COMMANDE'} — ${v42E(number)}</h1>
  <div class="row"><div><p>Date : ${v42E(/^\d{4}-\d{2}-\d{2}$/.test(d.date)?d.date.split('-').reverse().join('/'):d.date)}</p>${d.reference?`<p style="margin:4px 0 10px;overflow-wrap:anywhere"><strong>Vos références :</strong> ${v42E(d.reference)}</p>`:''}<strong>${'Lieu de livraison'}</strong><p>${v42E((db.chantiers||[]).find(j=>String(j.id)===String(d.job_id))?.nom||'')}</p><p style="white-space:pre-line">${v42E(rmlPrintAddress(d.delivery_address)||'Lieu de livraison à renseigner')}</p></div><div class="rml-client-details"><strong>${bl?'Client':'Fournisseur'}</strong><p>${v42E(d.party)}</p><p style="white-space:pre-line">${v42E(rmlPrintAddress(d.address)||'Adresse non renseignée')}</p>${bl&&d.client_phone?`<p style="white-space:pre-line"><strong>Tél. :</strong> ${v42E(d.client_phone)}</p>`:''}${bl&&d.client_email?`<p style="white-space:pre-line;overflow-wrap:anywhere"><strong>Email :</strong> ${v42E(d.client_email)}</p>`:''}</div></div>
@@ -13841,6 +13906,7 @@ function rmlPaginatePurchaseOrder(doc){
   if(remaining()<0)return useBrowserPagination();
  }
  const space=doc.createElement('div');
+ space.className='rml-order-spacer';
  space.style.height=Math.floor(remaining())+'px';
  notes.before(space);
  source.remove();
