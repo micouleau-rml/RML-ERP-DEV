@@ -3546,30 +3546,6 @@ function pliageQuoteLines(items,client,laborTime,thickness){
   },[]);
 }
 
-function getPliageDeliveryQuotes(){
-  if(!pliageUsesErpClients())return [];
-  refreshPliageErpClients();
-  const projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]");
-  if(!Array.isArray(projects))throw new Error("Liste des devis pliage invalide.");
-  return projects.flatMap(saved=>{
-    if(!Array.isArray(saved?.pieces))return [];
-    const profile=getPliageProfile(savedPliageClientId(saved));
-    const clientId=profile?.erpClientId||"";
-    const client=profile?.name||saved.client?.name||saved.clientName||"";
-    const thickness=saved.thickness||saved.selectedThickness||"";
-    const color=String(saved.color||saved.projectColor||"").trim();
-    const lines=saved.pieces.flatMap((piece,index)=>{
-      const dev=Number(piece?.developed),length=Number(piece?.length),qty=Number(piece?.qty);
-      if(![dev,length,qty].every(value=>Number.isFinite(value)&&value>0))return [];
-      const name=String(piece.planName||"").trim()||"Pièce pliée n° "+(index+1);
-      const dimensions=fmtNumber(dev,1)+" mm développé × "+fmtNumber(length,2)+" m";
-      return [{name:[name,dimensions,thickness].filter(Boolean).join(" · "),color,qty,unit:"u",price:0}];
-    });
-    if(!lines.length)return [];
-    return [{project:String(saved.name||saved.projectName||"Projet sans nom"),client,clientId,date:saved.date||saved.modifiedAt||"",lines}];
-  });
-}
-
 function openSavedPliageQuote(saved){
   const client=pliageQuoteClient(getPliageProfile(savedPliageClientId(saved))||saved.client,saved.tarif);
   const laborTime=normalizeLaborTime(saved.laborTime);
