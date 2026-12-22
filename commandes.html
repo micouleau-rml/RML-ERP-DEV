@@ -232,8 +232,7 @@ th{background:#f8fafc}
 
 /* V62.2 — Historique classé année/mois + sécurité suppression + compatibilité cloud */
 #history summary{cursor:pointer;padding:9px 0}
-#history .history-month{margin-top:5px;padding:0 12px;border-top:1px solid var(--line);background:#f8fafc}
-#history .history-order{padding:0 10px;border-top:1px solid var(--line)}
+#history .history-order summary{padding:0}
 #history .history-order-actions{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
 #history .history-order-actions .btn{width:auto;min-width:0;padding:8px 12px}
 #history .history-order pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13px;line-height:1.45;color:#334155;margin:0 0 12px}
@@ -4439,10 +4438,10 @@ function historyAnalysisYear(entry){
   return orderHistoryPeriod(entry).slice(0,4)||"Sans date";
 }
 
-function groupOrderHistory(entries){
+function groupOrderHistory(entries,include=()=>true){
   const years=new Map();
   entries.forEach((entry,index)=>{
-    if(!entry)return;
+    if(!entry||!include(entry))return;
     const period=orderHistoryPeriod(entry);
     const year=period.slice(0,4)||"Sans date";
     const month=period.slice(5);
@@ -4501,15 +4500,18 @@ function summarizeOrderHistory(entries){
   return {suppliers:[...suppliers.values()], products:[...products.values()], total, missingPrices, missingDetails};
 }
 
+function matchesOrderHistoryFilters(entry,year,month,supplier){
+  return (!year||historyAnalysisYear(entry)===year)&&
+    (!month||orderHistoryPeriod(entry).slice(5)===month)&&
+    (!supplier||historyAnalysisSupplier(entry)===supplier);
+}
+
 function renderOrderHistoryAnalysis(){
   const output = document.getElementById("orderHistoryAnalysisResult");
   const year = document.getElementById("orderHistoryAnalysisYear").value;
   const supplier = document.getElementById("orderHistoryAnalysisSupplier").value;
   const month = document.getElementById("orderHistoryAnalysisMonth").value;
-  const entries = getHistory().filter(entry => entry &&
-    (!year || historyAnalysisYear(entry) === year) &&
-    (!month || orderHistoryPeriod(entry).slice(5) === month) &&
-    (!supplier || historyAnalysisSupplier(entry) === supplier));
+  const entries=getHistory().filter(entry=>entry&&matchesOrderHistoryFilters(entry,year,month,supplier));
   if(!entries.length){
     output.textContent = window.rmlCloudHistoryLoaded?.() ? "Aucune commande pour cette sélection."
       : "Aucune commande disponible pour cette sélection. La synchronisation peut être en cours.";
@@ -4587,28 +4589,39 @@ function showHistory(){
   }
 
   if(history.length){
-    content=groupOrderHistory(history).map(([year,months],yearIndex)=>`
-      <details class="summary history-period" ${yearIndex===0?"open":""}>
-        <summary><strong>${esc(year)}</strong> <span class="note">· ${months.reduce((count,[,items])=>count+items.length,0)} commande(s)</span></summary>
-        ${months.map(([month,items],monthIndex)=>`
-          <details class="history-month" ${yearIndex===0&&monthIndex===0?"open":""}>
-            <summary><strong>${month?ORDER_HISTORY_MONTHS[Number(month)-1]:"Sans mois renseigné"}</strong> <span class="note">· ${items.length} commande(s)</span></summary>
-            ${items.map(({entry,index})=>`
-              <details class="history-order">
-                <summary><strong>Commande n° ${esc(entry.orderNumber||"")}</strong> <span class="note">· ${esc(entry.date||"")}${entry.supplier?" · "+esc(entry.supplier):""}</span></summary>
-                <div class="history-order-actions">
-                  <button type="button" class="btn neutral" onclick="historyDownload(${index})">Télécharger</button>
-                  <button type="button" class="btn neutral" onclick="historyCopy(${index})">Copier</button>
-                  <button type="button" class="btn neutral" onclick="historyRestore(${index})">Restaurer</button>
-                  <button type="button" class="btn neutral history-delete-btn" onclick="historyDelete(${index})">Supprimer</button>
-                </div>
-                <pre>${esc(v667HistoryDisplayText(entry))}</pre>
-              </details>
-            `).join("")}
-          </details>
-        `).join("")}
-      </details>
+    const showPrices=getShowPrices();
+    const columns=showPrices?5:4;
+    const groups=groupOrderHistory(history,entry=>matchesOrderHistoryFilters(entry,analysisYear,analysisMonth,analysisSupplier));
+    const rows=groups.map(([year,months])=>`
+      <tr class="history-period-year"><th scope="row" colspan="${columns}">${esc(year)} · ${months.reduce((count,[,items])=>count+items.length,0)} commande(s)</th></tr>
+      ${months.map(([month,items])=>`
+        <tr class="history-period-month"><th scope="row" colspan="${columns}">${month?ORDER_HISTORY_MONTHS[Number(month)-1]:"Sans mois renseigné"} · ${items.length} commande(s)</th></tr>
+        ${items.map(({entry,index})=>{
+          const summary=showPrices?summarizeOrderHistory([entry]):null;
+          const amount=summary?.suppliers.some(row=>row.priced)?esc(formatMoneyFR(summary.total/100)):"—";
+          return `<tr>
+            <td><details class="history-order">
+              <summary><strong>${esc(entry.orderNumber||"Commande sans numéro")}</strong></summary>
+              <pre>${esc(v667HistoryDisplayText(entry))}</pre>
+            </details></td>
+            <td>${esc(entry.date||"—")}</td>
+            <td>${esc(historyAnalysisSupplier(entry))}</td>
+            ${showPrices?"<td>"+amount+"</td>":""}
+            <td><div class="history-order-actions">
+              <button type="button" class="btn neutral" onclick="historyDownload(${index})">Télécharger</button>
+              <button type="button" class="btn neutral" onclick="historyCopy(${index})">Copier</button>
+              <button type="button" class="btn neutral" onclick="historyRestore(${index})">Restaurer</button>
+              <button type="button" class="btn neutral history-delete-btn" onclick="historyDelete(${index})">Supprimer</button>
+            </div></td>
+          </tr>`;
+        }).join("")}
+      `).join("")}
     `).join("");
+    content=groups.length?`<div class="history-table"><table>
+      <caption>Commandes par année et par mois</caption>
+      <thead><tr><th>Commande</th><th>Date</th><th>Fournisseur</th>${showPrices?"<th>Total HT renseigné</th>":""}<th>Actions</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`:'<div class="empty">Aucune commande pour cette sélection.</div>';
   }
 
   el.innerHTML = `
@@ -4617,26 +4630,26 @@ function showHistory(){
       <button class="btn neutral" onclick="recoverValidatedOrdersToHistory()">Récupérer depuis le récapitulatif</button>
     </div>
     <div class="section-title">Historique des commandes</div>
-    <details class="summary" id="orderHistoryAnalysis" ${analysisOpen ? "open" : ""}
-      ontoggle="if(this.open) renderOrderHistoryAnalysis()">
-      <summary><strong>Analyser les achats</strong></summary>
       <div class="toolbar" style="margin-top:12px">
-        <label>Année <select id="orderHistoryAnalysisYear" onchange="renderOrderHistoryAnalysis()">
+        <label>Année <select id="orderHistoryAnalysisYear" onchange="showHistory()">
           <option value="">Toutes les années</option>${analysisOptions(history.filter(Boolean).map(historyAnalysisYear).sort().reverse(),analysisYear)}
         </select></label>
-        <label>Mois <select id="orderHistoryAnalysisMonth" onchange="renderOrderHistoryAnalysis()">
+        <label>Mois <select id="orderHistoryAnalysisMonth" onchange="showHistory()">
           <option value="">Tous les mois</option>${ORDER_HISTORY_MONTHS.map((label,index)=>{
             const value=String(index+1).padStart(2,"0");
             return `<option value="${value}"${value===analysisMonth?" selected":""}>${label}</option>`;
           }).join("")}
         </select></label>
-        <label>Fournisseur <select id="orderHistoryAnalysisSupplier" onchange="renderOrderHistoryAnalysis()">
+        <label>Fournisseur <select id="orderHistoryAnalysisSupplier" onchange="showHistory()">
           <option value="">Tous les fournisseurs</option>${analysisOptions(history.filter(Boolean).map(historyAnalysisSupplier).sort((a,b)=>a.localeCompare(b,"fr")),analysisSupplier)}
         </select></label>
       </div>
+    <details class="summary" id="orderHistoryAnalysis" ${analysisOpen ? "open" : ""}
+      ontoggle="if(this.open) renderOrderHistoryAnalysis()">
+      <summary><strong>Analyser les achats</strong></summary>
       <div id="orderHistoryAnalysisResult"></div>
     </details>
-    <div class="note" style="margin-bottom:12px">Classement par année puis par mois. Ouvre uniquement la période que tu souhaites consulter.</div>
+
     ${content}
     ${history.length ? `
       <div class="history-danger-zone">
