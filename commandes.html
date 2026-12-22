@@ -240,6 +240,12 @@ th{background:#f8fafc}
 #history .history-order-actions{display:grid;grid-template-columns:repeat(2,max-content);gap:6px;margin-top:8px}
 #history .history-order-actions .btn{width:auto!important;min-width:0!important;min-height:0!important;padding:5px 8px!important;font-size:13px!important;box-shadow:none!important}
 #history .history-order-detail>td{background:#f8fafc;padding:12px}
+#history .history-item-table{overflow-x:auto}
+#history .history-item-family th{background:#e8eff5;color:#18384f;text-align:left}
+#history .history-item-qty{font-weight:750;font-variant-numeric:tabular-nums}
+#history .history-order-message{margin-top:12px;padding:10px 12px;border-left:3px solid #47728f;background:#eef4f9}
+#history .history-order-message p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#history .history-order-original{margin-top:8px}
 #history .history-order-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13px;line-height:1.55;color:#334155;margin:0}
 #history .history-table{overflow-x:auto;margin:12px 0}
 #history caption{text-align:left;font-weight:750;margin:0 0 6px}
@@ -4577,6 +4583,49 @@ function renderOrderHistoryAnalysis(){
   `;
 }
 
+function renderHistoryOrderDetail(entry){
+  const original=v667HistoryDisplayText(entry);
+  const messageMatch=original.match(/^Message[ \t]*:[ \t]*([\s\S]*)$/mi);
+  const message=String(entry.orderMessage||"").trim()||messageMatch?.[1].trim()||"";
+  let groups=(Array.isArray(entry.groups)?entry.groups:[])
+    .filter(group=>Array.isArray(group?.lines)&&group.lines.some(Boolean));
+  if(!groups.length){
+    const archivedGroups=new Map();
+    const lines=original.split(/\r?\n/);
+    let family="";
+    for(const text of lines){
+      const line=text.trim();
+      if(/^(?:Total lignes|Quantité totale|Message)\s*:/i.test(line))break;
+      if(!line)continue;
+      if(!/^[-–•]\s+/.test(line)){family=line;continue;}
+      const item=line.match(/^[-–•]\s+(.+?)\s+\/\s+([^/]*?)(?:\s+\/\s+Réf\s*:\s*([^/]+?))?\s+\/\s+([^/:]+?)\s*:\s*(\d+(?:[.,]\d+)?)(?:\s+\/.*)?$/i);
+      if(!item)continue;
+      const [,designation,color,ref,unit,qty]=item;
+      if(!archivedGroups.has(family))archivedGroups.set(family,{family,lines:[]});
+      archivedGroups.get(family).lines.push({designation,color,ref,unit,qty});
+    }
+    groups=[...archivedGroups.values()];
+  }
+  if(!groups.length)return `<pre>${esc(original)}</pre>`;
+  const rows=groups.map(group=>`
+    ${group.family?`<tr class="history-item-family"><th colspan="5">${esc(group.family)}</th></tr>`:""}
+    ${group.lines.filter(Boolean).map(line=>`<tr>
+      <td>${esc(historyProductDesignation(line)||"—")}</td>
+      <td>${esc(line.color||"—")}</td>
+      <td>${esc(line.ref||"—")}</td>
+      <td class="history-item-qty">${esc(line.qty??"—")}</td>
+      <td>${esc(line.unit||"—")}</td>
+    </tr>`).join("")}
+  `).join("");
+  return `<div class="history-item-table"><table>
+    <caption>Articles commandés</caption>
+    <thead><tr><th>Désignation</th><th>Couleur</th><th>Référence</th><th>Quantité</th><th>Unité</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>
+  ${message?`<div class="history-order-message"><strong>Message fournisseur</strong><p>${esc(message)}</p></div>`:""}
+  <details class="history-order-original"><summary>Voir le texte original</summary><pre>${esc(original)}</pre></details>`;
+}
+
 function showHistory(){
   document.getElementById("home").classList.add("hidden");
   document.getElementById("family").classList.add("hidden");
@@ -4623,7 +4672,7 @@ function showHistory(){
               <button type="button" class="btn neutral history-delete-btn" onclick="historyDelete(${index})">Supprimer</button>
             </div></details></td>
           </tr><tr id="history-order-detail-${index}" class="history-order-detail" hidden>
-            <td colspan="${columns}"><pre>${esc(v667HistoryDisplayText(entry))}</pre></td>
+            <td colspan="${columns}">${renderHistoryOrderDetail(entry)}</td>
           </tr>`;
         }).join("")}
       `).join("")}
