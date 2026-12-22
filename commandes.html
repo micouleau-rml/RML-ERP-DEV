@@ -4431,6 +4431,95 @@ function v667HistoryDisplayText(entry){
   return out.join("\n").trim() || raw || "Aucun détail enregistré pour cette commande.";
 }
 
+function historyAnalysisYear(entry){
+  const created = new Date(entry.createdAt || "");
+  if(!Number.isNaN(created.getTime())) return String(created.getFullYear());
+  return /^\d{4}-\d{2}$/.test(entry.monthKey || "") ? entry.monthKey.slice(0,4) : "Sans date";
+}
+
+function historyAnalysisSupplier(entry){
+  return String(entry.supplier || "").trim() || "Fournisseur non renseigné";
+}
+
+function summarizeOrderHistory(entries){
+  const suppliers = new Map(), products = new Map();
+  let total = 0, missingPrices = 0, missingDetails = 0;
+  const number = value => value == null || String(value).trim() === ""
+    ? NaN : Number(String(value).replace(",", "."));
+  for(const entry of entries){
+    const supplier = historyAnalysisSupplier(entry);
+    if(!suppliers.has(supplier)) suppliers.set(supplier, {supplier, orders:0, total:0, priced:0});
+    const summary = suppliers.get(supplier);
+    summary.orders++;
+    const lines = (Array.isArray(entry.groups) ? entry.groups : [])
+      .flatMap(group => Array.isArray(group?.lines) ? group.lines.filter(Boolean) : []);
+    if(!lines.length) missingDetails++;
+    for(const line of lines){
+      const qty = number(line.qty);
+      const storedTotal = number(line.total);
+      const amount = Number.isFinite(storedTotal) ? storedTotal : qty * number(line.price);
+      if(Number.isFinite(amount)){
+        const cents = Math.round(amount * 100);
+        total += cents;
+        summary.total += cents;
+        summary.priced++;
+      }else missingPrices++;
+      if(!Number.isFinite(qty)) continue;
+      const name = String(line.variant || line.label || line.name || "").trim();
+      const ref = String(line.ref || "").trim();
+      if(!name && !ref) continue;
+      const color = String(line.color || "").trim(), unit = String(line.unit || "").trim();
+      const key = JSON.stringify([supplier, ref, name, color, unit].map(value => value.toLocaleLowerCase("fr")));
+      if(!products.has(key)) products.set(key, {supplier, name, ref, color, unit, qty:0});
+      products.get(key).qty += qty;
+    }
+  }
+  return {suppliers:[...suppliers.values()], products:[...products.values()], total, missingPrices, missingDetails};
+}
+
+function renderOrderHistoryAnalysis(){
+  const output = document.getElementById("orderHistoryAnalysisResult");
+  const year = document.getElementById("orderHistoryAnalysisYear").value;
+  const supplier = document.getElementById("orderHistoryAnalysisSupplier").value;
+  const entries = getHistory().filter(entry => entry &&
+    (!year || historyAnalysisYear(entry) === year) &&
+    (!supplier || historyAnalysisSupplier(entry) === supplier));
+  if(!entries.length){
+    output.textContent = window.rmlCloudHistoryLoaded?.() ? "Aucune commande pour cette sélection."
+      : "Aucune commande disponible pour cette sélection. La synchronisation peut être en cours.";
+    return;
+  }
+  const analysis = summarizeOrderHistory(entries);
+  const showPrices = getShowPrices();
+  const money = cents => esc(formatMoneyFR(cents / 100));
+  const quantity = new Intl.NumberFormat("fr-FR", {maximumFractionDigits:6});
+  const priced = analysis.suppliers.some(row => row.priced);
+  const compareSupplier = (a,b) => a.supplier.localeCompare(b.supplier,"fr");
+  output.innerHTML = `
+    <p><strong>${entries.length} commande(s) · ${analysis.suppliers.length} fournisseur(s)</strong>
+      ${showPrices && priced ? " · Total HT renseigné " + money(analysis.total) : ""}</p>
+    ${analysis.missingDetails ? `<p class="note">${analysis.missingDetails} commande(s) sans détail exploitable, comptées dans le nombre de commandes.</p>` : ""}
+    ${showPrices && analysis.missingPrices ? `<p class="note">${analysis.missingPrices} ligne(s) sans montant HT renseigné.</p>` : ""}
+    <div style="overflow-x:auto">
+      <table>
+        <caption>Commandes par fournisseur</caption>
+        <thead><tr><th>Fournisseur</th><th>Commandes</th>${showPrices ? "<th>Total HT renseigné</th>" : ""}</tr></thead>
+        <tbody>${analysis.suppliers.sort(compareSupplier).map(row => `<tr><td>${esc(row.supplier)}</td><td>${row.orders}</td>
+          ${showPrices ? "<td>" + (row.priced ? money(row.total) : "—") + "</td>" : ""}</tr>`).join("")}</tbody>
+      </table>
+    </div>
+    ${analysis.products.length ? `<div style="overflow-x:auto;margin-top:12px">
+      <table>
+        <caption>Quantités cumulées par produit</caption>
+        <thead><tr><th>Fournisseur</th><th>Produit</th><th>Référence</th><th>Couleur</th><th>Quantité</th><th>Unité</th></tr></thead>
+        <tbody>${analysis.products.sort((a,b) => compareSupplier(a,b) || a.name.localeCompare(b.name,"fr")).map(row =>
+          `<tr><td>${esc(row.supplier)}</td><td>${esc(row.name)}</td><td>${esc(row.ref)}</td><td>${esc(row.color)}</td>
+            <td>${quantity.format(row.qty)}</td><td>${esc(row.unit)}</td></tr>`).join("")}</tbody>
+      </table>
+    </div>` : ""}
+  `;
+}
+
 function showHistory(){
   document.getElementById("home").classList.add("hidden");
   document.getElementById("family").classList.add("hidden");
@@ -4442,6 +4531,11 @@ function showHistory(){
   el.classList.remove("hidden");
 
   const history = getHistory();
+  const analysisOpen = document.getElementById("orderHistoryAnalysis")?.open;
+  const analysisYear = document.getElementById("orderHistoryAnalysisYear")?.value;
+  const analysisSupplier = document.getElementById("orderHistoryAnalysisSupplier")?.value;
+  const analysisOptions = (values, selected) => [...new Set(values)]
+    .map(value => `<option value="${esc(value)}"${value === selected ? " selected" : ""}>${esc(value)}</option>`).join("");
   const monthNames = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
   const backup = getHistoryDeleteBackup();
 
@@ -4530,6 +4624,19 @@ function showHistory(){
       <button class="btn neutral" onclick="recoverValidatedOrdersToHistory()">Récupérer depuis le récapitulatif</button>
     </div>
     <div class="section-title">Historique des commandes</div>
+    <details class="summary" id="orderHistoryAnalysis" ${analysisOpen ? "open" : ""}
+      ontoggle="if(this.open) renderOrderHistoryAnalysis()">
+      <summary><strong>Analyser les commandes</strong></summary>
+      <div class="toolbar" style="margin-top:12px">
+        <label>Année <select id="orderHistoryAnalysisYear" onchange="renderOrderHistoryAnalysis()">
+          <option value="">Toutes les années</option>${analysisOptions(history.filter(Boolean).map(historyAnalysisYear).sort().reverse(),analysisYear)}
+        </select></label>
+        <label>Fournisseur <select id="orderHistoryAnalysisSupplier" onchange="renderOrderHistoryAnalysis()">
+          <option value="">Tous les fournisseurs</option>${analysisOptions(history.filter(Boolean).map(historyAnalysisSupplier).sort((a,b)=>a.localeCompare(b,"fr")),analysisSupplier)}
+        </select></label>
+      </div>
+      <div id="orderHistoryAnalysisResult"></div>
+    </details>
     <div class="note" style="margin-bottom:12px">Classement par année puis par mois. Ouvre uniquement la période que tu souhaites consulter.</div>
     ${content}
     ${history.length ? `
