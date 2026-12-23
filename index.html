@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="rml-app-version" content="49.06">
+<meta name="rml-app-version" content="49.07">
 <script src="pliage-storage.js?v=48.97"></script>
 <meta name="theme-color" content="#113a5d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=0102">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=0102">
 <link rel="manifest" href="manifest.json?v=0102">
-<title>RML ERP — V49.06</title>
+<title>RML ERP — V49.07</title>
 <script>
 window.rmlHeuresClientReady=new Promise(resolve=>{window.rmlResolveHeuresClient=resolve});
 </script>
@@ -844,7 +844,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="loginOverlay" class="login-overlay">
   <form id="loginForm" class="login-card">
     <h2>RML ERP</h2>
-    <p>Connexion sécurisée à RML ERP — V49.06.</p>
+    <p>Connexion sécurisée à RML ERP — V49.07.</p>
     <div class="field"><label>Identifiant</label><input id="loginEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. Equipe1, Dupont ou adresse e-mail" required><div class="muted" style="margin-top:5px">Ouvriers / équipes / collaborateurs / sous-traitants : utilisez votre identifiant. Les comptes existants peuvent toujours utiliser leur adresse e-mail.</div></div>
     <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
     <button class="btn" type="submit">Se connecter</button>
@@ -861,7 +861,7 @@ body.rml-preparation-preview-open{overflow:hidden}
     <div id="recoveryError" class="login-error"></div>
   </form>
 </div>
-<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V49.06</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
+<header><div class="header rml-new-header"><div class="brand rml-left-brand"><h1>ERP</h1><div id="rmlVersionPublishedBadge" aria-label="Version publiée">RML ERP · V49.07</div><span id="rmlVersionHeader" hidden>V32</span></div><div class="rml-center-title">RML GOUTTIÈRE ALU</div><div class="rml-header-spacer" aria-hidden="true"></div></div></header>
 <main>
 <div class="statusbar"><div id="syncPill" class="pill warn">Supabase : connexion…</div><div id="userPill" class="pill">Utilisateur : —</div><button id="logoutBtn" class="btn danger rml-logout-prominent" >Déconnexion</button></div>
 <div id="rmlModuleHomeBar"><button type="button" class="btn secondary" onclick="go('dashboard')">← Retour accueil</button><button id="rmlCloseJobSheet" type="button" class="btn secondary" hidden onclick="closePreparation()">Fermer — Retour aux chantiers</button><button id="rmlReturnTourMap" type="button" class="btn secondary" hidden onclick="rmlReturnToTourMap()">← Retour sur la carte</button><span id="rmlModuleVersion" class="rml-module-version"></span><span id="rmlCommandesVersion" class="rml-module-version">Commandes · V42.86.18</span></div><nav id="mainNav"><button class="active" data-view="dashboard">Accueil</button><button data-view="clients">Clients</button><button type="button" id="rmlV42Nav" onclick="rmlV42Open()" style="display:none;background:#0c7194;color:white">BL / BC / Devis</button><button data-view="chantiers">Chantiers</button><button type="button" data-perm-nav="suivi" onclick="openSuiviSelector()">Suivi chantier</button><button type="button" data-perm-nav="commandes" onclick="openCommandes()">Commandes fournisseurs</button><button type="button" data-perm-nav="stock" onclick="openStock()">Stock</button><button data-view="atelier" data-perm-nav="pliage">Devis pliage</button><button data-view="atelierPliage8" id="rmlAtelier8Nav" type="button" style="display:none">Fabrication pliage</button><button data-view="heures" data-perm-nav="heures">Heures</button><button data-view="planning" data-perm-nav="planning">Planning équipes</button><button data-view="equipes" id="teamsNavBtn" style="display:none">Équipes</button><button class="nav-maint-v1920" data-view="maintenance" data-perm-nav="materiel">Maintenance</button><button class="nav-docs-v1920" data-view="documents" data-perm-nav="documents">Documents</button><button class="nav-subcontractors-colored" data-view="sous-traitants" data-perm-nav="sous_traitants">Sous-traitants</button><button data-view="analyse" data-perm-nav="analyse" class="nav-analysis-colored">Analyse chantier</button><button onclick="openForecastPage()" class="nav-upcoming-colored">Commandes à venir</button><button id="rmlCatalogNav" class="nav-catalog-colored" type="button" onclick="rmlOpenCatalog()" style="display:none">Modifier produits</button><button id="usersNavBtn" data-view="users" style="display:none" class="nav-users-colored">Utilisateurs & accès</button><button id="securityNavBtn" data-view="security" style="display:none" class="nav-security-colored">Sécurité / Réinitialisation</button><button type="button" data-view="rmlTour" data-perm-nav="chantiers" style="display:none">Carte de tournée</button></nav><div id="rmlNavEditor" style="display:none;margin:8px 0 15px;text-align:right"><button id="rmlNavEditBtn" type="button" class="btn secondary" style="font-size:13px">Réorganiser les modules</button><button id="rmlNavResetBtn" type="button" class="btn secondary" style="font-size:13px;display:none">Ordre initial</button><span id="rmlNavEditHint" style="display:none;font-size:12px;margin-left:10px">Glissez les boutons pour les déplacer. Cliquez sur Terminer pour enregistrer.</span></div>
@@ -961,7 +961,7 @@ body.rml-preparation-preview-open{overflow:hidden}
 <div id="clientAlphabet" class="client-alphabet" aria-label="Classement alphabétique"></div>
 <div class="client-list-meta"><span id="clientResultCount">0 client</span><span class="muted">Sélection : <b id="clientLetterLabel">Tous</b></span></div>
 <div id="clientsTable"></div></div></section>
-<section id="chantiers" class="view"><div class="panel"><div class="toolbar"><input id="jobSearch" placeholder="Rechercher un chantier, client, adresse…"><select id="jobFilter"><option value="actif">Actifs</option><option value="atelier">Atelier</option><option value="attente">En attente</option><option value="en_cours">En cours</option><option value="termine">Terminés</option><option value="archive">Archivés</option><option value="sav">SAV</option><option value="tous">Tous</option></select><select id="jobActivityFilter" onchange="renderJobs()"><option value="tous">Toutes les activités</option><option value="gouttiere">Gouttière</option><option value="couvertine">Couvertine</option><option value="atelier">Atelier</option><option value="bardage">Bardage</option><option value="tableau_menuiserie">Tableau de menuiserie</option><option value="descentes">Descentes</option><option value="bandeau">Bandeau</option><option value="lambris">Lambris</option><option value="pliage_aluminium">Pliage aluminium</option><option value="non_classe">Non classé</option></select><button class="btn" id="newJobBtn">+ Nouveau chantier</button></div><div id="jobsTable"></div></div></section>
+<section id="chantiers" class="view"><div class="panel"><div class="toolbar"><input id="jobSearch" placeholder="Rechercher un chantier, client, adresse…"><select id="jobFilter"><option value="actif">Actifs</option><option value="atelier">Atelier</option><option value="attente">En attente</option><option value="en_cours">En cours</option><option value="termine">Terminés</option><option value="archive">Archivés</option><option value="opr">OPR</option><option value="sav">SAV</option><option value="tous">Tous</option></select><select id="jobActivityFilter" onchange="renderJobs()"><option value="tous">Toutes les activités</option><option value="gouttiere">Gouttière</option><option value="couvertine">Couvertine</option><option value="atelier">Atelier</option><option value="bardage">Bardage</option><option value="tableau_menuiserie">Tableau de menuiserie</option><option value="descentes">Descentes</option><option value="bandeau">Bandeau</option><option value="lambris">Lambris</option><option value="pliage_aluminium">Pliage aluminium</option><option value="non_classe">Non classé</option></select><button class="btn" id="newJobBtn">+ Nouveau chantier</button></div><div id="jobsTable"></div></div></section>
 
 <section id="stock" class="view"><div class="panel">
 <div class="toolbar"><div style="flex:1"><h2>Stock RML — V35.1</h2><p class="muted">Consultation par catégorie, réception groupée et contrôle des sorties chantier.</p></div><div class="rmlStockHeaderActions">
@@ -6804,7 +6804,7 @@ function closeCommandes(){
   else go('home');
 }
 function jobModuleCard(key,title,text,label='À intégrer'){if(!hasPerm(key))return '';if(key==='preparation')return `<div class="module"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn ok" onclick="openPreparation(currentPrepSourceJobId)">Ouvrir</button></div>`;if(key==='suivi')return `<div class="module"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn ok" onclick="openSuivi(currentPrepSourceJobId)">Ouvrir</button></div>`;if(key==='commandes')return `<div class="module"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn ok" onclick="openCommandes(currentPrepSourceJobId)">Ouvrir</button></div>`;if(key==='pliage')return `<div class="module"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn ok" onclick="openAtelier(currentPrepSourceJobId)">Ouvrir</button></div>`;if(key==='heures')return `<div class="module"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn ok" onclick="openHeures(currentPrepSourceJobId)">Ouvrir</button></div>`;if(key==='planning')return `<div class="module"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn ok" onclick="openPlanning(currentPrepSourceJobId)">Ouvrir</button></div>`;if(key==='materiel')return `<div class="module"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn ok" onclick="openMaintenance()">Ouvrir</button></div>`;if(key==='documents')return `<div class="module"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn ok" onclick="openDocuments(currentPrepSourceJobId)">Ouvrir</button></div>`;if(key==='analyse')return `<div class="module"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn ok" onclick="openAnalyse(currentPrepSourceJobId)">Ouvrir</button></div>`;if(key==='sous_traitants')return `<div class="module"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn ok" onclick="openSubcontractors(currentPrepSourceJobId)">Ouvrir</button></div>`;return `<div class="module disabled"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="btn secondary" disabled>${esc(label)}</button></div>`}
-function openJob(id){const j=db.chantiers.find(x=>x.id===id);if(!j)return;currentPrepSourceJobId=id;if(j.statut==='sav'){rmlSavOpen(id);return}openPreparation(id)}
+function openJob(id){const j=db.chantiers.find(x=>x.id===id);if(!j)return;currentPrepSourceJobId=id;openPreparation(id)}
 function formatDateFR(v){if(!v)return '—';const s=String(v).slice(0,10),m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}-${m[2]}-${m[1]}`:s}
 function rmlClientEmails(client){
  const raw=String(client?.email||'');
@@ -6937,7 +6937,17 @@ function rmlPrintJobPreview(){
  w.document.open();w.document.write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Fiche chantier RML</title><style>body{font-family:Arial,sans-serif;color:#18334b;margin:22px;font-size:13px}h2{font-size:21px}h3{font-size:16px}table{page-break-inside:auto}tr{page-break-inside:avoid}section{break-inside:avoid}@page{size:A4;margin:12mm}</style></head><body>'+rmlJobPreviewPrintable+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),350);
 }
 
+const rmlActiveJobStatuses=['actif','atelier','opr','sav'];
+const rmlFollowupJobStatuses=['opr','sav'];
+
+function rmlKeepFollowupJobVisible(status){
+ if(rmlFollowupJobStatuses.includes(status)&&!['actif','tous',status].includes(jobFilter.value)){
+  jobFilter.value=status;
+ }
+}
+
 function rmlAfterJobStatusSaved(id,status){
+ rmlKeepFollowupJobVisible(status);
  if(String(currentPrepSourceJobId||'')===String(id))setTimeout(()=>bridgePreparationContext(),0);
  if(status==='termine'&&hasPerm('stock')){
    setTimeout(()=>{go('stock');rml35Tab('chantiers');rml35SelectJob(id);},150);
@@ -6987,10 +6997,12 @@ async function rmlSaveJobStatus(event){
    const job=db.chantiers.find(item=>String(item.id)===String(id));
    if(job)Object.assign(job,check.data);
    closeModal('rmlJobStatusModal');
+   rmlKeepFollowupJobVisible(desired);
    renderAll();
    setSync(true,'Statut du chantier enregistré dans Supabase');
  }catch(error){
-   errorBox.textContent='Statut non enregistré : '+(error.message||String(error));
+   errorBox.textContent='Statut non enregistré : '+(error.message?.includes('erp_chantiers_statut_check')&&rmlFollowupJobStatuses.includes(desired)?
+     'appliquez la migration Supabase des statuts OPR et SAV.':(error.message||String(error)));
  }finally{
    rmlStatusSaving=false;
    button.disabled=false;
@@ -6998,17 +7010,17 @@ async function rmlSaveJobStatus(event){
 }
 function renderJobs(){
  const q=jobSearch.value.trim().toLowerCase(),f=jobFilter.value,activity=document.getElementById('jobActivityFilter')?.value||'tous';
- const rows=db.chantiers.filter(j=>{const hit=!q||[j.nom,j.adresse,j.contact_nom,j.chef_equipe,clientName(j.client_id)].join(' ').toLowerCase().includes(q);return hit&&(f==='tous'||(f==='actif'?['actif','atelier'].includes(j.statut):j.statut===f))&&(activity==='tous'||(activity==='non_classe'?!rmlJobActivities(j).length:rmlJobActivities(j).includes(activity)))}).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
+ const rows=db.chantiers.filter(j=>{const hit=!q||[j.nom,j.adresse,j.contact_nom,j.chef_equipe,clientName(j.client_id)].join(' ').toLowerCase().includes(q);return hit&&(f==='tous'||(f==='actif'?rmlActiveJobStatuses.includes(j.statut):j.statut===f))&&(activity==='tous'||(activity==='non_classe'?!rmlJobActivities(j).length:rmlJobActivities(j).includes(activity)))}).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
  if(!rows.length){jobsTable.innerHTML='<div class="empty">Aucun chantier correspondant.</div>';return}
  const statuses={actif:'ACTIF',atelier:'ATELIER',attente:'EN ATTENTE',en_cours:'EN COURS',termine:'TERMINÉ',archive:'ARCHIVÉ',opr:'OPR',sav:'SAV'};
- const selected=f==='tous'?Object.keys(statuses):f==='actif'?['actif','atelier']:[f];
+ const selected=f==='tous'?Object.keys(statuses):f==='actif'?rmlActiveJobStatuses:[f];
  let html='';
  for(const st of selected){const group=rows.filter(j=>j.statut===st);if(!group.length)continue;
  html+='<details open class="rml-status-group" style="margin-bottom:12px;border:1px solid #d9e0e6;border-radius:12px;background:#fff"><summary style="padding:12px 15px;cursor:pointer;font-weight:900;color:#113a5d">'+(statuses[st]||esc(st))+' ('+group.length+')</summary><div style="padding:0 12px 12px">';
  const categories=activity==='tous'?[...Object.keys(RML_ACTIVITIES),'non_classe']:[activity];
  for(const cat of categories){const subset=group.filter(j=>cat==='non_classe'?!rmlJobActivities(j).length:rmlJobActivities(j).includes(cat));if(!subset.length)continue;
  html+='<details open style="margin:7px 0;border:1px solid #e2e8f0;border-radius:9px"><summary style="padding:10px;cursor:pointer;font-weight:800">'+(RML_ACTIVITIES[cat]||'Non classé')+' ('+subset.length+')</summary><div class="tablewrap"><table class="table"><thead><tr><th>Client</th><th>Chantier</th><th>Contact chantier</th><th>Statut</th><th>Activités</th><th>Créé le</th><th>Date programmée</th></tr></thead><tbody>';
- html+=subset.map(j=>`<tr><td><strong>${esc(clientName(j.client_id))}</strong></td><td><strong>${esc(j.nom)}</strong><br><div class="muted">${rmlAddressOptions(j.adresse)}</div></td><td>${esc(j.contact_nom||'Non renseigné')}${rmlContactHtml(j.contact_telephone||j.contact_tel,'')}</td><td>${hasPerm('chantiers')?`<button type="button" aria-label="Modifier le statut du chantier ${esc(j.nom)}" class="rml-individual-status rml-status-${esc(j.statut||'attente')}" onclick="rmlOpenJobStatus('${esc(j.id)}')">${esc(statuses[j.statut]||j.statut)} ▾</button>`:`<span class="rml-individual-status rml-status-${esc(j.statut||'attente')}">${esc(statuses[j.statut]||j.statut||'Non défini')}</span>`}</td><td>${rmlActivitiesHtml(j)}</td><td>${formatDateFR(j.created_at)}</td><td>${formatDateFR(j.date_debut)}</td></tr><tr class="rml-job-actions-row"><td colspan="7"><div class="actions"><button class="btn secondary" onclick="rmlPreviewJob('${j.id}')">Visualiser</button><button onclick="openJob('${j.id}')">Ouvrir</button>${hasPerm('suivi')?`<button class="btn secondary" onclick="openSuivi('${j.id}')">Suivi chantier</button>`:''}${j.statut==='sav'?`<button class="btn secondary" onclick="rmlSavOpen('${j.id}')">Dossier SAV / signature</button>`:['archive','termine'].includes(j.statut)?`<button class="btn secondary" onclick="rmlSavOpen('${j.id}')">Créer / ouvrir fiche SAV</button>`:''}<button class="btn secondary" onclick="openJobHistory('${j.id}')">Historique interventions</button><button class="btn secondary" onclick="rmlFinishMail('${j.id}')">✉ Avis fin de travaux</button>${hasPerm('chantiers')?`<button onclick="editJob('${j.id}')">Modifier</button>${hasPerm('analyse')?`<button class="btn secondary" onclick="openAnalyse('${j.id}')">Analyse chantier</button>`:''}<button style="background:#fdecec;color:var(--danger)" onclick="deleteJob('${j.id}')">Supprimer</button>`:''}</div></td></tr>`).join('');
+ html+=subset.map(j=>`<tr><td><strong>${esc(clientName(j.client_id))}</strong></td><td><strong>${esc(j.nom)}</strong><br><div class="muted">${rmlAddressOptions(j.adresse)}</div></td><td>${esc(j.contact_nom||'Non renseigné')}${rmlContactHtml(j.contact_telephone||j.contact_tel,'')}</td><td>${hasPerm('chantiers')?`<button type="button" aria-label="Modifier le statut du chantier ${esc(j.nom)}" class="rml-individual-status rml-status-${esc(j.statut||'attente')}" onclick="rmlOpenJobStatus('${esc(j.id)}')">${esc(statuses[j.statut]||j.statut)} ▾</button>`:`<span class="rml-individual-status rml-status-${esc(j.statut||'attente')}">${esc(statuses[j.statut]||j.statut||'Non défini')}</span>`}</td><td>${rmlActivitiesHtml(j)}</td><td>${formatDateFR(j.created_at)}</td><td>${formatDateFR(j.date_debut)}</td></tr><tr class="rml-job-actions-row"><td colspan="7"><div class="actions"><button class="btn secondary" onclick="rmlPreviewJob('${j.id}')">Visualiser</button><button onclick="openJob('${j.id}')">${rmlFollowupJobStatuses.includes(j.statut)?"Ouvrir le dossier":"Ouvrir"}</button>${hasPerm('suivi')?`<button class="btn secondary" onclick="openSuivi('${j.id}')">Suivi chantier</button>`:''}${j.statut==='sav'?`<button class="btn secondary" onclick="rmlSavOpen('${j.id}')">Dossier SAV / signature</button>`:['archive','termine','opr'].includes(j.statut)?`<button class="btn secondary" onclick="rmlSavOpen('${j.id}')">Créer / ouvrir fiche SAV</button>`:''}<button class="btn secondary" onclick="openJobHistory('${j.id}')">Historique interventions</button><button class="btn secondary" onclick="rmlFinishMail('${j.id}')">✉ Avis fin de travaux</button>${hasPerm('chantiers')?`<button onclick="editJob('${j.id}')">Modifier</button>${hasPerm('analyse')?`<button class="btn secondary" onclick="openAnalyse('${j.id}')">Analyse chantier</button>`:''}<button style="background:#fdecec;color:var(--danger)" onclick="deleteJob('${j.id}')">Supprimer</button>`:''}</div></td></tr>`).join('');
  html+='</tbody></table></div></details>';
  }html+='</div></details>';
  }jobsTable.innerHTML=html||'<div class="empty">Aucun chantier correspondant.</div>';
@@ -10705,7 +10717,7 @@ async function openJobHistory(jobId){
 <script>
 
 /* RML ERP V27 — Analyse financière. Données protégées dans une table dédiée (SQL V23). */
-const RML_ERP_VERSION='V49.06';
+const RML_ERP_VERSION='V49.07';
 document.getElementById('rmlModuleVersion').textContent = document.getElementById('rmlVersionPublishedBadge').textContent;
 const rmlFinNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0};
 const rmlFinEur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
